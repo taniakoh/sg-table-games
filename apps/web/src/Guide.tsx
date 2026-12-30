@@ -76,16 +76,16 @@ const seconds = (ms: number) => `${ms / 1000} seconds`;
 
 type Topic = (props: { settings: Settings }) => ReactNode;
 
-interface Combination { name: string; chinese?: string; tai: number | string; sets: Kind[][]; note?: string }
+interface Combination { name: string; chinese?: string; /** Left out where the heading says it for every line */ tai?: number | string; sets: Kind[][]; note?: string }
 
 /** One line for each combination: its name, how it looks and what it is worth */
 const Combinations = ({ rows }: { rows: Combination[] }) => (
   <ul className="patterns combinations">
     {rows.map(({ name, chinese, tai, sets, note }) => (
       <li key={name}>
-        <div><b>{name}</b> {chinese && <Zh>{chinese}</Zh>}{note && <small>{note}</small>}</div>
+        <div><b>{name}</b> <small>{chinese && <Zh>{chinese}</Zh>} {note}</small></div>
+        {tai !== undefined && <b className="worth">{typeof tai === 'number' ? `${tai} tai` : tai}</b>}
         <Tiles sets={sets} />
-        <b className="worth">{typeof tai === 'number' ? `${tai} tai` : tai}</b>
       </li>
     ))}
   </ul>
@@ -97,9 +97,9 @@ const CheatSheet: Topic = ({ settings: { rules } }) => (
     <Here>you need at least {rules.minTai} tai to hu, and {rules.taiLimit} is the most that counts.</Here>
     <Combinations rows={[
       { name: 'Pong pong hu', chinese: '碰碰胡', tai: 2, sets: EXAMPLES.pongPongHu.sets, note: 'All pongs or gangs' },
-      { name: 'Mixed suit', chinese: '混一色', tai: 2, sets: EXAMPLES.mixedSuit.sets, note: 'One suit, with honours' },
+      { name: 'Mixed suit', chinese: '混一色', tai: 2, sets: EXAMPLES.mixedSuit.sets, note: 'One suit and honours' },
       { name: 'Small three dragons', chinese: '小三元', tai: 3, sets: EXAMPLES.smallDragons.sets },
-      { name: 'Ping hu', chinese: '平胡', tai: 4, sets: EXAMPLES.pingHu.sets, note: 'All chi. See Tai for the rules' },
+      { name: 'Ping hu', chinese: '平胡', tai: 4, sets: EXAMPLES.pingHu.sets, note: 'All chi. Rules in Tai' },
       { name: 'Chou ping hu', chinese: '臭平胡', tai: 1, sets: [...EXAMPLES.pingHu.sets, [FLOWER]], note: 'With any bonus tile' },
       { name: 'Pure suit', chinese: '清一色', tai: 4, sets: EXAMPLES.pureSuit.sets, note: 'One suit only' },
       { name: 'Mixed terminals', chinese: '混么九', tai: 4, sets: EXAMPLES.mixedTerminals.sets, note: 'Pongs of 1s, 9s, honours' },
@@ -116,15 +116,15 @@ const CheatSheet: Topic = ({ settings: { rules } }) => (
     {rules.concealedHandTai > 0 && <p>Men qing <Zh>门清</Zh>, with no claimed sets: {rules.concealedHandTai} tai.</p>}
     <h4>Limit hands, {rules.taiLimit} tai each</h4>
     <Combinations rows={[
-      { name: 'Big three dragons', chinese: '大三元', tai: rules.taiLimit, sets: LIMIT_HANDS.bigDragons },
-      { name: 'Big four winds', chinese: '大四喜', tai: rules.taiLimit, sets: LIMIT_HANDS.bigWinds },
-      { name: 'All honours', chinese: '字一色', tai: rules.taiLimit, sets: LIMIT_HANDS.allHonours, note: 'Only winds and dragons' },
-      { name: 'Pure terminals', chinese: '清么九', tai: rules.taiLimit, sets: LIMIT_HANDS.pureTerminals, note: 'Only 1s and 9s' },
-      { name: 'Pure green', chinese: '绿一色', tai: rules.taiLimit, sets: LIMIT_HANDS.pureGreen },
-      { name: 'Four concealed triplets', chinese: '四暗刻', tai: rules.taiLimit, sets: LIMIT_HANDS.concealedTriplets, note: 'Win on a tile you draw, or on the pair' },
-      { name: 'Nine gates', chinese: '九莲宝灯', tai: rules.taiLimit, sets: LIMIT_HANDS.nineGates, note: 'Plus any tile of the suit' },
-      { name: 'Thirteen Wonders', chinese: '十三幺', tai: rules.taiLimit, sets: LIMIT_HANDS.thirteenWonders, note: 'Plus a second of any' },
-      { name: 'Eight flowers', tai: rules.taiLimit, sets: [[0, 1, 2, 3].map((n) => FLOWER + n), [0, 1, 2, 3].map((n) => SEASON + n)], note: 'Whatever is in your hand' },
+      { name: 'Big three dragons', chinese: '大三元', sets: LIMIT_HANDS.bigDragons },
+      { name: 'Big four winds', chinese: '大四喜', sets: LIMIT_HANDS.bigWinds },
+      { name: 'All honours', chinese: '字一色', sets: LIMIT_HANDS.allHonours, note: 'Only winds and dragons' },
+      { name: 'Pure terminals', chinese: '清么九', sets: LIMIT_HANDS.pureTerminals, note: 'Only 1s and 9s' },
+      { name: 'Pure green', chinese: '绿一色', sets: LIMIT_HANDS.pureGreen },
+      { name: 'Four concealed triplets', chinese: '四暗刻', sets: LIMIT_HANDS.concealedTriplets, note: 'Win on a tile you draw, or on the pair' },
+      { name: 'Nine gates', chinese: '九莲宝灯', sets: LIMIT_HANDS.nineGates, note: 'Plus any tile of the suit' },
+      { name: 'Thirteen Wonders', chinese: '十三幺', sets: LIMIT_HANDS.thirteenWonders, note: 'Plus a second of any' },
+      { name: 'Eight flowers', sets: [[0, 1, 2, 3].map((n) => FLOWER + n), [0, 1, 2, 3].map((n) => SEASON + n)], note: 'Whatever is in your hand' },
     ]} />
     <p>The Tai page has the full rules and the extra tai for how you win.</p>
   </>
@@ -132,7 +132,8 @@ const CheatSheet: Topic = ({ settings: { rules } }) => (
 
 const Goal: Topic = ({ settings: { rules } }) => (
   <>
-    <p>Finish a hand before anyone else. A hand is <b>four sets and a pair</b>, 14 tiles in all. <b>Tai</b> <Zh>台</Zh> are what a hand scores, and you need a minimum number to win. Winning is called <b>hu</b> <Zh>胡</Zh>.</p>
+    <p>Finish a hand before anyone else. A hand is <b>four sets and a pair</b>, 14 tiles in all. Winning is called <b>hu</b> <Zh>胡</Zh>.</p>
+    <p><b>Tai</b> <Zh>台</Zh> are what a hand scores. You need a minimum number to win.</p>
     <Here>a hand needs at least {rules.minTai} tai.</Here>
     <dl className="terms">
       <div><dt>Chi <Zh>吃</Zh></dt><dd>Three in a row of one suit <Tiles sets={[bamboo(3, 4, 5)]} /></dd></div>
@@ -225,7 +226,7 @@ const Patterns = ({ rows }: { rows: Pattern[] }) => (
 
 const Tai: Topic = ({ settings: { rules } }) => (
   <>
-    <p>Add up the tai for everything below that your hand has.</p>
+    <p>Add up the tai for everything below that your hand has. The cheat sheet shows these hands in tiles.</p>
     <Here>you need at least {rules.minTai} tai to hu, and anything over {rules.taiLimit} counts as {rules.taiLimit}.</Here>
     <h4>From single sets and bonus tiles</h4>
     <Patterns rows={[
@@ -241,12 +242,12 @@ const Tai: Topic = ({ settings: { rules } }) => (
       { name: <>Ping hu <Zh>平胡</Zh></>, tai: '4', sets: EXAMPLES.pingHu.sets,
         note: 'Four chi and no bonus tiles at all. The winning tile must finish a chi that could be finished at either end. Here 6 and 7 waited for a 5 or an 8. The pair cannot be a dragon, your seat wind or the prevailing wind.' },
       { name: <>Chou ping hu <Zh>臭平胡</Zh></>, tai: '1', note: 'A ping hu with any bonus tile, even one that adds no tai.' },
-      { name: <>Pong pong hu <Zh>碰碰胡</Zh></>, tai: '2', note: 'Every set is a pong or gang.', sets: EXAMPLES.pongPongHu.sets },
-      { name: <>Mixed suit <Zh>混一色</Zh></>, tai: '2', note: 'One suit, with winds or dragons.', sets: EXAMPLES.mixedSuit.sets },
-      { name: <>Pure suit <Zh>清一色</Zh></>, tai: '4', note: 'One suit and nothing else.', sets: EXAMPLES.pureSuit.sets },
-      { name: <>Small three dragons <Zh>小三元</Zh></>, tai: '3 in total', note: 'Pongs of two dragons and a pair of the third. The 3 tai include the two pongs.', sets: EXAMPLES.smallDragons.sets },
-      { name: <>Mixed terminals <Zh>混么九</Zh></>, tai: '4 in total', note: 'All pongs, using only 1s, 9s, winds and dragons. The 4 tai include pong pong hu.', sets: EXAMPLES.mixedTerminals.sets },
-      { name: <>Small four winds <Zh>小四喜</Zh></>, tai: '4 in total', note: 'Pongs of three winds and a pair of the fourth. The 4 tai include the wind pongs. The other set makes it a mixed suit too, for 2 more.', sets: EXAMPLES.smallWinds.sets },
+      { name: <>Pong pong hu <Zh>碰碰胡</Zh></>, tai: '2', note: 'Every set is a pong or gang.' },
+      { name: <>Mixed suit <Zh>混一色</Zh></>, tai: '2', note: 'One suit, with winds or dragons.' },
+      { name: <>Pure suit <Zh>清一色</Zh></>, tai: '4', note: 'One suit and nothing else.' },
+      { name: <>Small three dragons <Zh>小三元</Zh></>, tai: '3 in total', note: 'Pongs of two dragons and a pair of the third. The 3 tai include the two pongs.' },
+      { name: <>Mixed terminals <Zh>混么九</Zh></>, tai: '4 in total', note: 'All pongs, using only 1s, 9s, winds and dragons. The 4 tai include pong pong hu.' },
+      { name: <>Small four winds <Zh>小四喜</Zh></>, tai: '4 in total', note: 'Pongs of three winds and a pair of the fourth. The 4 tai include the wind pongs. The other set makes it a mixed suit too, for 2 more.' },
       { name: <>Men qing <Zh>门清</Zh></>, tai: rules.concealedHandTai ? String(rules.concealedHandTai) : 'Off', note: 'No claimed sets. You may have concealed gangs, and you may win on a discard. This is a house rule.' },
     ]} />
     <h4>From how you win</h4>
@@ -352,7 +353,7 @@ const HouseRulesTopic: Topic = ({ settings }) => (
     <dl className="meanings">
       {rowsFor(settings).map(({ key, name, value, label }) => (
         <div key={key}>
-          <dt>{name}: <b>{(label as (v: unknown) => string)(value)}</b></dt>
+          <dt>{name} <b>{(label as (v: unknown) => string)(value)}</b></dt>
           <dd>{MEANINGS[key]}</dd>
         </div>
       ))}
