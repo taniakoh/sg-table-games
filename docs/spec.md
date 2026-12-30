@@ -1,6 +1,6 @@
 # Singapore mahjong for Discord: product spec
 
-Dec 30, 2026 · @Tania
+Dec 30, 2026
 
 Four friends in a Discord call open the game and play Singapore mahjong within a minute, with bots filling empty seats and the server doing all the tai counting.
 
@@ -254,7 +254,7 @@ The defaults above stand until these are answered.
 - [ ] Does the deal pass after a drawn hand that included a kong? Default: no. [singaporemahjong.com](https://www.singaporemahjong.com/rules) says it does.
 - [ ] Does feeding a third dragon pong or fourth wind pong make that player pay for a later self-draw (包)? Default: not in version 1.
 - [ ] Should Fei tiles move into version 1?
-- [ ] What is the game called?
+- [x] What is the game called? Void Deck Mahjong.
 
 ## Sources
 

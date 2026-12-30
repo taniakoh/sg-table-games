@@ -1,4 +1,4 @@
-# SG Mahjong
+# Void Deck Mahjong
 
 Singapore mahjong as a Discord Activity. Read `docs/spec.md` for the product and `docs/milestone-2.md` for the current work. If they disagree with the engine's tests, ask.
 

@@ -1,6 +1,6 @@
-# SG Mahjong
+# Void Deck Mahjong
 
-Singapore mahjong for four friends, played inside a Discord call. "SG Mahjong" is a working name.
+Your void deck table, now on Discord. Singapore mahjong for four friends, with bots for empty seats.
 
 | Path | What it is | Status |
 | --- | --- | --- |
