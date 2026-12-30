@@ -21,7 +21,10 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Lobby.tsx` | Seats and Start, and the queue for a bot's seat during a game |
 | `src/Rules.tsx` | House rules: choices for the host, read-only for everyone else |
 | `src/Table.tsx` | Everyone's tiles, claim buttons and your hand |
-| `src/Tile.tsx`, `src/Sets.tsx` | Tile faces, drawn as text, and claimed sets |
+| `src/Tile.tsx`, `src/Sets.tsx` | Tiles and claimed sets |
+| `src/Art.tsx` | Every tile face, drawn in SVG |
+| `src/sound.ts`, `src/SoundButton.tsx` | Which sound goes with a change of view, the sounds themselves, and the mute button |
+| `public/` | Privacy policy and terms, at `/privacy` and `/terms` |
 | `src/HandResult.tsx` | Tai, payments, Ready and the final ranking |
 
 ## Layout

@@ -3,24 +3,38 @@
  * Larger screens stretch it. Narrow ones split the hand into two rows of seven.
  */
 :root {
-  --felt: #17453b;
-  --felt-deep: #10332c;
-  --line: #3a6b5f;
-  --text: #f1f5ef;
-  --quiet: #b9cfc7;
-  --ivory: #fbf7ea;
+  /* A void deck in the afternoon: painted walls, a terrazzo table with mosaic edging, one patch of sun. */
+  --wall: #e7dfce;
+  --sun: #f6ecd2;
+  --stone: #d6cebe;
+  --line: #a79f8e;
+  --text: #22302f;
+  --quiet: #4b5a57;
+  --paint: #1c5f5c;
+  --ivory: #fdfaf0;
+  --jade: #2f8a68;
   --ink: #22262a;
-  --accent: #f4c64e;
+  --accent: #b23c22;
+  --on-accent: #fff;
+  /* Ceramic chips, three colours, with grout between them */
+  --mosaic:
+    linear-gradient(90deg, #efe8da 1px, transparent 1px) 0 0 / 8px 8px,
+    linear-gradient(#efe8da 1px, transparent 1px) 0 0 / 8px 8px,
+    linear-gradient(90deg, #1c5f5c 0 8px, #d99a2b 8px 16px, #1c5f5c 16px 24px, #b23c22 24px 32px, #1c5f5c 32px 40px, #7fa8a0 40px 48px) 0 0 / 48px 8px;
+  /* Chips of stone set in the table top */
+  --terrazzo: url('./terrazzo.svg');
   --small: 28px;
   /* Discord's phone app sets its own names for these. */
   --top: var(--discord-safe-area-inset-top, env(safe-area-inset-top));
   --right: var(--discord-safe-area-inset-right, env(safe-area-inset-right));
   --bottom: var(--discord-safe-area-inset-bottom, env(safe-area-inset-bottom));
   --left: var(--discord-safe-area-inset-left, env(safe-area-inset-left));
-  color-scheme: dark;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
-html { background: var(--felt); -webkit-text-size-adjust: 100%; }
+html {
+  background: linear-gradient(112deg, transparent 0 46%, var(--sun) 46.2% 78%, transparent 78.2%) fixed, var(--wall);
+  -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: var(--text); font: 14px/1.3 system-ui, sans-serif; overscroll-behavior: none; }
 h1, h2, p, ul, ol { margin: 0; padding: 0; }
 main {
@@ -36,43 +50,49 @@ fieldset:disabled { opacity: 0.6; }
 
 [role='status']:not(:empty) {
   position: fixed; z-index: 1; top: max(6px, var(--top)); left: 50%; transform: translateX(-50%);
-  padding: 4px 14px; border-radius: 14px; background: var(--accent); color: var(--ink); white-space: nowrap;
+  padding: 4px 14px; border-radius: 14px; background: var(--accent); color: var(--on-accent); white-space: nowrap;
 }
 
 .announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 button {
-  min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--felt-deep); color: var(--text); font: inherit; font-weight: 600;
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: 6px;
+  background: var(--paint); color: #fff; font: inherit; font-weight: 600;
   touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 button:not(:disabled, [aria-disabled='true']) { cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-button.main, button.hu { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+button.main, button.hu { background: var(--accent); }
+/* Quieter than the moves that change the table */
+.pass, .round button, .lobby header button { background: var(--ivory); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
 button.main:disabled { opacity: 0.6; }
 .actions { display: flex; align-items: center; gap: 6px; }
 
 /* ---------------------------------------------------------------- tiles */
 
 .face { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; color: var(--ink); }
-.face b { font-size: 1.15em; }
 .dots { color: #1d4fa3; }
-.bamboo, .green { color: #14713c; }
-.characters, .red { color: #b3261e; }
-.white { color: #1d4fa3; }
-.bonus { color: #8a4b08; }
+.bamboo { color: #14713c; }
+.characters, .flower { color: #b3261e; }
+.season { color: #1d4fa3; }
+.face small { color: var(--ink); }
+.symbol { width: 1.05em; height: 1.05em; }
+.picture { width: 100%; height: 100%; }
 
 .tile {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   /* A long name such as Centipede makes its tile wider. */
   min-width: var(--small); height: calc(var(--small) * 1.3);
-  border-radius: 3px; background: var(--ivory); font-size: calc(var(--small) * 0.52);
+  /* Ivory on a jade back, seen from slightly above */
+  padding-bottom: 2px; border-radius: 3px; background: var(--ivory); box-shadow: inset 0 -2px 0 var(--jade), 0 1px 1px #0004;
+  font-size: calc(var(--small) * 0.52);
 }
 .face small { font: 600 10px/1 system-ui, sans-serif; }
-.tile .face:has(small) { padding: 0 2px; font-size: 1.25em; }
-.tile.back { background: #4d8f7f; border: 2px solid var(--ivory); }
+.tile .face b { font-size: 1.1em; }
+.tile .face:has(small) { padding: 0 2px; font-size: 1.4em; }
+.tile.back { background: var(--jade); box-shadow: inset 0 -2px 0 var(--ivory), 0 1px 1px #0004; }
 .tile.latest { outline: 2px solid var(--text); outline-offset: 1px; }
-.tile.marked { outline: 3px solid var(--accent); box-shadow: 0 0 10px 3px var(--accent); }
+.tile.marked { outline: 3px solid var(--accent); box-shadow: inset 0 -2px 0 var(--jade), 0 0 0 6px #f6c64e; }
 
 /* ---------------------------------------------------------------- table */
 
@@ -80,27 +100,31 @@ button.main:disabled { opacity: 0.6; }
 .table { position: relative; }
 .round { display: flex; align-items: center; gap: 16px; color: var(--quiet); }
 .round span:nth-child(2) { margin-left: auto; }
+.round button + button { margin-left: -4px; }
 /* Small to look at, but the area that takes a tap reaches past it. */
 .round button { position: relative; min-height: 22px; padding: 0 10px; font-size: 12px; }
 .round button::after { content: ''; position: absolute; inset: -11px -8px; }
 .overlay {
   position: absolute; z-index: 1; inset: 30px 0 auto; max-height: calc(100% - 30px); overflow-y: auto;
-  padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--felt-deep);
+  padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--ivory);
 }
 
 .players { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .player {
   min-height: 0; display: flex; flex-direction: column;
-  padding: 4px; border: 2px solid transparent; border-radius: 8px; background: var(--felt-deep);
+  padding: 8px 4px 4px; border-radius: 6px; background: var(--terrazzo), var(--stone); position: relative; overflow: hidden;
 }
 /* Only a very crowded table on a small phone needs to scroll. */
 .tiles { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .tiles.crowded { --small: 22px; }
-.player.active { border-color: var(--accent); }
+/* The table's mosaic edge lights up in front of whoever is playing. */
+.player::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: var(--line); }
+.player.active { background: var(--terrazzo), var(--sun); box-shadow: 0 0 0 2px var(--accent); }
+.player.active::before { height: 8px; background: var(--mosaic); }
 .player header { display: flex; align-items: baseline; gap: 6px; }
 .player header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wind { color: var(--quiet); }
-.wind.dealer { color: var(--accent); }
+.wind.dealer { padding: 0 5px; border-radius: 3px; background: var(--accent); color: var(--on-accent); }
 .points { font-variant-numeric: tabular-nums; }
 .count { font-size: 12px; color: var(--quiet); }
 .shown, .discards { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 4px 3px; }
@@ -113,49 +137,52 @@ button.main:disabled { opacity: 0.6; }
 .moves .actions { flex: none; max-width: 78%; overflow-x: auto; padding: 1px; }
 .moves button { display: inline-flex; align-items: center; gap: 4px; padding: 0 11px; white-space: nowrap; }
 .countdown {
-  display: inline-block; min-width: 3em; padding: 1px 6px; border-radius: 10px; background: var(--felt-deep);
+  display: inline-block; min-width: 3em; padding: 1px 6px; border-radius: 4px; background: var(--ivory); box-shadow: inset 0 0 0 1px var(--line);
   text-align: center; font-variant-numeric: tabular-nums;
 }
-.countdown.soon { background: var(--accent); color: var(--ink); }
+.countdown.soon { background: var(--accent); color: var(--on-accent); }
 
 .hand { --gap: 3px; --drawn: 9px; display: flex; justify-content: center; gap: var(--gap); padding-top: 8px; }
 .hand button {
   /* An equal share of the row, for 14 tiles and the space before the drawn one. */
   flex: 0 0 clamp(44px, calc((100% - 13 * var(--gap) - var(--drawn)) / 14), 72px);
-  height: 62px; min-width: 0; padding: 0; border: 0; border-radius: 6px;
-  background: var(--ivory); box-shadow: inset 0 -4px 0 #d9d0b4; font-size: 20px;
+  height: 62px; min-width: 0; padding: 1px 1px 6px; border-radius: 6px;
+  background: var(--ivory); box-shadow: inset 0 -5px 0 var(--jade), 0 2px 3px #0005; font-size: 28px;
   transition: transform 0.1s;
 }
 .hand button.drawn { margin-left: var(--drawn); }
 .hand button[aria-pressed='true'] { transform: translateY(-8px); outline: 3px solid var(--accent); }
-.hand .face { padding-bottom: 4px; }
-.hand .face:has(small) { font-size: 28px; }
+.hand .face { height: 100%; }
+.hand .symbol { width: 1.3em; height: 1.3em; }
 .hand .face small { font-size: 12px; }
 
 /* ---------------------------------------------------------------- lobby and results */
 
 .lobby { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
-.lobby h1 { font-size: 22px; }
+/* Painted like the block number on the side of a flat */
+.lobby h1 { font: 800 30px/1 'Arial Narrow', 'Roboto Condensed', system-ui, sans-serif; letter-spacing: 0.01em; color: var(--paint); }
 .lobby header { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .lobby .actions { justify-content: center; min-height: 46px; }
 .seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; }
 .seats li {
-  min-height: 110px; padding: 10px; border-radius: 8px; background: var(--felt-deep);
+  position: relative; overflow: hidden;
+  min-height: 110px; padding: 18px 10px 10px; border-radius: 6px; background: var(--terrazzo), var(--stone);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
 }
 .avatar {
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
-  background: var(--line); font-size: 18px; font-weight: 600;
+  background: var(--paint); color: #fff; font-size: 18px; font-weight: 600;
 }
 .who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lobby small { color: var(--quiet); }
+.seats li::before { content: ''; position: absolute; inset: 0 0 auto; height: 8px; background: var(--mosaic); }
 .seats li.yours { outline: 2px solid var(--accent); }
 .rules { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 28px; text-align: left; }
 .rules div { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); min-height: 26px; }
 .rules dd { margin: 0; font-weight: 600; }
 .rules select {
   min-height: 44px; min-width: 124px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--felt-deep); color: var(--text); font: inherit; /* 16px stops iPhones from zooming in */ font-size: 16px;
+  background: var(--ivory); color: var(--text); font: inherit; /* 16px stops iPhones from zooming in */ font-size: 16px;
 }
 .notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .joining { position: fixed; inset: 40vh 0 auto; text-align: center; }
@@ -173,6 +200,10 @@ button.main:disabled { opacity: 0.6; }
 .scores th:first-child { text-align: left; }
 .scores thead th { color: var(--quiet); font-weight: 400; }
 
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
 /* ---------------------------------------------------------------- other sizes */
 
 @media (min-width: 1000px) and (min-height: 600px) {
@@ -181,8 +212,7 @@ button.main:disabled { opacity: 0.6; }
   .hand .face small { font-size: 16px; }
   body { font-size: 16px; }
   .count { font-size: 14px; }
-  .hand button { height: 92px; font-size: 28px; }
-  .hand .face:has(small) { font-size: 40px; }
+  .hand button { height: 92px; font-size: 40px; }
   .result { align-content: center; }
 }
 
@@ -208,7 +238,7 @@ button.main:disabled { opacity: 0.6; }
   .prompt { flex: none; }
   .moves .actions { min-height: 46px; max-width: 100%; flex-wrap: wrap; }
   .hand { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); }
-  .hand button.drawn { margin-left: 0; box-shadow: inset 0 -4px 0 var(--accent); }
+  .hand button.drawn { margin-left: 0; box-shadow: inset 0 -5px 0 var(--accent), 0 2px 3px #0005; }
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .result { grid-template-columns: minmax(0, 1fr); align-content: center; }
 }
@@ -221,6 +251,6 @@ button.main:disabled { opacity: 0.6; }
   .prompt { flex: none; max-width: 100%; text-align: center; }
   .lobby .actions, .lobby header button, .avatar { display: none; }
   .seats { gap: 4px; }
-  .seats li { min-height: 0; padding: 4px; gap: 2px; }
+  .seats li { min-height: 0; padding: 10px 4px 4px; gap: 2px; }
   .seats button { display: none; }
 }

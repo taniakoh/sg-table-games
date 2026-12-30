@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ERRORS, announcement } from './names.js';
 import { HandResult } from './HandResult.js';
 import { Lobby } from './Lobby.js';
 import { browserSession, discordSession, inDiscord, type Session } from './session.js';
+import { cuesFor, play } from './sound.js';
 import { Table } from './Table.js';
 import { useTable } from './useTable.js';
 
@@ -29,6 +30,13 @@ export function App() {
 
 function Game({ session }: { session: Session }) {
   const { current, status, error, waiting, act, lobby } = useTable(session);
+
+  const game = current?.game ?? null;
+  const last = useRef(game);
+  useEffect(() => {
+    cuesFor(last.current, game).forEach(play);
+    last.current = game;
+  }, [game]);
 
   return (
     <main>

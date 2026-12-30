@@ -4,6 +4,7 @@ import type { Snapshot } from '@sg-table-games/server/messages';
 import { Countdown } from './Countdown.js';
 import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
+import { SoundButton } from './SoundButton.js';
 import { SmallTile, TileFace } from './Tile.js';
 import { WINDS, actionName, playerName, tileName } from './names.js';
 
@@ -36,6 +37,7 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
       <p className="round">
         <span>{WINDS[game.prevailingWind]} round, hand {game.handNumber + 1}</span>
         <span>{game.tilesLeft} tiles left</span>
+        <SoundButton />
         <button aria-expanded={showRules} onClick={() => setShowRules(!showRules)}>{showRules ? 'Close rules' : 'Rules'}</button>
       </p>
       {showRules && <div className="overlay"><Rules settings={table.settings} /></div>}
@@ -174,7 +176,7 @@ function Hand({ version, tiles, drawn, discards, waiting, act }: HandProps) {
               else setPick({ tile: t, version });
             }}
           >
-            <TileFace tile={t} />
+            <TileFace tile={t} big />
           </button>
         );
       })}
