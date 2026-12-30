@@ -3,12 +3,12 @@ import { DEEP, GREEN, INK, PAPER, RED, Print } from './Print.js';
 
 const PLATE = 'M14 20L204 11L211 194L9 203Z';
 
-interface Props { label: string; colour?: string; small?: boolean; /** Pushed in for good, and no longer a choice */ done?: boolean; /** Pushed in, but another press lets it out again. Leave it out for a button that does not stay in. */ on?: boolean; onClick: () => void; children: ReactNode }
+interface Props { label: string; colour?: string; /** Pushed in for good, and no longer a choice */ done?: boolean; /** Pushed in, but another press lets it out again. Leave it out for a button that does not stay in. */ on?: boolean; onClick: () => void; children: ReactNode }
 
 /** A picture on a small painted sign, like Start. Pressing it pushes it down onto its shadow. */
-function PaintedButton({ label, colour = RED, small = false, done = false, on, onClick, children }: Props) {
+function PaintedButton({ label, colour = RED, done = false, on, onClick, children }: Props) {
   return (
-    <button className={`painted${small ? ' small' : ''}${done || on ? ' done' : ''}`} aria-label={label} title={label} aria-pressed={on} disabled={done} onClick={onClick}>
+    <button className={`painted${done || on ? ' done' : ''}`} aria-label={label} title={label} aria-pressed={on} disabled={done} onClick={onClick}>
       <svg viewBox="0 0 234 226" aria-hidden="true">
         <path d={PLATE} fill={INK} stroke={INK} strokeWidth={10} strokeLinejoin="round" transform="translate(13 16)" />
         <g className="sign">
@@ -45,7 +45,7 @@ export const ReadyButton = ({ ready, onClick }: { ready: boolean; onClick: () =>
 
 /** Three tiles standing up, faces to the table. The sign turns to paper once you agree, and pressing it again takes that back. */
 export const ShowButton = ({ on, onClick }: { on: boolean; onClick: () => void }) => (
-  <PaintedButton label="Show everyone's hands" colour={on ? PAPER : DEEP} small on={on} onClick={onClick}>
+  <PaintedButton label="Show everyone's hands" colour={on ? PAPER : DEEP} on={on} onClick={onClick}>
     {[['rotate(-13 56 170)', 38], ['rotate(13 168 170)', 138], ['translate(0 -7)', 88]].map(([turn, x]) => (
       <g key={x} transform={turn as string} stroke={INK} strokeWidth={8} strokeLinejoin="round">
         <rect x={Number(x) + 5} y={67} width={48} height={82} rx={8} fill={GREEN} />
@@ -59,12 +59,5 @@ export const ShowButton = ({ on, onClick }: { on: boolean; onClick: () => void }
 export const AgainButton = ({ onClick }: { onClick: () => void }) => (
   <PaintedButton label="Play again" onClick={onClick}>
     <Arrow line="M151 124A46 46 0 1 1 131 68" head="M168 89L148 41L115 95Z" />
-  </PaintedButton>
-);
-
-/** Through the door */
-export const LeaveButton = ({ onClick }: { onClick: () => void }) => (
-  <PaintedButton label="Back to lobby" colour={DEEP} small onClick={onClick}>
-    <Arrow line="M112 57H56V157H112M88 107H146" head="M184 107L140 74L141 140Z" />
   </PaintedButton>
 );

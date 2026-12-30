@@ -3,10 +3,10 @@ import { kindOf, type HandResult as Result, type PlayerView, type Seat, type Sea
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { AllHands, useFlip, winningSets } from './AllHands.js';
 import { Avatar } from './Avatar.js';
-import { Clock } from './Countdown.js';
+import { NextHand } from './Countdown.js';
+import { IconButton } from './Icon.js';
 import { LeaveGame } from './LeaveGame.js';
-import { AgainButton, LeaveButton, ReadyButton, ShowButton } from './PaintedButton.js';
-import { Order } from './Order.js';
+import { AgainButton, ReadyButton, ShowButton } from './PaintedButton.js';
 import { Reaction, reactionTo } from './Reaction.js';
 import { Sets } from './Sets.js';
 import { TableTop } from './TableTop.js';
@@ -87,15 +87,18 @@ function Paid({ points, change, ms }: { points: number; change: number; ms: numb
   );
 }
 
-/** The sign to agree, and the people who have. Bots always agree, so they are left out. */
+/** The sign to agree, what it is for, and the people who have. It shakes once when somebody else is the first. Bots always agree, so they are left out. */
 function Agree({ table, lobby }: Pick<Props, 'table' | 'lobby'>) {
   const on = table.you !== null && table.seats[table.you].agreed;
   const who = ([0, 1, 2, 3] as Seat[]).filter((s) => table.seats[s].agreed && !table.seats[s].bot && !table.seats[s].away);
   const names = who.map((s) => playerName(table, s)).join(', ');
   return (
-    <div className="agree">
+    <div className={who.length > 0 && !on ? 'next-step asked' : 'next-step'}>
       <ShowButton on={on} onClick={() => lobby({ type: 'lobby', op: 'show', on: !on })} />
-      {who.length > 0 && <span className="who" role="img" aria-label={`Want to show hands: ${names}`} title={names}>{who.map((s) => <Avatar key={s} seat={s} info={table.seats[s]} />)}</span>}
+      <p>
+        <strong>Show hands</strong>
+        {who.length > 0 ? <span className="who" role="img" aria-label={`Want to show hands: ${names}`} title={names}>{who.map((s) => <Avatar key={s} seat={s} info={table.seats[s]} />)}</span> : 'If everyone agrees'}
+      </p>
     </div>
   );
 }
@@ -116,7 +119,9 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
   return (
     <section className="result">
       <div className="won">
-        {!over && <LeaveGame table={table} leave={() => lobby({ type: 'lobby', op: 'leave' })} />}
+        {over
+          ? <IconButton icon="leave" label="Back to lobby" className="leave-game" onClick={() => lobby({ type: 'lobby', op: 'back' })} />
+          : <LeaveGame table={table} leave={() => lobby({ type: 'lobby', op: 'leave' })} />}
         {table.you !== null && !shown && <Reaction word={reactionTo(game)} hold={hold} />}
         <header>
           {winner && <Avatar seat={winner.seat} info={table.seats[winner.seat]} />}
@@ -130,19 +135,17 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
           {shown ? <AllHands table={table} game={game} flip={flip} /> : win && winner && <WinningHand winner={winner} result={win} />}
           <div className="actions">
             {over ? (
-              <>
+              <div className="next-step">
                 <AgainButton onClick={() => lobby({ type: 'lobby', op: 'start' })} />
-                <LeaveButton onClick={() => lobby({ type: 'lobby', op: 'back' })} />
-              </>
+                <p><strong>Play again</strong></p>
+              </div>
             ) : (
-              <>
+              <div className="next-step">
                 <ReadyButton ready={ready} onClick={() => lobby({ type: 'lobby', op: 'ready' })} />
-                <Clock endsAt={endsAt} total={null} />
-                {ready ? <p className="waiting"><strong>You're ready</strong>Waiting for the others</p> : <span>Next hand</span>}
-              </>
+                <p><strong>{ready ? "You're ready" : 'Ready'}</strong><NextHand endsAt={endsAt} /></p>
+              </div>
             )}
             {table.you !== null && !shown && <Agree table={table} lobby={lobby} />}
-            {table.you !== null && <Order seat={table.you} fresh={false} />}
           </div>
         </div>
       </div>

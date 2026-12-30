@@ -32,14 +32,15 @@ describe('agreeing to show hands', () => {
     expect(on).not.toContain('disabled');
   });
   it('is also offered after the last hand', () => {
-    expect(show(people(), { ...draw, phase: 'game-over' }, false)).toContain('Show everyone');
+    const html = show(people(), { ...draw, phase: 'game-over' }, false);
+    for (const label of ['Show everyone', 'Play again', 'Back to lobby']) expect(html).toContain(label);
   });
 });
 
 describe('everyone\'s hands', () => {
   it('take the place of the sign and the word, with every tile', () => {
     const html = show(people(true, true, true), draw, true);
-    expect(html).not.toContain('<button class="painted small" aria-label="Show everyone');
+    expect(html).not.toContain('Show everyone\'s hands"');
     expect(html).not.toContain('class="reaction');
     for (const name of ['Ann (you)', 'Ben', 'Cat', 'Bot 4']) expect(html).toContain(`aria-label="${name}, hand"`);
     expect(tilesIn(html)).toBe(dealt.players.reduce((n, p) => n + p.hand.length + p.bonus.length, 0));
