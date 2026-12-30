@@ -160,7 +160,7 @@ button.main:disabled { opacity: 0.6; }
 
 .lobby { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
 /* Painted like the block number on the side of a flat */
-.lobby h1 { font: 800 30px/1 'Arial Narrow', 'Roboto Condensed', system-ui, sans-serif; letter-spacing: 0.01em; color: var(--paint); }
+.lobby h1 { font: 800 30px/1 system-ui, sans-serif; letter-spacing: 0.01em; color: var(--paint); }
 .lobby header { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .lobby .actions { justify-content: center; min-height: 46px; }
 .seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; }
