@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SEATS, kindName, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Countdown } from './Countdown.js';
+import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
 import { SmallTile, TileFace } from './Tile.js';
 import { WINDS, actionName, playerName, tileName } from './names.js';
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function Table({ table, game, endsAt, waiting, act }: Props) {
+  const [showRules, setShowRules] = useState(false);
   const me = game.seats[game.you];
   const discards = game.legal.filter((a) => a.type === 'discard');
   const choices = game.legal.filter((a) => a.type !== 'discard');
@@ -34,7 +36,9 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
       <p className="round">
         <span>{WINDS[game.prevailingWind]} round, hand {game.handNumber + 1}</span>
         <span>{game.tilesLeft} tiles left</span>
+        <button aria-expanded={showRules} onClick={() => setShowRules(!showRules)}>{showRules ? 'Close rules' : 'Rules'}</button>
       </p>
+      {showRules && <div className="overlay"><Rules settings={table.settings} /></div>}
       <div className="players">
         {order.map((s) => (
           <Player
@@ -84,7 +88,7 @@ interface PlayerProps { table: Snapshot['table']; seat: SeatView; active: boolea
 
 function Player({ table, seat, active, claimable }: PlayerProps) {
   const info = table.seats[seat.seat];
-  const away = !info.bot && !info.connected;
+  const status = info.away ? 'Away, bot playing. ' : !info.bot && !info.connected ? 'Away. ' : info.next ? `${info.next} is next. ` : '';
   const name = playerName(table, seat.seat);
   const tiles = useRef<HTMLDivElement>(null);
   // On a very crowded table this keeps the latest discard in sight.
@@ -98,7 +102,7 @@ function Player({ table, seat, active, claimable }: PlayerProps) {
         <strong>{seat.seat === table.you ? 'You' : name}</strong>
         <span className="points" title="Points">{seat.points}</span>
       </header>
-      <p className="count">{away ? 'Away, ' : ''}{seat.handCount} in hand</p>
+      <p className="count" title={status || undefined}>{status}{seat.handCount} in hand</p>
       <div className="tiles" ref={tiles}>
         {(seat.melds.length > 0 || seat.bonus.length > 0) && (
           <div className="shown">

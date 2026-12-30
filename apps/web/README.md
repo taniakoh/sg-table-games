@@ -18,7 +18,8 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/session.ts`, `src/discord.ts` | Which table and player: from Discord, or a guest in a browser |
 | `src/connection.ts` | The WebSocket: joining, noticing drops and reconnecting |
 | `src/useTable.ts` | The latest view and sending moves |
-| `src/Lobby.tsx` | Seats and Start |
+| `src/Lobby.tsx` | Seats and Start, and the queue for a bot's seat during a game |
+| `src/Rules.tsx` | House rules: choices for the host, read-only for everyone else |
 | `src/Table.tsx` | Everyone's tiles, claim buttons and your hand |
 | `src/Tile.tsx`, `src/Sets.tsx` | Tile faces, drawn as text, and claimed sets |
 | `src/HandResult.tsx` | Tai, payments, Ready and the final ranking |
@@ -29,7 +30,8 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 
 - The page never scrolls. Your hand is one row of up to 14 tiles, each at least 44 px wide, on screens from 664 px wide between the notch margins.
 - The four panels are in turn order, starting with you. If a panel runs out of room, its tiles scroll and the latest discard stays in sight.
-- Narrower screens, such as a phone held upright, split the hand into two rows of seven.
+- Narrower screens, such as a phone held upright, put the three opponents in a strip and split the hand into two rows of seven.
+- Discord's small floating window, under 260 px high, shows only whose turn it is and the timer.
 
 ## Reconnecting
 

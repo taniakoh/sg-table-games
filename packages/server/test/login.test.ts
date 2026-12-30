@@ -64,14 +64,16 @@ it('logs people in with Discord and starts a game in their session', async () =>
   await players[1].reconnect();
   expect(players[1].latest!.table.you).toBe(1);
   for (const p of [...players, phone]) p.close();
-});
+  // The test tool alone takes about three seconds to restart a table.
+}, 20_000);
 
 it('keeps out anyone who is not in the session', async () => {
   discord.sessions.set('i-elsewhere', ['101']);
   const token = await logIn(3);
   expect(await refusal('i-elsewhere', token)).toBe('not-in-session');
   expect(await refusal('i-made-up', token)).toBe('not-in-session');
-});
+  // Each refusal comes after a second and a half of looking again.
+}, 20_000);
 
 it('waits for Discord to list someone who has just arrived', async () => {
   discord.sessions.set('i-slow', []);

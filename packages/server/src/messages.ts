@@ -1,10 +1,13 @@
-import { PLAYERS, parseAction, type Action, type GameEvent, type PlayerView, type Seat } from './game.js';
+import { PLAYERS, parseAction, parseRules, type Action, type GameEvent, type PlayerView, type Seat } from './game.js';
+import { CLAIM_OPTIONS, TURN_OPTIONS, type Settings } from './settings.js';
 
 export type ClientMessage =
   | { type: 'join'; token: string; instanceId: string }
   | { type: 'action'; id: string; version: number; action: Action }
   | { type: 'lobby'; op: 'sit'; seat: Seat }
-  | { type: 'lobby'; op: 'leave' | 'start' | 'ready' };
+  /** `back` returns a finished game to the lobby */
+  | { type: 'lobby'; op: 'leave' | 'start' | 'ready' | 'back' }
+  | { type: 'lobby'; op: 'rules'; settings: Settings };
 
 export interface SeatInfo {
   /** null for an empty seat */
@@ -15,11 +18,26 @@ export interface SeatInfo {
   connected: boolean;
   /** Ready for the next round */
   ready: boolean;
+  /** Gone long enough that a bot is playing for them */
+  away: boolean;
+  /** Who takes this bot's seat when the next hand starts */
+  next: string | null;
 }
 
 /** Everything the client needs to draw the screen. */
 export interface Snapshot {
-  table: { you: Seat | null; seats: SeatInfo[] };
+  table: {
+    you: Seat | null;
+    seats: SeatInfo[];
+    /** The host's name, or null while nobody is here */
+    host: string | null;
+    youHost: boolean;
+    /** The bot's seat you will take when the next hand starts */
+    waitingFor: Seat | null;
+    /** A game is under way, so seats and rules are locked */
+    playing: boolean;
+    settings: Settings;
+  };
   /** null in the lobby, and for anyone without a seat */
   game: PlayerView | null;
   /** When the current timer runs out, on the server's clock; compare it with `now` */
@@ -29,7 +47,7 @@ export interface Snapshot {
 
 export type ErrorCode =
   | 'bad-message' | 'not-joined' | 'bad-token' | 'not-in-session' | 'wrong-table' | 'not-seated' | 'seat-taken'
-  | 'not-now' | 'stale' | 'illegal';
+  | 'not-host' | 'not-now' | 'stale' | 'illegal';
 
 export type ServerMessage =
   | ({ type: 'view' } & Snapshot)
@@ -67,8 +85,21 @@ export function parseMessage(raw: string | ArrayBuffer): ClientMessage | null {
       if (m.op === 'sit') {
         return isWhole(m.seat) && m.seat < PLAYERS ? { type: 'lobby', op: 'sit', seat: m.seat as Seat } : null;
       }
-      return m.op === 'leave' || m.op === 'start' || m.op === 'ready' ? { type: 'lobby', op: m.op } : null;
+      if (m.op === 'rules') {
+        const settings = parseSettings(m.settings);
+        return settings && { type: 'lobby', op: 'rules', settings };
+      }
+      return m.op === 'leave' || m.op === 'start' || m.op === 'ready' || m.op === 'back' ? { type: 'lobby', op: m.op } : null;
     default:
       return null;
   }
+}
+
+function parseSettings(value: unknown): Settings | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { rules, turn, claim } = value as Record<string, unknown>;
+  const parsed = parseRules(rules);
+  return parsed && TURN_OPTIONS.includes(turn as number | null) && CLAIM_OPTIONS.includes(claim as number)
+    ? { rules: parsed, turn: turn as number | null, claim: claim as number }
+    : null;
 }

@@ -2,6 +2,7 @@ type Range = [min: number, max: number];
 
 /** Milliseconds. Set in wrangler.jsonc. */
 export interface Timings {
+  /** The defaults for turns and claims. The host can change them for a table. */
   turn: number;
   claim: number;
   /** How long the next hand waits for people who have not pressed Ready */
@@ -10,6 +11,12 @@ export interface Timings {
   bot: Range;
   /** How long the result of a discard is held back from everyone */
   pause: Range;
+  /** How long a seat is held for someone who dropped, before a bot plays it */
+  hold: number;
+  /** How long a table is kept once everyone has gone */
+  empty: number;
+  /** A connection that has sent nothing for this long is treated as dropped */
+  silent: number;
 }
 
 /** An alarm this late means the server was down, not that the player was slow. */

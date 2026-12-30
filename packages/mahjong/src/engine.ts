@@ -21,7 +21,7 @@ export function createGame(rules: Partial<HouseRules>, seed: string): Step {
   const state: GameState = {
     rules: full, seed, version: 0, handNumber: 0, prevailingWind: 0, dealer: 0, dealPasses: 0,
     wall: [], phase: 'turn', turn: 0, drawn: null, drawnAsReplacement: false, discardCount: 0,
-    interrupted: false, claim: null, result: null,
+    interrupted: false, claim: null, result: null, best: null,
     players: SEATS.map(() => ({ points: full.startingPoints, hand: [], melds: [], bonus: [], discards: [], barred: [] })),
   };
   const events: GameEvent[] = [];
@@ -405,6 +405,9 @@ function endHand(state: GameState, result: HandResult, events: GameEvent[]) {
   state.result = result;
   state.claim = null;
   events.push({ type: 'hand-ended', result });
+  if (result.type === 'win' && result.tai > (state.best?.tai ?? -1)) {
+    state.best = { seat: result.winner, handNumber: state.handNumber, tai: result.tai, lines: result.lines };
+  }
   const dealPasses = result.type === 'win' && result.winner !== state.dealer;
   const last = dealPasses && state.dealPasses === 3 && state.prevailingWind === state.rules.winds - 1;
   state.phase = last ? 'game-over' : 'hand-over';

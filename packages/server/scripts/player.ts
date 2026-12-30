@@ -17,6 +17,9 @@ export class Player {
   onMessage: (m: Received) => void = () => {};
 
   private ws: WebSocket | null = null;
+  /** Turn off to act like a phone that lost its signal */
+  pinging = true;
+  private pings: ReturnType<typeof setInterval> | undefined;
   private answered = -1;
   private readied = -1;
   private readonly watchers = new Set<() => void>();
@@ -26,12 +29,14 @@ export class Player {
   /** Opens a socket without joining. */
   async open(): Promise<void> {
     const ws = new WebSocket(`${this.base.replace(/^http/, 'ws').replace(/\/$/, '')}/ws/${this.tableId}`);
-    ws.onmessage = (e) => { if (ws === this.ws) this.receive(JSON.parse(String(e.data))); };
+    ws.onmessage = (e) => { if (ws === this.ws && e.data !== 'pong') this.receive(JSON.parse(String(e.data))); };
     await new Promise<void>((resolve, reject) => {
       ws.onopen = () => resolve();
       ws.onerror = () => reject(new Error(`Cannot connect to ${ws.url}`));
     });
     this.ws = ws;
+    clearInterval(this.pings);
+    this.pings = setInterval(() => { if (!this.dropped && this.pinging) this.sendRaw('ping'); }, 10_000);
   }
 
   /** Opens a socket and joins, without waiting for the reply. */
@@ -50,6 +55,7 @@ export class Player {
   close() {
     const ws = this.ws;
     this.ws = null;
+    clearInterval(this.pings);
     ws?.close();
   }
 

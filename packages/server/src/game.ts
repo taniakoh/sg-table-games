@@ -3,15 +3,29 @@
  * server treats states, actions, events and views as opaque values.
  */
 import {
-  IllegalAction, SEATS, apply, botAction, createGame, eventFor, legalActions, newSeed, nextHand, timeoutAction, viewFor,
-  type Action, type GameEvent, type GameState, type PlayerView, type Seat, type Step,
+  DEFAULT_RULES, IllegalAction, RULE_OPTIONS, SEATS, apply, botAction, createGame, eventFor, legalActions, newSeed, nextHand, timeoutAction, viewFor,
+  type Action, type GameEvent, type GameState, type HouseRules, type PlayerView, type Seat, type Step,
 } from '@sg-table-games/mahjong';
 
-export type { Action, GameEvent, GameState, PlayerView, Seat, Step };
+export type { Action, GameEvent, GameState, HouseRules, PlayerView, Seat, Step };
 
 export const PLAYERS = SEATS.length;
 
-export const start = (): Step => createGame({}, newSeed());
+export { DEFAULT_RULES };
+
+/** Returns null unless every rule is one of its options. */
+export function parseRules(value: unknown): HouseRules | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const given = value as Record<string, unknown>;
+  const rules: Record<string, unknown> = {};
+  for (const [key, options] of Object.entries(RULE_OPTIONS)) {
+    if (!(options as readonly unknown[]).includes(given[key])) return null;
+    rules[key] = given[key];
+  }
+  return rules as unknown as HouseRules;
+}
+
+export const start = (rules: HouseRules): Step => createGame(rules, newSeed());
 export const nextRound = (state: GameState): Step => nextHand(state);
 export const versionOf = (state: GameState): number => state.version;
 

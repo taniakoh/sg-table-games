@@ -2,7 +2,7 @@ import { DEAD_WALL, availableWin, legalActions, seatWind } from './engine.js';
 import type { Score } from './score.js';
 import type { Tile } from './tiles.js';
 import {
-  SEATS, type Action, type GameEvent, type GameState, type HandResult, type HouseRules, type Meld, type Seat,
+  SEATS, type Action, type BestHand, type GameEvent, type GameState, type HandResult, type HouseRules, type Meld, type Seat,
 } from './types.js';
 
 export interface SeatView {
@@ -37,6 +37,8 @@ export interface PlayerView {
   winning: Score | null;
   seats: SeatView[];
   result: HandResult | null;
+  /** The biggest win of the game so far */
+  best: BestHand | null;
 }
 
 const hideKong = (m: Meld): Meld => ({ ...m, kind: -1, tiles: [] });
@@ -75,6 +77,7 @@ export function viewFor(state: GameState, seat: Seat): PlayerView {
       };
     }),
     result: state.result,
+    best: state.best ?? null,
   };
 }
 
