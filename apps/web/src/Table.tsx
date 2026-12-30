@@ -10,6 +10,8 @@ import { LeaveGame } from './LeaveGame.js';
 import { MusicButton } from './MusicButton.js';
 import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
+import { HapticsButton } from './HapticsButton.js';
+import { buzz } from './haptics.js';
 import { SoundButton } from './SoundButton.js';
 import { TableTop } from './TableTop.js';
 import { play } from './sound.js';
@@ -143,7 +145,7 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
             <header>
               <h2>{`${round}, hand ${game.handNumber + 1}`}</h2>
               <LeaveGame table={table} leave={leave} />
-              <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><MusicButton /><SoundButton />
+              <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><MusicButton /><SoundButton /><HapticsButton />
               <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
             </header>
             <ul className="tally">{order.map((s) => <li key={s}>{playerName(table, s)} <b>{game.seats[s].points}</b></li>)}</ul>
@@ -347,6 +349,7 @@ function Hand({ version, tiles, drawn, discards, waiting, act }: HandProps) {
             onPointerEnter={(e) => { if (e.pointerType !== 'touch') play('touch'); }}
             onClick={() => {
               if (!discard || waiting) return;
+              buzz(t === picked ? 'discard' : 'pick');
               if (t === picked) act(discard);
               else setPick({ tile: t, version });
             }}

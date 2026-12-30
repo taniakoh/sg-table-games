@@ -5,6 +5,7 @@ import { Callout, newCall, startOf, tileSpots, type Call, type Spots } from './C
 import { Deal, justDealt } from './Deal.js';
 import { Dice, justStarted, rollText } from './Dice.js';
 import { ERRORS, announcement } from './names.js';
+import { buzz, buzzFor } from './haptics.js';
 import { HandResult } from './HandResult.js';
 import { Loading } from './Loading.js';
 import { tableName } from './tableName.js';
@@ -49,7 +50,9 @@ function Game({ session }: { session: Session }) {
   const game = current?.game ?? null;
   const last = useRef(game);
   useEffect(() => {
-    cuesFor(last.current, game).forEach(play);
+    const cues = cuesFor(last.current, game);
+    cues.forEach(play);
+    buzz(buzzFor(cues));
     last.current = game;
   }, [game]);
 

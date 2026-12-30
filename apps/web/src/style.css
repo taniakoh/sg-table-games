@@ -277,6 +277,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 @starting-style { .overlay { opacity: 0; transform: translateY(-8px); } }
 .overlay header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .overlay h2 { flex: 1; font-family: var(--loud); font-size: 16px; }
+/* Six buttons leave no room for the title beside them on an upright phone. */
+@media (max-width: 663px) { .overlay header { flex-wrap: wrap; justify-content: flex-end; } .overlay h2 { flex-basis: 100%; } }
 .overlay:has(.rules) { width: min(100%, 700px); }
 .overlay .rules { padding: 0; }
 
