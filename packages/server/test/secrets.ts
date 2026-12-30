@@ -6,7 +6,7 @@ const TILES = new Set(['tile', 'tiles', 'hand', 'drawn', 'bonus', 'discards', 's
 /** Every other field a message may contain. A new field fails the test until somebody has checked it is safe. */
 const OTHER = new Set([
   'type', 'events', 'table', 'game', 'deadline', 'now', 'code', 'id', 'at',
-  'you', 'me', 'seats', 'name', 'avatar', 'bot', 'connected', 'ready', 'away', 'next', 'host', 'youHost', 'waitingFor', 'playing', 'settings', 'claim', 'best',
+  'you', 'me', 'seats', 'name', 'avatar', 'bot', 'connected', 'ready', 'away', 'next', 'left', 'host', 'youHost', 'waitingFor', 'playing', 'settings', 'claim', 'best',
   'version', 'rules', 'handNumber', 'prevailingWind', 'dealer', 'dice', 'phase', 'turn', 'tilesLeft', 'claimable', 'latestDiscard', 'legal',
   'winning', 'result', 'seat', 'wind', 'points', 'handCount', 'melds', 'meld', 'from', 'kind', 'concealed',
   'tai', 'lines', 'kinds', 'winner', 'payments', 'replacement', 'reason', 'each',

@@ -20,6 +20,8 @@ interface SeatRecord {
   recent: string[];
   /** Who takes this bot's seat when the next hand starts */
   next?: Identity | null;
+  /** The name of whoever gave up this seat during the game, until a person takes it */
+  left?: string;
 }
 
 /** Someone at the table, seated or not. */
@@ -27,6 +29,8 @@ interface Person {
   player: Identity;
   /** When their last connection dropped, or null while connected. They stay listed until the hold runs out. */
   leftAt: number | null;
+  /** They closed the game, rather than losing their connection, so they are not waited for as long and lose their seat. */
+  exited?: boolean;
 }
 
 /** Everything that must survive a restart. */
@@ -45,6 +49,8 @@ interface Saved {
   held: { at: number; events: GameEvent[] } | null;
   deadline: number | null;
   botAt: number | null;
+  /** When the opening of this hand is over. No bot moves before then. */
+  opensAt: number;
 }
 
 /** Kept on each socket, so it survives hibernation. */
@@ -56,12 +62,14 @@ interface Attachment {
 }
 
 const RECENT_IDS = 20;
+/** What a browser sends when the page or frame closes. A lost connection has another code, or never closes at all. */
+const GOING_AWAY = 1001;
 const KEY = 'table';
 
 const emptyTable = (): Saved => ({
   seats: Array.from({ length: game.PLAYERS }, () => null),
   people: [], settings: null, emptySince: null,
-  state: null, oldestVersion: 0, held: null, deadline: null, botAt: null,
+  state: null, oldestVersion: 0, held: null, deadline: null, botAt: null, opensAt: 0,
 });
 
 export class Table extends DurableObject<Env> {
@@ -109,18 +117,21 @@ export class Table extends DurableObject<Env> {
     else this.lobby(ws, player, message);
   }
 
-  override async webSocketClose(ws: WebSocket) {
-    this.dropped(ws);
+  override async webSocketClose(ws: WebSocket, code: number) {
+    this.dropped(ws, code === GOING_AWAY);
   }
 
   override async webSocketError(ws: WebSocket) {
     this.dropped(ws);
   }
 
-  private dropped(ws: WebSocket) {
-    if (!attachment(ws).player) return;
+  private dropped(ws: WebSocket, exited = false) {
+    const { player } = attachment(ws);
+    if (!player) return;
     ws.serializeAttachment({ ...attachment(ws), player: null });
     if (!this.notePresence(Date.now())) return;
+    const person = this.t.people.find((p) => p.player.playerId === player.playerId);
+    if (person && person.leftAt !== null) person.exited = exited;
     this.save();
     this.sendViews();
   }
@@ -151,7 +162,7 @@ export class Table extends DurableObject<Env> {
   /** Drops connections that died without closing, then gives up on people whose hold has run out. */
   private checkPeople(now: number) {
     const { t } = this;
-    const { hold, silent } = this.env.TIMINGS;
+    const { silent } = this.env.TIMINGS;
     let changed = false;
     for (const ws of this.ctx.getWebSockets()) {
       const heard = this.heard(ws);
@@ -162,15 +173,29 @@ export class Table extends DurableObject<Env> {
     }
     // With nobody left, holds stop along with everything else.
     if (t.emptySince === null) {
-      const here = t.people.filter((p) => p.leftAt === null || now - p.leftAt < hold);
+      const here = t.people.filter((p) => now < this.heldUntil(p));
       if (here.length < t.people.length) {
         changed = true;
+        // The final ranking still names everyone who played to the end.
+        if (t.state && game.stage(t.state) !== 'game-over') {
+          for (const { player, exited } of t.people) {
+            const seat = this.seatOf(player);
+            if (exited && seat !== null && !here.some((p) => p.player.playerId === player.playerId)) this.giveToBot(player, seat);
+          }
+        }
         t.people = here;
         if (!t.state) t.seats = t.seats.map((s) => (s?.player && this.isHere(s.player) ? s : null));
         for (const s of t.seats) if (s?.next && !this.isHere(s.next)) s.next = null;
+        this.closeIfDeserted();
       }
     }
     if (changed) this.sendViews();
+  }
+
+  /** When this person is given up on */
+  private heldUntil({ leftAt, exited }: Person): number {
+    const { hold, exit } = this.env.TIMINGS;
+    return leftAt === null ? Infinity : leftAt + (exited ? exit : hold);
   }
 
   /** True until their hold runs out. */
@@ -182,7 +207,7 @@ export class Table extends DurableObject<Env> {
     const { t } = this;
     const now = Date.now();
     const known = t.people.find((p) => p.player.playerId === player.playerId);
-    if (known) Object.assign(known, { player, leftAt: null });
+    if (known) Object.assign(known, { player, leftAt: null, exited: false });
     else t.people.push({ player, leftAt: null });
     if (t.emptySince === null) return;
     // Start the clock again where it stopped.
@@ -190,6 +215,7 @@ export class Table extends DurableObject<Env> {
     t.emptySince = null;
     if (t.deadline !== null) t.deadline += stopped;
     if (t.botAt !== null) t.botAt += stopped;
+    t.opensAt += stopped;
     if (t.held) t.held.at += stopped;
     for (const p of t.people) if (p.leftAt !== null) p.leftAt += stopped;
   }
@@ -272,22 +298,59 @@ export class Table extends DurableObject<Env> {
     this.sendViews();
   }
 
-  /** During a game, someone without a seat may ask for a bot's from the next hand, or change their mind. */
+  /** During a game, someone without a seat may ask for a bot's from the next hand, or change their mind. Someone with a seat may give it up. */
   private askForSeat(ws: WebSocket, player: Identity, message: ClientMessage & { type: 'lobby' }) {
     const { seats } = this.t;
+    const seat = this.seatOf(player);
+    if (message.op === 'leave' && seat !== null) return this.leaveGame(player, seat);
     const asked = seats.find((s) => s!.next?.playerId === player.playerId);
-    if (message.op === 'sit' && this.seatOf(player) === null) {
+    if (message.op === 'sit' && seat === null) {
       const there = seats[message.seat]!;
       if (there.player || (there.next && there !== asked)) return this.reject(ws, 'seat-taken');
       if (asked) asked.next = null;
       there.next = player;
     } else if (message.op === 'leave' && asked) {
       asked.next = null;
+      this.closeIfDeserted();
     } else {
       return this.reject(ws, 'not-now');
     }
     this.save();
     this.sendViews();
+  }
+
+  /**
+   * Gives a player's seat to a bot at once, along with its hand and points. During a pause nobody is told until it
+   * ends, not even the player who left, because an answer could give away the hidden result.
+   */
+  private leaveGame(player: Identity, seat: Seat) {
+    const { t } = this;
+    this.giveToBot(player, seat);
+    this.closeIfDeserted();
+    if (t.state && !t.held) {
+      // They may have been the only one not ready.
+      if (game.stage(t.state) === 'round-over' && this.allReady()) return this.nextRound();
+      this.wakeBots();
+    }
+    this.save();
+    this.sendViews();
+  }
+
+  private giveToBot(player: Identity, seat: Seat) {
+    this.t.seats[seat] = { player: null, ready: false, recent: [], left: player.name };
+  }
+
+  /** Ends a game that nobody has a seat in or is waiting to join. Someone who dropped still has theirs. */
+  private closeIfDeserted() {
+    const { t } = this;
+    if (!t.state || t.seats.some((s) => s?.player || s?.next)) return;
+    Object.assign(t, { seats: emptyTable().seats, state: null, held: null, deadline: null, botAt: null });
+  }
+
+  /** Sets a time for bots to move, if one has become due to since the last move. */
+  private wakeBots() {
+    const { t } = this;
+    if (t.botAt === null && this.waiting('bot').length) t.botAt = Math.max(Date.now(), t.opensAt) + between(this.env.TIMINGS.bot);
   }
 
   /** Gives bots' seats to the people who asked for them. */
@@ -353,6 +416,7 @@ export class Table extends DurableObject<Env> {
     // Timers start after the opening, but a person who has seen enough may already move.
     const opening = game.openingOf(step);
     const from = shownAt + (opening ? TIMINGS[opening] : 0);
+    t.opensAt = from;
     t.oldestVersion = game.versionOf(step.state);
     t.deadline = limit === null ? null : from + limit;
     t.botAt = this.waiting('bot').length ? from + between(TIMINGS.bot) : null;
@@ -397,7 +461,7 @@ export class Table extends DurableObject<Env> {
     if (!t.held && t.state) {
       if (game.stage(t.state) === 'round-over' && this.allReady()) this.nextRound();
       // Somebody's hold may have run out on their own turn.
-      if (t.botAt === null && this.waiting('bot').length) t.botAt = now + between(this.env.TIMINGS.bot);
+      this.wakeBots();
     }
     this.save();
   }
@@ -444,9 +508,9 @@ export class Table extends DurableObject<Env> {
 
   private nextAlarm(): number {
     const { t } = this;
-    const { hold, empty, silent } = this.env.TIMINGS;
+    const { empty, silent } = this.env.TIMINGS;
     if (t.emptySince !== null) return t.emptySince + empty;
-    const holds = t.people.map((p) => (p.leftAt === null ? Infinity : p.leftAt + hold));
+    const holds = t.people.map((p) => this.heldUntil(p));
     // Looks for dead connections only during a game, so an idle lobby can sleep.
     const look = t.state && game.stage(t.state) !== 'game-over' ? Date.now() + silent / 3 : Infinity;
     const play = t.held ? t.held.at : Math.min(t.botAt ?? Infinity, t.deadline ?? Infinity);
@@ -470,6 +534,7 @@ export class Table extends DurableObject<Env> {
           ready: !!s?.ready,
           away: !!s?.player && !!t.state && !this.isHere(s.player),
           next: s?.next?.name ?? null,
+          left: s?.left ?? null,
         })),
         host: t.people[0]?.player.name ?? null,
         youHost: t.people[0]?.player.playerId === player.playerId,

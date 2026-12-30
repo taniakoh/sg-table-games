@@ -5,7 +5,7 @@ export type ClientMessage =
   | { type: 'join'; token: string; instanceId: string }
   | { type: 'action'; id: string; version: number; action: Action }
   | { type: 'lobby'; op: 'sit'; seat: Seat }
-  /** `back` returns a finished game to the lobby */
+  /** `leave` during a game gives your seat to a bot. `back` returns a finished game to the lobby */
   | { type: 'lobby'; op: 'leave' | 'start' | 'ready' | 'back' }
   | { type: 'lobby'; op: 'rules'; settings: Settings };
 
@@ -22,6 +22,8 @@ export interface SeatInfo {
   away: boolean;
   /** Who takes this bot's seat when the next hand starts */
   next: string | null;
+  /** Who gave up this seat during the game, until another person takes it */
+  left: string | null;
 }
 
 /** Everything the client needs to draw the screen. */

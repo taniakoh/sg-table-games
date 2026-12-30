@@ -22,7 +22,7 @@ Connect to `/ws/:tableId`. The exact types are in `src/messages.ts`.
 | To the server | Contents |
 | --- | --- |
 | `join` | `token` (from `POST /api/login`, or a random UUID with guests on) and `instanceId`, which must match the table ID |
-| `lobby` | `op`: `sit` with a `seat`, `leave`, `start`, `ready` for the next hand, `back` from a finished game to the lobby, or `rules` with `settings` (host only) |
+| `lobby` | `op`: `sit` with a `seat`, `leave` (also during a game), `start`, `ready` for the next hand, `back` from a finished game to the lobby, or `rules` with `settings` (host only) |
 | `action` | `action` from `game.legal`, the `version` it was chosen at, and a unique `id` |
 
 | From the server | Contents |
@@ -46,9 +46,12 @@ If Discord does not answer that check, the server closes the connection and the 
 
 - The host is whoever has been here longest, and is the only one who can change the rules.
 - A dropped player's seat is held for 30 seconds, then a bot plays it until they return. In the lobby the seat is freed instead.
+- Closing the game is not a drop. The browser says so with close code 1001, and after 5 seconds the seat is given up as if by `leave`. The wait is there because a reload looks the same. If that code never arrives, it counts as a drop. If everyone has gone, nobody loses a seat, and a finished game keeps its names.
 - Nothing from a connection for 75 seconds counts as a drop. Clients send `ping` every 10 seconds, but browsers slow that to one a minute in background tabs.
 - When everyone is gone the clock stops. After 10 minutes the table is deleted.
 - During a game, `sit` asks for a bot's seat. The swap happens when the next hand starts, and `leave` cancels it.
+- `leave` from someone with a seat gives it to a bot at once, with its hand and points. `left` in the seat's details names them until another person takes it. In the pause after a discard, nobody is told until the pause ends, not even the player who left, since an early answer could reveal that somebody can claim.
+- A game ends when no person has a seat or is waiting for one. A dropped player still has theirs.
 
 ## Choices the spec left open
 

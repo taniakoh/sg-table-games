@@ -6,6 +6,7 @@ import { Bonus, usePlacing } from './Bonus.js';
 import { Clock, TimeRing, WhenLeft } from './Countdown.js';
 import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
+import { LeaveGame } from './LeaveGame.js';
 import { MusicButton } from './MusicButton.js';
 import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
@@ -24,11 +25,12 @@ interface Props {
   endsAt: number | null;
   waiting: boolean;
   act: (action: Action) => void;
+  leave: () => void;
   /** The dice or the deal are still over the table */
   rolling?: boolean;
 }
 
-export function Table({ table, game, endsAt, waiting, act, rolling = false }: Props) {
+export function Table({ table, game, endsAt, waiting, act, leave, rolling = false }: Props) {
   /** The panel over the table */
   const [open, setOpen] = useState<'menu' | 'guide' | null>(null);
   const menu = useRef<HTMLButtonElement>(null);
@@ -140,6 +142,7 @@ export function Table({ table, game, endsAt, waiting, act, rolling = false }: Pr
           <div className="overlay">
             <header>
               <h2>{`${round}, hand ${game.handNumber + 1}`}</h2>
+              <LeaveGame table={table} leave={leave} />
               <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><MusicButton /><SoundButton />
               <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
             </header>
@@ -255,7 +258,7 @@ interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; 
 /** One side of the table: who sits there and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
 function Player({ place, table, seat, timer }: PlayerProps) {
   const info = table.seats[seat.seat];
-  const status = info.away ? 'Away, bot playing' : !info.bot && !info.connected ? 'Away' : info.next ? `${info.next} is next` : '';
+  const status = info.away ? 'Away, bot playing' : !info.bot && !info.connected ? 'Away' : info.next ? `${info.next} is next` : info.left ? `${info.left} left` : '';
   const name = playerName(table, seat.seat);
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
   const side = useRef<HTMLElement>(null);

@@ -370,7 +370,7 @@ const Controls: Topic = ({ settings }) => (
       <li><b>Chi, pong, gang, hu:</b> the buttons above your hand show every set you could make. The tile you would take has a red outline. Hu shows how many tai you would win with.</li>
       <li><b>Tile names:</b> tap a tile on the table to see its name.</li>
       <li><b>Bonus tiles:</b> everyone's lie face up beside them. Yours are above your hand.</li>
-      <li><b>Menu:</b> everyone's points, the house rules, music, sound and this guide.</li>
+      <li><b>Menu:</b> everyone's points, the house rules, music, sound, this guide and the way out. If you leave, a bot takes your seat.</li>
     </ul>
     <h4>Keyboard</h4>
     <table className="keys">
@@ -386,7 +386,7 @@ const Controls: Topic = ({ settings }) => (
     <Here>
       {settings.turn === null ? 'there is no limit on a turn' : `you have ${seconds(settings.turn)} for a turn`}, and {seconds(settings.claim)} to take a tile.
     </Here>
-    <p>The game goes on while you read this. If you lose your connection, a bot plays for you after 30 seconds until you come back.</p>
+    <p>The game goes on while you read this. If you lose your connection, a bot plays for you after 30 seconds until you come back. If you close the game, you give up your seat.</p>
   </>
 );
 
