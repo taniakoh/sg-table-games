@@ -2,7 +2,7 @@ import type { PlayerView } from '@sg-table-games/mahjong';
 
 /** Tiles, and the food in the lobby, play recordings listed in public/sounds-licence.txt. The rest is made here from noise and tones. */
 export type Shout = 'chi' | 'pong' | 'gang' | 'hu';
-export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'shuffle' | 'deal' | 'touch';
+export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'count' | 'dealer' | 'shuffle' | 'deal' | 'touch';
 
 /** The set someone has just made. A gang can also grow out of a pong that was already there. */
 function setMade(was: PlayerView, now: PlayerView): Shout | null {
@@ -267,6 +267,9 @@ export function play(cue: Cue) {
       return [0.14, 0.36].forEach((d) => [[1047, 1], [2093, 0.45], [3140, 0.2]].forEach(([f, level]) => tone(a, t + d, f, 0.7, level)));
     // Two dice bouncing to a stop, in time with dice.css
     case 'dice': return [0.3, 0.42, 0.52, 0.6, 0.72, 0.8, 0.98].forEach((d, i) => clack(a, t + d, 3000 + (i % 3) * 450, 0.7 - i * 0.07));
+    // Counting round the table: a light tap for each player, then a hard one for the dealer
+    case 'count': return recorded(a, t, 'tile', 0.8, 1.3) || clack(a, t, 3300, 0.35);
+    case 'dealer': return recorded(a, t, 'tile', 2.4, 0.85) || clack(a, t, 1900, 1);
     // One push of the heap: a few tiles knocking together, never in the same rhythm. Deal.tsx repeats it, so that a skip stops it.
     case 'shuffle':
       return [0, 0.03, 0.06].forEach((d) => {

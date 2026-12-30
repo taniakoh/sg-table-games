@@ -1,16 +1,19 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { PlayerView, Seat } from '@sg-table-games/mahjong';
 import { unplayed } from './Bonus.js';
+import { EDGE, mix, type Spot } from './shuffle.js';
 import { play } from './sound.js';
 import './deal.css';
 
-/** Milliseconds. Tiles go out in 16 handfuls, `apart` from each other, and yours `turn` over at the end. */
-interface Times { shuffle: number; apart: number; fly: number; turn: number }
+/** Milliseconds. The heap is mixed, then squared up into a wall by the end of `shuffle`. Tiles go out in 16 handfuls, `apart` from each other, and yours `turn` over at the end. */
+interface Times { shuffle: number; square: number; apart: number; fly: number; turn: number }
 /** For the first hand of a game, and for every later one */
-export const FULL: Times = { shuffle: 1200, apart: 75, fly: 320, turn: 300 };
-export const SHORT: Times = { shuffle: 550, apart: 48, fly: 260, turn: 260 };
+export const FULL: Times = { shuffle: 2100, square: 380, apart: 75, fly: 320, turn: 300 };
+export const SHORT: Times = { shuffle: 1000, square: 280, apart: 48, fly: 260, turn: 260 };
 const HANDFULS = 16;
 
+/** How much longer than planned the tiles may take, in milliseconds */
+export const LATE = 200;
 /** Must be shorter than the time the server adds: `opening` with the longest roll of the dice, and `deal` without. */
 export const lasts = (t: Times) => t.shuffle + (HANDFULS - 1) * t.apart + t.fly + t.turn;
 
@@ -32,14 +35,17 @@ export function handfuls(dealer: Seat, counts: number[]): { seat: Seat; from: nu
 
 /** The tiles each player holds, as they are drawn on the table, from your seat in the order they play */
 const HELD = ['.hand > button', '.player.right .rack .tile', '.player.far .rack .tile', '.player.left .rack .tile'];
-/** How often the shuffle rattles */
-const RATTLE = 95;
-/** Where a tile is at each step of the shuffle, in turns round its own half of the heap */
-const STEPS = [0, 0.3, 0.62, 0.86, 1];
+/** Tiles in the heap. The ones nobody is dealt stay behind as the wall. */
+const HEAP = 72;
+/** Where tile `i` stands in the wall: two rows, each two tiles high. A column is one handful of four, so the wall is dealt away from one end. */
+export function inWall(i: number, width: number): { x: number; y: number; top: boolean } {
+  const column = Math.floor(i / 4), [row, top] = [Math.floor((i % 4) / 2), i % 2 === 0];
+  return { x: (column - (HEAP / 4 - 1) / 2) * width, y: (row ? 1 : -1) * width * 0.85 - (top ? width * 0.26 : 0), top };
+}
 
 /**
- * For show only: every hand is already dealt, and the tiles here are blank backs. They are mixed in the middle, then fly
- * to where the real ones lie. deal.css hides those until this shows them.
+ * For show only: every hand is already dealt, and the tiles here are blank backs. They are mixed by hand
+ * and squared up into a wall in the middle, then fly to where the real ones lie. deal.css hides those until this shows them.
  */
 export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
   const layer = useRef<HTMLDivElement>(null);
@@ -64,8 +70,41 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
     const small = parseFloat(getComputedStyle(layer.current!).getPropertyValue('--small')) || 24;
     // A little lower than halfway, because the far player's tiles take the top edge
     const middle = { x: top.x + top.width / 2, y: top.y + top.height * 0.56 };
-    const reach = { x: Math.min(top.width * 0.11, 150), y: Math.min(top.height * 0.2, 110) };
+    // The heap is mixed in the middle of the marble itself, and no tile hangs over its edge.
+    const slab = document.querySelector('.table .slab')?.getBoundingClientRect() ?? top;
+    const lower = slab.y + slab.height / 2 - middle.y;
+    const reach = { x: Math.min(top.width * 0.27, 330), y: Math.min(top.height * 0.29, (slab.height / 2 - small) / EDGE, 175) };
+    // On a narrow table the wall is drawn smaller, to fit.
+    const wall = Math.min(1, (top.width * 0.66) / ((HEAP / 4) * small));
+    const wash = times.shuffle - times.square;
     const landed = times.shuffle + (HANDFULS - 1) * times.apart + times.fly;
+
+    const { paths, rattles } = mix({ count: HEAP, time: wash, reach, size: small });
+    for (const spot of paths.flat()) spot.y += lower;
+    // Each column of the wall is made from the tiles that ended up nearest to it.
+    paths.sort((a, b) => a.at(-1)!.x - b.at(-1)!.x);
+
+    /** Puts tile `i` of the wall through the shuffle. Returns it, and how it lies in the wall. */
+    const shuffled = (i: number) => {
+      const back = document.createElement('span');
+      const slot = inWall(i, small * wall);
+      back.style.cssText = `left:${middle.x - small / 2}px;top:${middle.y - small * 0.65}px;z-index:${slot.top ? 1 : 0}`;
+      layer.current!.append(back);
+      const path = paths[i]!;
+      const end = path.at(-1)!;
+      const at = ({ x, y, turn }: Spot, scale = 1) => `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${scale}, ${scale})`;
+      // The nearest way up that lies straight
+      const stood = at({ ...slot, turn: Math.round(end.turn / 360) * 360 }, wall);
+      const straight = at({ ...slot, turn: 0 }, wall);
+      animate(back, path.map((spot) => ({ transform: at(spot) })), { duration: wash, fill: 'both' });
+      animate(back, [{ opacity: 0 }, { opacity: 1 }], { duration: 110, fill: 'backwards' });
+      // The wall closes up from the end that is dealt first, and every tile is in before that end is needed.
+      const wait = (i / HEAP) * times.square * 0.35;
+      animate(back, [{ transform: at(end) }, { transform: stood }], { delay: wash + wait, duration: times.square * 0.55, easing: 'cubic-bezier(0.6, 0, 0.3, 1)', fill: 'forwards' });
+      return { back, straight };
+    };
+    let used = 0;
+    timers.push(setTimeout(() => play('deal'), wash + times.square * 0.5), setTimeout(() => play('deal'), wash + times.square * 0.85));
 
     handfuls(dealer, [0, 1, 2, 3].map((s) => at(s as Seat).length)).forEach(({ seat, from, to }, turn) => {
       const leaves = times.shuffle + turn * times.apart;
@@ -73,27 +112,10 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
       timers.push(setTimeout(() => play('deal'), lands));
       for (const real of at(seat).slice(from, to)) {
         const spot = real.getBoundingClientRect();
-        const back = document.createElement('span');
-        back.style.cssText = `left:${middle.x - small / 2}px;top:${middle.y - small * 0.65}px`;
-        // The first to leave lie on top of the heap.
-        layer.current!.prepend(back);
-
-        // Two hands push the tiles round in two circles that turn against each other.
-        const side = Math.random() < 0.5 ? -1 : 1;
-        const start = Math.random() * Math.PI * 2;
-        const spin = Math.random() * 360;
-        const heap = STEPS.map((step) => {
-          const angle = start + side * step * Math.PI * (times === FULL ? 3 : 1.5);
-          const out = Math.sqrt(Math.random()) * 0.8 + 0.2;
-          const x = (side * 0.65 + Math.cos(angle) * out) * reach.x;
-          const y = Math.sin(angle) * out * reach.y;
-          return `translate(${x}px, ${y}px) rotate(${spin + side * step * 200}deg) scale(1, 1)`;
-        });
+        const { back, straight } = shuffled(used++);
         const there = `translate(${spot.x + spot.width / 2 - middle.x}px, ${spot.y + spot.height / 2 - middle.y}px) rotate(0deg)`;
         const held = `${there} scale(${spot.width / small}, ${spot.height / (small * 1.3)})`;
-        animate(back, heap.map((transform, i) => ({ transform, offset: STEPS[i], easing: 'ease-in-out' })), { duration: times.shuffle, fill: 'both' });
-        animate(back, [{ opacity: 0 }, { opacity: 1 }], { duration: 150, fill: 'backwards' });
-        animate(back, [{ transform: heap.at(-1)! }, { transform: held }], { delay: leaves, duration: times.fly, easing: 'cubic-bezier(0.25, 0.7, 0.35, 1)', fill: 'forwards' });
+        animate(back, [{ transform: straight }, { transform: held }], { delay: leaves, duration: times.fly, easing: 'cubic-bezier(0.25, 0.7, 0.35, 1)', fill: 'forwards' });
 
         const half = times.turn / 2;
         if (seat === you) {
@@ -105,8 +127,16 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
         }
       }
     });
-    for (let t = 0; t < times.shuffle - RATTLE; t += RATTLE) timers.push(setTimeout(() => play('shuffle'), t));
-    timers.push(setTimeout(() => finish.current(), lasts(times)));
+    // What is left of the wall shrinks into the little one on the plate, which counts it.
+    while (used < HEAP) {
+      const { back, straight } = shuffled(used++);
+      animate(back, [{ transform: straight, opacity: 1 }, { transform: `translate(0, ${-small * 0.4}px) rotate(0deg) scale(0.4, 0.4)`, opacity: 0 }], { delay: landed, duration: times.turn, easing: 'ease-in', fill: 'forwards' });
+    }
+    for (const t of rattles) timers.push(setTimeout(() => play('shuffle'), t));
+    // Ends with the last tile, which on a slow phone can be a little later than planned. The timer is for a hidden page, where nothing moves.
+    let gone = false;
+    Promise.all(moves.map((m) => m.finished)).then(() => { if (!gone) finish.current(); }, () => {});
+    timers.push(setTimeout(() => finish.current(), lasts(times) + LATE));
 
     // Any key skips it, and still does what it would have done. After a change of size the tiles would land in the wrong places.
     const skip = () => finish.current();
@@ -114,6 +144,7 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
     window.addEventListener('resize', skip);
     const el = layer.current!;
     return () => {
+      gone = true;
       timers.forEach(clearTimeout);
       moves.forEach((m) => m.cancel());
       el.replaceChildren();

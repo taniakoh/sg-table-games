@@ -11,5 +11,7 @@
 .table.rolling::after { opacity: 0; animation: none; }
 .table.rolling .hand > button { animation: none; }
 .rolling .moves { visibility: hidden; }
+/* It fades in where the last of the wall went. */
+.table .plate { transition: opacity 0.15s; }
 /* The heap lies where the plate is. Discord's small floating window has only the plate. */
-@media (min-height: 261px) { .table.rolling .plate { opacity: 0; animation: none; } }
+@media (min-height: 261px) { .table.rolling .plate { opacity: 0; animation: none; transition: none; } }
