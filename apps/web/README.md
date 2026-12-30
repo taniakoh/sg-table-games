@@ -21,6 +21,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Lobby.tsx` | Seats and Start, and the queue for a bot's seat during a game |
 | `src/Rules.tsx` | House rules: choices for the host, read-only for everyone else |
 | `src/Table.tsx` | Everyone's tiles, claim buttons and your hand |
+| `src/Avatar.tsx` | A player's Discord picture, or a coloured initial |
 | `src/Tile.tsx`, `src/Sets.tsx` | Tiles and claimed sets |
 | `src/Art.tsx` | Every tile face, drawn in SVG |
 | `src/sound.ts`, `src/SoundButton.tsx` | Which sound goes with a change of view, the sounds themselves, and the mute button |
@@ -29,13 +30,18 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 
 ## Layout
 
-`src/style.css` is built for a phone held sideways, 844 x 390.
+`src/style.css` is built for a phone held sideways, 844 x 390. The look is a kopitiam table; `docs/references.md` says where the ideas came from.
 
 - The page never scrolls. Your hand is one row of up to 14 tiles, each at least 44 px wide, on screens from 664 px wide between the notch margins.
-- The four panels are in turn order, starting with you. On a phone, a panel with more than 18 tiles shows them smaller. If it still runs out of room, its tiles scroll and the latest discard stays in sight.
-- The latest discard has a white outline, or a yellow glow when you can claim it.
-- Narrower screens, such as a phone held upright, put the three opponents in a strip and split the hand into two rows of seven.
-- Discord's small floating window, under 260 px high, shows only whose turn it is and the timer.
+- The screen is a table seen from your seat. The next player sits on your right, then across, then on your left, each on the rim (`src/TableTop.tsx`). Discards lie in the middle in even rows, each player's on their own side.
+- The plate in the centre says what is happening and shows the time left as a bar. The seconds appear for the last five.
+- Yellow means "look here": whose turn it is, the tile you can claim, the tile you picked and the moves you can make. The latest discard has a dark outline.
+- The table shows only what you need to play. Bonus tiles are a count that opens when tapped. The house rules and sound are under Menu. Hidden tiles are not drawn.
+- Tiles on the table show no English names. Tapping one writes its name on the plate. Tiles in your hand and in the results do show them.
+- If there are several ways to chi or kong, one button asks which.
+- Your sets lie beside your hand. All table tiles are one size, but `useFit` in `src/Table.tsx` shrinks those in a full part of the table until they fit.
+- Narrower screens, such as a phone held upright, put the side players' discards below their sets and split the hand into two rows of seven.
+- Discord's small floating window, under 260 px high, shows only the plate.
 
 ## Reconnecting
 
