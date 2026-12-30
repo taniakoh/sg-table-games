@@ -1,6 +1,6 @@
 /*
  * Built for a phone held sideways (844 x 390): nothing scrolls and all 14 tiles are at least 44 px wide.
- * Larger screens stretch it. Narrow ones split the hand into two rows of seven.
+ * Larger screens stretch it. A phone held upright only shows whose turn it is and asks to be turned.
  */
 @font-face { font-family: 'Mochiy Pop One'; src: url('./fonts/mochiy-pop-one.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: 'Zen Maru Gothic'; src: url('./fonts/zen-maru-gothic-500.woff2') format('woff2'); font-weight: 400 500; font-display: swap; }
@@ -340,12 +340,12 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 /* The wall leans in towards the far side, so what lies beyond it starts further in. */
 .player.left .bonus { margin-left: var(--far); }
 .player.right .bonus { margin-right: var(--far); justify-content: flex-end; }
-.player.far { --drop: 18px; position: relative; grid-area: far; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 2px 54px 0; }
+.player.far { --drop: 18px; position: relative; grid-area: far; display: flex; align-items: center; justify-content: safe center; gap: 10px; padding: 2px 54px 0; }
 .player.far header { flex: 0 1 auto; min-width: 84px; max-width: 170px; }
 /* Lower than the picture, so that the tiles stand on the edge of the table */
 .player.far .line { position: relative; top: var(--drop); flex: none; align-items: flex-end; gap: 8px; }
 .player.far .shown { flex-wrap: nowrap; }
-.player.far .bonus { --small: 24px; }
+.player.far .bonus:not(.many) { --small: 24px; }
 /* Over the backs of their tiles, where it hides nothing you need to see */
 .player.far .status { position: absolute; z-index: 1; top: calc(100% - 10px); }
 
@@ -377,7 +377,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 }
 .discards.left { grid-area: pleft; align-self: center; }
 .discards.right { grid-area: pright; align-self: center; }
-.discards.far { grid-area: pfar; align-self: end; }
+.discards.far { grid-area: pfar; align-self: end; /* Below the far player's tiles, which hang down out of their row */ max-height: calc(100% - var(--hang, 16px)); }
 .discards.near { grid-area: pnear; align-self: start; }
 
 /* The one thing everybody watches */
@@ -520,7 +520,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 /* Your sets always fit here: each takes less room than the three tiles it replaces. */
 .hand button {
   /* An equal share of the row, for 14 tiles and the space before the drawn one. */
-  flex: 0 0 clamp(44px, calc((100% - 13 * var(--gap) - var(--drawn)) / 14), 72px);
+  flex: 0 0 clamp(var(--least, 44px), calc((100% - 13 * var(--gap) - var(--drawn)) / 14), 72px);
   height: 62px; min-width: 0; padding: 1px 1px 7px; border-radius: 9px;
   background: var(--face); box-shadow: inset 0 -5px 0 var(--jade), inset 0 -7px 0 #b9cbc1, inset 0 1px 0 #fff, 1px 3px 2px #06201b80, 3px 7px 9px #06201b66; font-size: 28px;
   transition: transform 0.1s, translate 0.12s ease-out, filter 0.2s;
@@ -795,8 +795,11 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player header { --avatar: 64px; }
   .about { padding: 6px 18px 6px calc(var(--avatar) * 0.5 + 10px); border-radius: 0 14px 14px 0; }
   .player.far { --drop: 27px; }
+  .discards.far { --hang: 22px; }
   .player.far header { max-width: 260px; }
-  .player.far .bonus { --small: 32px; }
+  .player.far .bonus:not(.many) { --small: 32px; }
+  .player .bonus.many:nth-child(n) { --small: 22px; max-width: calc(4 * 24px); }
+  .bonus.many:has(> :nth-child(9)):nth-child(n) { max-width: calc(6 * 24px); }
   .player:is(.left, .right) .status { margin-top: 118px; }
   .wind { min-width: 24px; border-radius: 12px; font-size: 15px; line-height: 24px; }
   .about strong, .player:is(.left, .right) .about strong { font-size: 16px; }
@@ -833,7 +836,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
 @media (min-width: 1000px) and (max-width: 1260px) and (min-height: 600px) {
   .top { --who: 88px; --side: 212px; --pool: 146px; }
   .player { --small: 28px; }
-  .player.far .bonus { --small: 28px; }
+  .player.far .bonus:not(.many) { --small: 28px; }
   .player:is(.left, .right) .about strong { font-size: 13px; }
   .your-turn .plate { --clock: 52px; }
   .your-turn .plate:nth-child(n) { padding: 10px 14px 10px 9px; column-gap: 9px; }
@@ -853,7 +856,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player:is(.left, .right) .bonus { gap: 1px; margin: 0; }
   .player:is(.left, .right) .bonus.many { --small: 14px; }
   .player.far { padding-inline: 48px; gap: 6px; }
-  .player.far .bonus { --small: 18px; }
+  .player.far .bonus:not(.many) { --small: 18px; }
   .player.far header { min-width: 70px; max-width: 130px; }
   .prompt { font-size: 14px; }
   .plate:not(.taking, .watching):nth-child(n) { gap: 1px 7px; padding: 4px 11px 4px 6px; }
@@ -867,13 +870,12 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .table .table-top { --inset: calc(95px - 21vh) 32px -27px; }
 }
 
-/* Too narrow for one row: 14 x 44 px, the gaps and the page edges come to 664 px. */
+/* A narrow lobby, such as on a phone held upright */
 @media (max-width: 663px) {
   /* Too narrow to sit side by side, so the title stays below the buttons. */
   .lobby { padding-top: 52px; }
   .lobby h1 { padding: 0; }
   .table-top { --inset: 52px 13px -27px; --round: 70px; }
-  .table .table-top { --inset: calc(70px - 9vh) 4px -27px; transform: perspective(243vh) rotateX(16deg); }
   .seating { --col: 92px; flex-basis: 500px; }
   .tag { padding-inline: 8px; }
   .tag b { font-size: 13px; }
@@ -882,44 +884,89 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .seats :is(.left, .right) .order svg + svg { display: none; }
   .start svg { width: 172px; }
   .seat-sign { font-size: 36px; }
-  /* Side players have less width but more height, so their discards go below their sets. */
+  .hand { --least: 38px; }
+}
+
+/*
+ * The table on a phone held sideways. Discord takes a strip off the top, which leaves as little as 320 px, and floats a
+ * picture of whoever is in the call over the right side, about half way down. We cannot ask where it is, so only the
+ * backs of the next player's tiles lie there: their name goes above it and their sets below. The left side matches.
+ * The middle holds nothing but discards. What is happening has one place of its own, at the right above your hand.
+ */
+@media (max-height: 599px) {
+  .table { --sign: 172px; }
+  .table .table-top { --inset: -14px 4px -27px; --round: 76px; }
   .top {
-    --side: 104px;
-    grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
-    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-areas: 'far far far' 'left pfar right' 'left plate right' 'pleft pnear pright';
+    --side: 150px; gap: 4px 8px;
+    grid-template: 'left far far far right' auto 'left pleft pfar pright right' minmax(0, 1fr) 'left pleft pnear pright right' minmax(0, 1fr) / var(--side) minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) var(--side);
   }
-  /* Their name goes above their tiles. */
-  .player.left, .player.right { flex-direction: column; align-self: start; align-items: stretch; gap: 5px; padding-inline: 3px; }
-  .player:is(.left, .right) .line { gap: 4px; }
-  .player.left header, .player.right header { --avatar: 32px; flex-direction: row; width: fit-content; max-width: 100%; }
-  .player.right header { align-self: flex-end; }
-  .player.left .about, .player.right .about { margin: 0 0 0 calc(var(--avatar) * -0.5); padding: 3px 8px 4px calc(var(--avatar) * 0.5 + 6px); border-radius: 0 11px 11px 0; }
-  .player:is(.left, .right) .status { position: static; margin: 0; }
-  .player.left .wind, .player.right .wind { min-width: 15px; font-size: 10px; line-height: 15px; }
-  .player.left .bonus, .player.right .bonus { gap: 2px; margin: 0; }
-  /* One line for who they are, one for the tiles they hold, and one for what they have shown */
-  .player.far { --small: 24px; --drop: 0px; flex-direction: column; gap: 5px; padding: 0; }
-  .player.far header { max-width: 210px; }
-  .player.far .line { flex-direction: column; align-items: center; gap: 4px; }
-  .player.far .bonus { order: 1; }
-  .player.far .status { position: static; }
-  .discards.left, .discards.right { align-self: start; }
-  .discards.left { justify-content: end; }
-  .discards.right { justify-content: start; }
-  .moves button { min-width: 56px; }
-  .plate.taking { --small: 28px; column-gap: 6px; }
-  .plate.taking small { font-size: 12px; white-space: nowrap; }
-  .mine { grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; }
+  .discards { --small: 28px; }
+  .discards.far { --hang: 3px; }
+
+  .player:is(.left, .right) { --small: 20px; --held: 13px; flex-direction: column; align-items: stretch; align-self: stretch; gap: 4px; max-height: none; margin: 0 0 -3px; padding: 0; overflow: visible; }
+  .player:is(.left, .right) header { --avatar: 40px; flex-direction: row; width: fit-content; max-width: 100%; }
+  /* Clear of the menu button in the corner */
+  .player.right header { align-self: flex-end; max-width: calc(100% - 50px); margin-right: 50px; }
+  .player:is(.left, .right) .about { margin: 0 0 0 calc(var(--avatar) * -0.5); padding: 3px 9px 4px calc(var(--avatar) * 0.5 + 6px); border-radius: 0 11px 11px 0; text-align: left; }
+  .player:is(.left, .right) .about strong { font-size: 12px; }
+  .player:is(.left, .right) .status { margin-top: 42px; max-width: 100%; }
+  .player.right .status { right: 0; }
+  .player:is(.left, .right) .line { flex: 1; min-height: 0; gap: 4px; }
+  .player:is(.left, .right) .bonus { margin: 0; }
+  .player:is(.left, .right) .bonus:not(.many) { flex-wrap: nowrap; }
+  /* The wall takes the height that is left. It closes up before anything face up gets smaller. */
+  .player:is(.left, .right) .rack { flex: 0 1 auto; min-height: 0; margin-inline: 22px; }
+  .player:is(.left, .right) .rack .tile.back { flex: 0 1 calc(var(--held) * 0.86); height: auto; min-height: 5px; }
+  .player:is(.left, .right) .rack .tile.back:last-child { flex-basis: calc(var(--held) * 1.25); }
+  .player:is(.left, .right) .shown { flex-flow: row wrap; gap: 3px 6px; margin-top: auto; }
+  .player.right .shown { justify-content: flex-end; }
+  /* Two gangs to a row, to stay below the picture */
+  .player:is(.left, .right) .shown:has(> :nth-child(3)):has(> * > :nth-child(4)) { --small: 17px; }
+
+  .player.far { --small: 24px; --drop: 5px; --held: 13px; gap: 8px; padding: 0; }
+  .player.far .bonus:not(.many) { --small: inherit; }
+  .player.far header { --avatar: 40px; min-width: 76px; max-width: 150px; }
+  .player.far .line { gap: 6px; }
+
+  .top > .plate:nth-child(n) {
+    position: absolute; grid-area: auto; top: calc(100% + 4px); right: 0; height: 46px; min-height: 0; max-width: var(--sign);
+    --clock: 32px; gap: 0 8px; padding: 0 12px 0 8px; align-content: center;
+  }
+  /* Part of it is past the edge of the marble. */
+  .top > .plate.watching { padding: 0 10px; background: var(--painted), var(--pill); height: 32px; top: calc(100% + 11px); }
+  .top > .plate.watching .detail { color: var(--light); }
+  .top > .plate.watching .left-over { font-size: 15px; }
+  .top > .plate.watching .left-over.low b { color: var(--soon); }
+  .top > .plate.taking { --small: 28px; --clock: 30px; --words: 92px; width: var(--sign); padding: 0; gap: 0 6px; }
+  .plate.taking .prompt { font-size: 14px; }
+  .plate.taking .detail { position: absolute; bottom: 100%; padding: 1px 8px; border-radius: 9px; background: var(--pill); }
+  .your-turn .prompt:nth-child(n) { font-size: 18px; }
+  .your-turn .detail { font-size: 11px; white-space: nowrap; }
+  /* The guide repeats it. */
+  .table:has(.guide) .top > .plate { visibility: hidden; }
+
+  .mine { padding-right: calc(var(--sign) + 6px); }
+  .mine > .shown { justify-self: start; }
+  .mine > .shown:has(> :nth-child(4)) { --small: 22px; }
+  .mine > .bonus.many { --small: 17px; gap: 2px; max-width: calc(4 * 19px); }
+  .mine > .bonus.many:has(> :nth-child(9)) { max-width: calc(6 * 19px); }
+  /* On your own turn there are one or two at most, which fit beside your sets and leave the discards in sight. */
+  .your-turn .mine:has(> .shown):not(:has(> .shown > :nth-child(4))) .moves { bottom: 0; }
+}
+/* Small phones, down to 600 px */
+@media (max-height: 599px) and (max-width: 760px) {
+  .table { --sign: 148px; }
+  .top { --side: 120px; gap: 4px; }
+  .player:is(.left, .right) { --small: 18px; }
+  .player:is(.left, .right) header, .player.far header { --avatar: 34px; }
+  .player.right header { min-height: 44px; }
+  .player.far { --small: 20px; --held: 10px; }
+  .player.far header { min-width: 66px; max-width: 104px; }
+  .mine { gap: 6px; }
   .mine > .bonus { --small: 22px; }
-  .mine > .shown { --small: 24px; grid-area: 3 / 1 / auto / 3; gap: 7px; }
-  .mine > .shown:has(> :nth-child(4)) { --small: 20px; }
-  .moves { grid-area: 2 / 1 / 3 / 3; justify-self: center; height: 60px; justify-content: center; }
-  .mine:has(> .shown) .moves { grid-column: 1 / 3; bottom: 0; }
-  .moves:empty { display: flex; }
-  .hand { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); }
-  .hand button.drawn { margin-left: 0; }
-  .hand button.drawn:not([aria-pressed='true']) { box-shadow: inset 0 -5px 0 var(--accent), 0 2px 3px #0005; }
+  .mine > .shown { --small: 23px; gap: 6px; }
+  .mine > .shown:has(> :nth-child(4)) { --small: 18px; }
+  .hand { --least: 38px; }
 }
 
 /* A phone held sideways has no room above and below the button, so those orders go beside it. */
@@ -929,17 +976,24 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
 }
 @media (min-width: 664px) and (max-width: 720px) and (max-height: 430px) { .order svg + svg { display: none; } .far .order { translate: 150px; } .start svg { width: 210px; } .lobby h1 { font-size: 24px; } }
 
-/* Discord's small floating window is too small to play in, so it only shows whose turn it is. */
-@media (max-height: 260px) {
+/* Discord's small floating window is too small to play in, and so is a phone held upright, so they only show whose turn it is. */
+.sideways, .sideways .phone { display: none; }
+@media (pointer: coarse) { .sideways .phone { display: inline; } .sideways .window { display: none; } }
+@media (max-height: 260px), (max-width: 663px) and (orientation: portrait) {
   .table { grid-template-rows: minmax(0, 1fr); }
   .top { grid-template: 'plate' 1fr / minmax(0, 1fr); }
   .top > :not(.plate), .mine, .hand { display: none; }
-  .plate:nth-child(n) { --clock: 48px; align-self: center; justify-content: center; width: 100%; min-height: 110px; background: var(--painted), var(--pill); }
+  .top > .plate:nth-child(n) { --clock: 48px; position: relative; grid-area: plate; inset: auto; height: auto; max-width: 380px; align-self: center; justify-content: center; width: 100%; min-height: 110px; background: var(--painted), var(--pill); }
   .plate.watching .prompt { position: static; width: auto; height: auto; clip-path: none; }
   .plate.watching .clock { display: grid; }
   .plate.watching .detail { color: var(--dim); }
   .plate.watching .left-over.low b { color: var(--soon); }
-  .prompt, .your-turn .prompt { font-size: 22px; }
+  .prompt, .your-turn .prompt:nth-child(n) { font-size: 22px; }
+}
+@media (min-height: 261px) and (max-width: 663px) and (orientation: portrait) {
+  .sideways { display: block; z-index: 3; position: absolute; inset: auto 0 14%; margin: 0 auto; width: fit-content; max-width: 100%; padding: 8px 18px 10px; border-radius: 16px; background: var(--painted), var(--pill); color: var(--light); box-shadow: var(--lift); font: 17px/1.35 var(--loud); text-align: center; }
+}
+@media (max-height: 260px) {
   .lobby .actions, .corner, .avatar, .seating .table-top, .stool, .order, .get-up, .seats .free { display: none; }
   .lobby { padding-top: 0; }
   /* There is no marble here to carve */

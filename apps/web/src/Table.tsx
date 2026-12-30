@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { SEATS, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
@@ -40,6 +40,7 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
   useThrows(board, game);
   useDraws(board, game);
   useSorting(board, game);
+  useFit(() => [...board.current!.querySelectorAll<HTMLElement>('.discards')], game.seats.map((s) => s.discards.length).join());
   useEffect(markGuideSeen, []);
   /** The name of the table tile that was just tapped, because those only show a picture */
   const [named, setNamed] = useState<{ name: string } | null>(null);
@@ -161,6 +162,7 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
       </div>
       <Hand version={game.version} tiles={me.hand ?? []} drawn={game.drawn} discards={discards} waiting={waiting} act={act} />
       <Zoom board={board} game={game} />
+      <p className="sideways"><span className="phone">Turn your phone sideways to play</span><span className="window">Make the window wider to play</span></p>
     </section>
   );
 }
@@ -227,22 +229,27 @@ type Place = (typeof PLACES)[number];
 
 const SMALLEST = 16;
 
-/** Shrinks the tiles in a part of the table until they all fit, so that none is ever hidden. */
-function useFit(ref: RefObject<HTMLElement | null>, tiles: number) {
+/** Shrinks the tiles in some parts of the table, all to one size, until none is hidden. `across` is for a part that runs out of width. */
+function useFit(find: () => HTMLElement[], tiles: string, across = false) {
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    const parts = find();
+    if (!parts.length) return;
+    const full = (el: HTMLElement) => (across ? el.scrollWidth > el.clientWidth + 1 : el.scrollHeight > el.clientHeight + 1);
     const fit = () => {
-      el.style.removeProperty('--small');
-      let size = parseFloat(getComputedStyle(el).getPropertyValue('--small'));
-      while (el.scrollHeight > el.clientHeight + 1 && size > SMALLEST) el.style.setProperty('--small', `${(size -= 2)}px`);
+      parts.forEach((el) => el.style.removeProperty('--small'));
+      let size = parseFloat(getComputedStyle(parts[0]).getPropertyValue('--small'));
+      while (size > SMALLEST && parts.some(full)) {
+        size -= 1;
+        parts.forEach((el) => el.style.setProperty('--small', `${size}px`));
+      }
     };
     fit();
     const resized = new ResizeObserver(fit);
-    // The space it can have, which does not change as its tiles shrink
-    resized.observe(el.parentElement!);
+    // The space they can have, which does not change as their tiles shrink
+    resized.observe(parts[0].parentElement!);
     return () => resized.disconnect();
-  }, [ref, tiles]);
+    // `find` only looks things up, so a new one changes nothing.
+  }, [tiles, across]);
 }
 
 /** The backs of the tiles someone holds. All we know is how many. One just drawn stands apart, as it does in your own hand. */
@@ -264,9 +271,9 @@ function Player({ place, table, seat, timer }: PlayerProps) {
   const name = playerName(table, seat.seat);
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
   const side = useRef<HTMLElement>(null);
-  useFit(side, seat.melds.length * 100 + seat.bonus.length);
+  useFit(() => (place === 'near' ? [] : [side.current!]), `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount}`, place === 'far');
   return (
-    <section className={`player ${place}${timer ? ' active' : ''}`} aria-label={name} ref={place === 'left' || place === 'right' ? side : undefined}>
+    <section className={`player ${place}${timer ? ' active' : ''}`} aria-label={name} ref={side}>
       <header>
         <span className="portrait">
           {timer}
@@ -293,10 +300,8 @@ interface DiscardsProps { place: Place; name: string; tiles: Tile[]; claimable: 
 
 /** What one player has thrown, in the middle of the table on their side. */
 function Discards({ place, name, tiles, claimable, latest }: DiscardsProps) {
-  const pool = useRef<HTMLDivElement>(null);
-  useFit(pool, tiles.length);
   return (
-    <div className={`discards ${place}`} role="group" aria-label={`${name}, discards`} ref={pool}>
+    <div className={`discards ${place}`} role="group" aria-label={`${name}, discards`}>
       {tiles.map((t) => <SmallTile key={t} tile={t} marked={t === claimable} latest={t === latest} zoom />)}
     </div>
   );

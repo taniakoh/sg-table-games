@@ -170,7 +170,7 @@ After every hand, players may agree to show their tiles. Once everyone has, all 
 
 ### Phone layout
 
-Landscape is the main phone layout. The hand sits in one row of up to 14 tiles, each at least 44 px wide, with claim buttons above it. Portrait splits the hand into two rows of seven and shrinks opponents to a strip.
+Phones play in landscape only. The hand sits in one row of up to 14 tiles, each at least 44 px wide (38 px on phones under 664 px wide), with claim buttons above it. Held upright, the table shows whose turn it is and asks the player to turn the phone sideways.
 
 ### Joining and leaving
 
