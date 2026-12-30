@@ -145,11 +145,13 @@ fieldset:disabled { opacity: 0.6; }
   55% { transform: perspective(700px) translateY(-30%) rotateX(102deg); animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1); }
   60.5%, 99.99% { transform: perspective(700px) rotateX(200deg); }
 }
-/* The three dots after the words hop in turn, four times for each turn of the tiles. */
-.ellipsis i { display: inline-block; font-style: normal; animation: dot 1.3s infinite; }
-.ellipsis i:nth-child(2) { animation-delay: 0.15s; }
-.ellipsis i:nth-child(3) { animation-delay: 0.3s; }
-@keyframes dot { 0%, 45%, 100% { transform: none; animation-timing-function: ease-out; } 20% { transform: translateY(-0.35em); animation-timing-function: ease-in; } }
+/* The three dots after the words appear one by one, then go together. They never leave the line the words stand on. */
+.ellipsis i { font-style: normal; animation: dot-1 1.3s infinite; }
+.ellipsis i:nth-child(2) { animation-name: dot-2; }
+.ellipsis i:nth-child(3) { animation-name: dot-3; }
+@keyframes dot-1 { 0% { opacity: 0; } 12%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dot-2 { 0%, 22% { opacity: 0; } 34%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dot-3 { 0%, 44% { opacity: 0; } 56%, 88% { opacity: 1; } 100% { opacity: 0; } }
 /* The last known table stays visible behind it. The short wait means that a brief drop does not flash the whole screen. */
 [role='status'].lost:not(:empty) {
   z-index: 2; inset: 0; transform: none; padding: 0; border-radius: 0; box-shadow: none;
