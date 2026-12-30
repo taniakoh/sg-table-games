@@ -75,6 +75,14 @@
 .bill li > span:not(.tile, .avatar), .total > span { flex: 1; min-width: 0; }
 .bill b { font-weight: 400; }
 .lines li { --small: 17px; min-height: 25px; border-bottom: 1px solid var(--line); word-break: keep-all; line-height: 1.15; }
+/* The name of a tai, underlined because it says what it means. The whole line reacts, so that it is easy to tap. */
+.why { display: inline; min-height: 0; min-width: 0; height: auto; padding: 0; border-radius: 2px; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; text-decoration: underline dotted 1.5px var(--quiet); text-underline-offset: 3px; }
+/* Either of these would shrink the part that reacts to the words, and the note would flicker. */
+.why:not(:disabled):is(:hover, :active) { transform: none; filter: none; }
+.lines li { position: relative; }
+.lines .why::after { content: ''; position: absolute; inset: 0; }
+/* A scrap of the same dark sign as the buttons, over everything */
+.why-note { position: fixed; z-index: 5; width: max-content; max-width: min(250px, 100vw - 8px); padding: 8px 12px; border-radius: 8px; background: var(--pill); color: var(--light); box-shadow: var(--rim), var(--edge); font-size: 14px; pointer-events: none; text-wrap: pretty; }
 .lines b { min-width: 1.4em; text-align: right; }
 .total { padding: 5px 0 6px; font: 19px/1.2 var(--loud); }
 .total b { font-family: var(--written); font-size: 1.15em; white-space: nowrap; }
