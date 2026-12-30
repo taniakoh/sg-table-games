@@ -14,6 +14,7 @@ import { TableTop } from './TableTop.js';
 import { play } from './sound.js';
 import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
+import { Zoom } from './Zoom.js';
 import { WINDS, actionName, playerName, setTiles, tileName } from './names.js';
 
 interface Props {
@@ -96,8 +97,8 @@ export function Table({ table, game, endsAt, waiting, act, rolling = false }: Pr
 
   const nameTile = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
-    const tile = target.closest('button') ? null : target.closest<HTMLElement>('.tile[title]');
-    if (tile) setNamed({ name: tile.title });
+    const tile = target.closest('button') ? null : target.closest<HTMLElement>('.tile[aria-label]');
+    if (tile) setNamed({ name: tile.ariaLabel! });
   };
 
   /** What is happening, for the plate and for the guide that covers it */
@@ -148,10 +149,11 @@ export function Table({ table, game, endsAt, waiting, act, rolling = false }: Pr
       <div className="mine">
         {player(game.you, 'near')}
         <Bonus name={playerName(table, game.you)} tiles={me.bonus} />
-        {me.melds.length > 0 && <div className="shown"><Sets melds={me.melds} /></div>}
+        {me.melds.length > 0 && <div className="shown"><Sets melds={me.melds} zoom /></div>}
         <Moves choices={choices} game={game} waiting={waiting} act={act} />
       </div>
       <Hand version={game.version} tiles={me.hand ?? []} drawn={game.drawn} discards={discards} waiting={waiting} act={act} />
+      <Zoom board={board} game={game} />
     </section>
   );
 }
@@ -273,7 +275,7 @@ function Player({ place, table, seat, timer }: PlayerProps) {
         <div className="line" style={{ '--n': seat.handCount } as CSSProperties}>
           <Bonus name={name} tiles={seat.bonus} />
           <Rack name={name} count={seat.handCount} />
-          {seat.melds.length > 0 && <div className="shown"><Sets melds={seat.melds} /></div>}
+          {seat.melds.length > 0 && <div className="shown"><Sets melds={seat.melds} zoom /></div>}
         </div>
       )}
     </section>
@@ -288,7 +290,7 @@ function Discards({ place, name, tiles, claimable, latest }: DiscardsProps) {
   useFit(pool, tiles.length);
   return (
     <div className={`discards ${place}`} role="group" aria-label={`${name}, discards`} ref={pool}>
-      {tiles.map((t) => <SmallTile key={t} tile={t} marked={t === claimable} latest={t === latest} />)}
+      {tiles.map((t) => <SmallTile key={t} tile={t} marked={t === claimable} latest={t === latest} zoom />)}
     </div>
   );
 }

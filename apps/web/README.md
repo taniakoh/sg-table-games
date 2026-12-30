@@ -25,6 +25,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Table.tsx` | Everyone's tiles, claim buttons and your hand |
 | `src/Avatar.tsx` | A player's Discord picture, or a coloured initial |
 | `src/Tile.tsx`, `src/Sets.tsx` | Tiles and claimed sets |
+| `src/Zoom.tsx`, `src/zoom.css` | The large version of a table tile under the mouse |
 | `src/Art.tsx` | Every tile face, drawn in SVG |
 | `src/Print.tsx` | The old printed label style: lettering for the call-outs, and the hand, tile and burst on the Discord cover |
 | `src/Callout.tsx` | The chi, pong, gang and hu cut-ins: who called, the word and the tiles |
@@ -59,6 +60,7 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - Condensed milk cream (`--glow`) marks whose turn it is. Red paint (`--go`, `--mark`) marks what you can press or take: the main buttons, Hu, the tile you can claim and the tile you picked. Do not go back to amber yellow. The latest discard has a dark outline.
 - The table shows only what you need to play. Points and the round are in the menu. The house rules, music and sound are under Menu. Other players' tiles stand with their faces to their owner and their backs to the table, so you can see how many each one holds. Those at the sides are drawn at an angle, because a flat column of them looks like tiles lying down.
 - Tiles show no English names, only a number or wind letter and one large symbol, like a playing card. Tapping one on the table writes its name on the plate.
+- With a mouse, pointing at a face-up tile on the table holds up a large version beside it, with the picture from your own hand: discards, bonus tiles and shown sets. It keeps off the tile itself, your hand, your moves, the plate and the timer, and stays on screen. Clicks go through it. A tile that is still moving, or face down, does not react, and touch screens do not have it.
 - Every way to chi, pong or gang has its own button, which shows the whole set with the tile you would take outlined in red. If there are too many for one line they stack upwards. Two or more ways to chi share one sign, with a line between them. Whichever button is under the mouse or finger turns cream, or a brighter red for Hu, and with a mouse its tiles lift.
 - When there is a tile to claim, the plate shows its picture and who discarded it, not its name.
 - When you can hu, a red button shows the winning tile and the tai. The results list each pattern's tai, and shade the winner's row.

@@ -157,11 +157,12 @@ export function Figure({ name }: { name: string | number }) {
 /** The face of a tile in your hand: a figure in the corner and one large mark, like a playing card. */
 export function Picture({ kind }: { kind: Kind }) {
   const suit = suitOf(kind);
-  const corner = kind < EAST ? rankOf(kind) : 'ESWN'[kind - EAST];
+  const bonus = kind >= FLOWER && kind < CAT;
+  const corner = kind < EAST ? rankOf(kind) : bonus ? ((kind - FLOWER) % 4) + 1 : 'ESWN'[kind - EAST];
   const place = !corner ? 'translate(3 9) scale(.85)' : suit < 2 ? 'translate(8.5 20) scale(.7)' : 'translate(7 19.5) scale(.7)';
   return (
     <svg className="picture" viewBox="0 0 40 52">
-      {corner && <g transform="translate(4.2 4.4) scale(.7)"><Strokes d={FIGURES[corner]} color={[BLUE, GREEN, CRIMSON, INK][suit]} width={5} /></g>}
+      {corner && <g transform="translate(4.2 4.4) scale(.7)"><Strokes d={FIGURES[corner]} color={bonus ? (kind < SEASON ? CRIMSON : BLUE) : [BLUE, GREEN, CRIMSON, INK][suit]} width={5} /></g>}
       {kind === 9 ? <g transform="translate(4 3) scale(.87)">{MYNAH}</g> : <g transform={place}>{symbol(kind)}</g>}
     </svg>
   );
