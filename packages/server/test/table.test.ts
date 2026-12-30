@@ -58,7 +58,7 @@ describe('messages and seats', () => {
     expect(await other.nextError(() => other.sendRaw(forged))).toBe('illegal');
     expect(await mover.nextError(() => mover.act({ type: 'hu' }))).toBe('illegal');
     expect(await mover.nextError(() => mover.act(move, version(mover) + 1))).toBe('stale');
-    expect(await mover.nextError(() => mover.send({ type: 'lobby', op: 'leave' }))).toBe('not-now');
+    expect(await mover.nextError(() => mover.send({ type: 'lobby', op: 'back' }))).toBe('not-now');
 
     const old = version(mover);
     mover.act(move, old, 'same-id');

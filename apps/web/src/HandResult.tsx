@@ -3,6 +3,7 @@ import { kindOf, type HandResult as Result, type PlayerView, type Seat, type Sea
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import { Clock } from './Countdown.js';
+import { LeaveGame } from './LeaveGame.js';
 import { AgainButton, LeaveButton, ReadyButton } from './PaintedButton.js';
 import { Order } from './Order.js';
 import { Reaction, reactionTo } from './Reaction.js';
@@ -100,6 +101,7 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
   return (
     <section className="result">
       <div className="won">
+        {!over && <LeaveGame table={table} leave={() => lobby({ type: 'lobby', op: 'leave' })} />}
         {table.you !== null && <Reaction word={reactionTo(game)} hold={hold} />}
         <header>
           {winner && <Avatar seat={winner.seat} info={table.seats[winner.seat]} />}
@@ -141,7 +143,7 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
         <ol className="points" aria-label="Points">
           {seats.map((s) => (
             <li key={s.seat} className={s.seat === table.you ? 'yours' : undefined}>
-              <Avatar seat={s.seat} info={table.seats[s.seat]} /> <span>{s.seat === table.you ? 'You' : name(s.seat)}</span>
+              <Avatar seat={s.seat} info={table.seats[s.seat]} /> <span>{s.seat === table.you ? 'You' : name(s.seat)}{!over && table.seats[s.seat].left && ` (${table.seats[s.seat].left} left)`}</span>
               {over ? <><small>{signed(s.points - game.rules.startingPoints)}</small><b>{s.points}</b></> : <Paid points={s.points} change={win?.payments[s.seat] ?? 0} ms={ms} />}
             </li>
           ))}

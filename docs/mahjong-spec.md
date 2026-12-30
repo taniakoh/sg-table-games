@@ -171,8 +171,10 @@ Landscape is the main phone layout. The hand sits in one row of up to 14 tiles, 
 | A player disconnects | The seat is held for 30 seconds, then a bot plays it |
 | That player returns | They take the seat back immediately, with the current state |
 | Someone joins mid-game | They wait in the lobby and may take over a bot’s seat at the next hand |
-| Everyone leaves | The game is saved for 10 minutes, then closed |
-| The host leaves | The longest-present player becomes host |
+| A player presses Leave | After a check that they mean it, a bot takes the seat at once, with its hand and points. They go to the lobby, and may take over a bot’s seat at the next hand like anyone else. There is no penalty |
+| The last player presses Leave | The game ends, unless someone is waiting for a seat or has only dropped |
+| Everyone disconnects | The game is saved for 10 minutes, then closed |
+| The host disconnects for good | The longest-present player becomes host. A host who only gives up their seat stays host |
 
 ## Architecture
 

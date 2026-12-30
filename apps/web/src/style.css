@@ -187,6 +187,16 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .icon.main { width: 56px; height: 56px; }
 .icon.main svg { width: 30px; height: 30px; }
 
+/* Asks before you leave a game. */
+.leaving {
+  margin: auto; width: min(360px, calc(100% - 32px)); padding: 18px 20px 20px; border: 0; border-radius: 16px;
+  background: var(--ivory); color: var(--text); box-shadow: 0 8px 24px #0008;
+}
+.leaving::backdrop { background: #06201b99; }
+.leaving h2 { font-family: var(--loud); font-size: 20px; }
+.leaving p { margin: 6px 0 16px; }
+.leaving .actions { justify-content: flex-end; gap: 12px; }
+
 /* ---------------------------------------------------------------- tiles */
 
 .face { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; color: var(--ink); }
@@ -317,7 +327,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .player.left header, .player.right header { flex: none; flex-direction: column; width: var(--who); }
 .player.left .about, .player.right .about { max-width: 100%; margin: 5px 0 0; padding: 2px 6px 3px; border-radius: 10px; text-align: center; }
 .player.left .about strong, .player.right .about strong { font-size: 11px; }
-.player:is(.left, .right) .status { position: absolute; margin-top: 84px; max-width: var(--side); }
+/* In front of their tiles, which a long name reaches */
+.player:is(.left, .right) .status { position: absolute; z-index: 1; margin-top: 84px; max-width: var(--side); }
 .line { display: flex; gap: 6px; }
 .line > * { flex: none; }
 .player.left .line, .player.right .line { --far: calc(var(--n) * var(--held) * 0.86 * var(--lean)); flex-direction: column; align-items: flex-start; min-width: 0; }

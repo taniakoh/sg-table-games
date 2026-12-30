@@ -2,7 +2,11 @@
 
 /* The end of a hand: the winning tiles on the left, and on the right the bill, as a kopitiam would write it up. */
 .result { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 286px; gap: 22px; align-items: center; padding: 0 6px; }
-.won { container-type: inline-size; display: grid; gap: 8px; color: var(--light); }
+.won { position: relative; container-type: inline-size; display: grid; gap: 8px; color: var(--light); }
+/* Beside the word, away from Ready */
+.won .leave-game { position: absolute; z-index: 1; top: 0; right: 0; }
+/* So that the longest word stops short of it on a narrow phone */
+.won:has(> .leave-game) .reaction { max-width: calc(100% - 56px); }
 /* What you would say, painted like the call-outs */
 .reaction { display: block; height: 84px; max-width: 100%; justify-self: start; overflow: visible; margin-bottom: 8px; rotate: -2deg; transition: transform 0.16s cubic-bezier(0.5, 0, 0.9, 0.5), opacity 0.06s; }
 .reaction.soon { opacity: 0; transform: scale(2.4) rotate(-7deg); }

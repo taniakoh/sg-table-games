@@ -106,7 +106,7 @@ function Game({ session }: { session: Session }) {
         {current?.game && (
           current.game.result
             ? <HandResult table={current.table} game={current.game} endsAt={current.endsAt} hold={call?.type === 'hu'} lobby={lobby} />
-            : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} rolling={opening !== null || openingOf(seen.current, current) !== null} />
+            : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null || openingOf(seen.current, current) !== null} />
         )}
       </fieldset>
       {call && current && game && <Callout key={call.version} call={call} you={game.you} table={current.table} from={call.from} done={() => setCall(null)} />}
