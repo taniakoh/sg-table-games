@@ -28,7 +28,7 @@ export function parseSeed(seed: string): Uint32Array {
 
 /** Secure seed for a real game. Keep it on the server. */
 export function newSeed(): string {
-  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(32));
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 

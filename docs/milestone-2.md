@@ -4,11 +4,11 @@ Four browser tabs play a full one-wind game through a real server. No Discord co
 
 ## Done when
 
-- [ ] Four tabs on one machine finish a one-wind game, including a chi, a pong, a kong and a hu.
-- [ ] One person and three bots can also finish a game.
-- [ ] An automated test plays a full game over WebSockets and checks that no message to a player contains another player's hidden tiles, the wall or the seed.
-- [ ] Reloading a tab restores that player's seat and the current state.
-- [ ] Restarting the dev server mid-hand resumes the hand.
+- [x] Four tabs on one machine finish a one-wind game, including a chi, a pong, a kong and a hu.
+- [x] One person and three bots can also finish a game.
+- [x] An automated test plays a full game over WebSockets and checks that no message to a player contains another player's hidden tiles, the wall or the seed.
+- [x] Reloading a tab restores that player's seat and the current state.
+- [x] Restarting the dev server mid-hand resumes the hand.
 
 ## Server: `packages/server`
 
