@@ -386,7 +386,7 @@ const Controls: Topic = ({ settings }) => (
     <Here>
       {settings.turn === null ? 'there is no limit on a turn' : `you have ${seconds(settings.turn)} for a turn`}, and {seconds(settings.claim)} to take a tile.
     </Here>
-    <p>The game goes on while you read this. If you lose your connection, a bot plays for you after 30 seconds until you come back.</p>
+    <p>The game goes on while you read this. If you lose your connection, a bot plays for you after 30 seconds until you come back. If you close the game, you give up your seat.</p>
   </>
 );
 

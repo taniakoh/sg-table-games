@@ -17,6 +17,8 @@ export interface Timings {
   pause: Range;
   /** How long a seat is held for someone who dropped, before a bot plays it */
   hold: number;
+  /** How long it is held for someone who closed the game, in case it was only a reload, before they lose it */
+  exit: number;
   /** How long a table is kept once everyone has gone */
   empty: number;
   /** A connection that has sent nothing for this long is treated as dropped */
