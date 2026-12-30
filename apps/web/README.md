@@ -38,7 +38,10 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 - Yellow means "look here": whose turn it is, the tile you can claim, the tile you picked and the moves you can make. The latest discard has a dark outline.
 - The table shows only what you need to play. Bonus tiles are a count that opens when tapped. The house rules and sound are under Menu. Hidden tiles are not drawn.
 - Tiles on the table show no English names. Tapping one writes its name on the plate. Tiles in your hand and in the results do show them.
-- If there are several ways to chi or kong, one button asks which.
+- Every way to chi, pong or gang has its own button, which shows the whole set with the tile you would take outlined in red. If there are too many for one line they stack upwards.
+- When there is a tile to claim, the plate shows its picture and who played it, not its name.
+- When you can hu, a dark button with a gold edge shows the winning tile and the tai. The results list each pattern's tai, and shade the winner's row.
+- Everything a player reads uses Singapore terms, such as gang, zimo and shooter. The code still says `kong`, because saved games and messages use it.
 - Your sets lie beside your hand. All table tiles are one size, but `useFit` in `src/Table.tsx` shrinks those in a full part of the table until they fit.
 - Narrower screens, such as a phone held upright, put the side players' discards below their sets and split the hand into two rows of seven.
 - Discord's small floating window, under 260 px high, shows only the plate.

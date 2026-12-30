@@ -10,7 +10,7 @@ const RULES: { [K in keyof HouseRules]: { name: string; label: (value: HouseRule
   taiLimit: { name: 'Tai limit', label: String },
   shooterPaysAll: { name: 'Shooter pays all', label: onOff },
   instantPayouts: { name: 'Instant payouts', label: onOff },
-  concealedHandTai: { name: 'Fully concealed hand (门清)', label: (n) => (n ? `${n} extra tai` : 'Off') },
+  concealedHandTai: { name: 'Men qing (门清), concealed hand', label: (n) => (n ? `${n} extra tai` : 'Off') },
   winds: { name: 'Game length', label: (n) => (n === 1 ? 'One wind' : `${n} winds`) },
   startingPoints: { name: 'Starting points', label: (n) => n.toLocaleString('en') },
 };

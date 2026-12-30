@@ -90,7 +90,7 @@ describe('ping hu', () => {
   const name = (...a: Parameters<typeof score>) => score(...a)!.lines[0]?.name;
   it('needs a two-sided wait', () => {
     expect(name('123d 456b 678c 345c 99b', '3d')).toBeUndefined(); // edge wait 1-2
-    expect(name('123d 456b 678c 345c 99b', '1d')).toBe('Ping hu');
+    expect(name('123d 456b 678c 345c 99b', '1d')).toBe('Ping hu (平胡)');
     expect(name('123d 456b 678c 345c 99b', '5b')).toBeUndefined(); // middle wait
     expect(name('123d 456b 678c 345c 99b', '9b')).toBeUndefined(); // pair wait
     expect(name('123d 456b 789c 345c 99b', '7c')).toBeUndefined(); // edge wait 8-9
@@ -99,15 +99,15 @@ describe('ping hu', () => {
     expect(name('123d 456b 678c 345c RR', '8c')).toBeUndefined();
     expect(name('123d 456b 678c 345c EE', '8c')).toBeUndefined();
     expect(name('123d 456b 678c 345c SS', '8c')).toBeUndefined();
-    expect(name('123d 456b 678c 345c WW', '8c')).toBe('Ping hu');
+    expect(name('123d 456b 678c 345c WW', '8c')).toBe('Ping hu (平胡)');
   });
   it('is allowed with claimed sequences, and only sequences', () => {
-    expect(name('456b 678c 345c 99b', '8c', { melds: [meld('chi', '1d')] })).toBe('Ping hu');
+    expect(name('456b 678c 345c 99b', '8c', { melds: [meld('chi', '1d')] })).toBe('Ping hu (平胡)');
     expect(name('456b 678c 345c 99b', '8c', { melds: [meld('pong', '1d')] })).toBeUndefined();
   });
   it('picks the best reading of an ambiguous hand', () => {
     // 111222333 can be three triplets or three sequences
-    expect(score('111222333d 456b 99c', '4b')!.lines[0].name).toBe('Ping hu');
+    expect(score('111222333d 456b 99c', '4b')!.lines[0].name).toBe('Ping hu (平胡)');
   });
 });
 
@@ -126,7 +126,7 @@ describe('limit hands', () => {
     const h = '111d 333b 555c 777d 99b';
     expect(name(h, '7d', { selfDraw: true })).toBe('Four concealed triplets');
     expect(name(h, '9b')).toBe('Four concealed triplets');
-    expect(score(h, '7d')!.lines[0].name).toBe('All triplets');
+    expect(score(h, '7d')!.lines[0].name).toBe('Pong pong hu (碰碰胡)');
   });
 });
 

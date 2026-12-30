@@ -4,7 +4,24 @@ import type { ErrorCode, Snapshot } from '@sg-table-games/server/messages';
 export const WINDS = ['East', 'South', 'West', 'North'];
 
 export const tileName = (t: Tile) => kindName(kindOf(t));
+/** Fits on the face of a tile in your hand. */
+export const shortName = (t: Tile) => ({ 'Hong Zhong': 'Zhong', 'Fa Cai': 'Fa', 'Bai Ban': 'Bai' })[tileName(t)] ?? tileName(t);
+/** The name of a tai pattern without its Chinese, for where there is little room */
+export const shortLine = (name: string) => name.replace(/ \(.+\)$/, '');
 export const tileNames = (tiles: Tile[]) => tiles.map(tileName).join(', ');
+
+/** The tiles of the set a claim or gang would make, so that the player can see it before choosing. */
+export function setTiles(action: Action, game: PlayerView): Tile[] {
+  const me = game.seats[game.you];
+  const taken = game.claimable ? [game.claimable.tile] : [];
+  const own = [...(me.hand ?? []), ...me.melds.filter((m) => m.type === 'pong').flatMap((m) => m.tiles)];
+  switch (action.type) {
+    case 'chi': return [...action.tiles, ...taken].sort((a, b) => a - b);
+    case 'pong': return [...own.filter((t) => kindOf(t) === kindOf(taken[0])).slice(0, 2), ...taken];
+    case 'kong': return [...own.filter((t) => kindOf(t) === action.kind), ...taken];
+    default: return [];
+  }
+}
 
 export function playerName(table: Snapshot['table'], seat: Seat): string {
   const s = table.seats[seat];
@@ -28,8 +45,8 @@ export function actionName(action: Action, game: PlayerView): string {
   switch (action.type) {
     case 'hu': return `Hu, ${game.winning?.tai} tai`;
     case 'pong': return `Pong ${tileName(game.claimable!.tile)}`;
-    case 'kong': return `Kong ${kindName(action.kind)}`;
-    case 'chi': return `Chi with ${tileNames(action.tiles)}`;
+    case 'kong': return `Gang ${kindName(action.kind)}`;
+    case 'chi': return `Chi ${tileNames(setTiles(action, game))}`;
     case 'pass': return 'Pass';
     case 'discard': return `Discard ${tileName(action.tile)}`;
   }

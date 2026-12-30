@@ -1,6 +1,6 @@
 import { CAT, EAST, FLOWER, SEASON, kindOf, rankOf, type Tile } from '@sg-table-games/mahjong';
 import { SuitPicture, Symbol } from './Art.js';
-import { tileName } from './names.js';
+import { shortName, tileName } from './names.js';
 
 /** The printed side only. Give the element around it a name. Big tiles show the whole picture. `named` adds the English name to tiles without a number. */
 export function TileFace({ tile, big = false, named = big }: { tile: Tile; big?: boolean; named?: boolean }) {
@@ -12,7 +12,7 @@ export function TileFace({ tile, big = false, named = big }: { tile: Tile; big?:
     <span className={`face ${look}`} aria-hidden="true">
       {number !== null && <b>{number}</b>}
       <Symbol kind={k} />
-      {number === null && named && <small>{tileName(tile)}</small>}
+      {number === null && named && <small>{shortName(tile)}</small>}
     </span>
   );
 }

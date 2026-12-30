@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
-import { SEATS, kindName, kindOf, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
+import { SEATS, kindOf, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Symbol } from './Art.js';
 import { Avatar } from './Avatar.js';
@@ -9,7 +9,7 @@ import { Sets } from './Sets.js';
 import { SoundButton } from './SoundButton.js';
 import { TableTop } from './TableTop.js';
 import { SmallTile, TileFace } from './Tile.js';
-import { WINDS, actionName, playerName, tileName } from './names.js';
+import { WINDS, actionName, playerName, setTiles, tileName } from './names.js';
 
 interface Props {
   table: Snapshot['table'];
@@ -49,15 +49,16 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
   );
 
   let prompt = `${playerName(table, game.turn)} to play`;
-  // The tile is marked in front of whoever threw it.
-  if (game.claimable) prompt = `Take ${tileName(game.claimable.tile)}?`;
+  // The tile itself is shown beside this, and is marked in front of whoever played it.
+  if (game.claimable) prompt = `${playerName(table, game.claimable.from)} played this`;
+  else if (game.winning) prompt = 'You can hu!';
   else if (claiming) prompt = 'Waiting for claims';
   else if (discards.length) prompt = 'Your turn';
   else if (choices.length) prompt = 'Your last tile';
   if (waiting) prompt = 'Sending your move…';
 
   let detail = `${round}, ${game.tilesLeft} tiles left`;
-  if (discards.length && game.handNumber === 0) detail = 'Tap a tile twice to discard it';
+  if (discards.length && game.handNumber === 0 && !game.winning) detail = 'Tap a tile twice to discard it';
   if (named) detail = named.name;
 
   const nameTile = (e: MouseEvent) => {
@@ -82,9 +83,10 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
             />
           </Fragment>
         ))}
-        <div className={game.legal.length ? 'plate yours' : 'plate'}>
+        <div className={`plate${game.legal.length ? ' yours' : ''}${game.claimable ? ' taking' : ''}`}>
+          {game.claimable && <SmallTile tile={game.claimable.tile} />}
           <TimeBar endsAt={endsAt} total={claiming ? table.settings.claim : table.settings.turn}>{prompt}</TimeBar>
-          <p className="detail">{detail}</p>
+          {(!game.claimable || named) && <p className="detail">{detail}</p>}
         </div>
         <button className="menu" aria-expanded={open === 'menu'} onClick={() => setOpen(open === 'menu' ? null : 'menu')}>Menu</button>
         {open !== null && (
@@ -102,8 +104,7 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
       </div>
       <div className="mine">
         {player(game.you, 'near')}
-        {/* A new tile to act on starts a new choice. */}
-        <Moves key={`${game.turn} ${game.phase} ${game.latestDiscard} ${game.drawn}`} choices={choices} game={game} waiting={waiting} act={act} />
+        <Moves choices={choices} game={game} waiting={waiting} act={act} />
       </div>
       <Hand version={game.version} melds={me.melds} tiles={me.hand ?? []} drawn={game.drawn} discards={discards} waiting={waiting} act={act} />
     </section>
@@ -113,39 +114,30 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
 type Choice = Exclude<Action, { type: 'discard' }>;
 interface MovesProps { choices: Choice[]; game: PlayerView; waiting: boolean; act: (action: Action) => void }
 
-/** One button for each kind of move. If there are several ways to make it, the button asks which. */
+const LABELS: Record<Choice['type'], string> = { hu: 'Hu', pong: 'Pong', kong: 'Gang', chi: 'Chi', pass: 'Pass' };
+
+/** One button for every way to move, each showing the set it would make. The tile you would take is marked. */
 function Moves({ choices, game, waiting, act }: MovesProps) {
-  const [asking, setAsking] = useState<Choice['type'] | null>(null);
-  const types = [...new Set(choices.map((a) => a.type))];
-  const shown = asking ? choices.filter((a) => a.type === asking) : types.map((type) => choices.find((a) => a.type === type)!);
+  const winningTile = game.claimable?.tile ?? game.drawn;
   return (
     <div className="actions moves">
-      {shown.map((a) => {
-        const several = !asking && choices.filter((c) => c.type === a.type).length > 1;
+      {choices.map((a) => {
+        const set = setTiles(a, game);
         return (
-          <button
-            key={JSON.stringify(a)}
-            className={a.type}
-            data-action={a.type}
-            aria-label={several ? `${LABELS[a.type]}, choose which` : actionName(a, game)}
-            disabled={waiting}
-            onClick={() => (several ? setAsking(a.type) : act(a))}
-          >
-            {asking ? <Option action={a} /> : LABELS[a.type]}
-            {a.type === 'hu' && <small>{game.winning?.tai} tai</small>}
+          <button key={JSON.stringify(a)} className={a.type} data-action={a.type} aria-label={actionName(a, game)} disabled={waiting} onClick={() => act(a)}>
+            <span>{LABELS[a.type]}</span>
+            {a.type === 'hu' && (
+              <span className="worth">
+                {winningTile !== null && <SmallTile tile={winningTile} marked />}
+                <b>{game.winning?.tai}</b> tai
+              </span>
+            )}
+            {set.length > 0 && <span className="set">{set.map((t) => <SmallTile key={t} tile={t} marked={t === game.claimable?.tile} />)}</span>}
           </button>
         );
       })}
-      {asking && <button className="pass" onClick={() => setAsking(null)}>Back</button>}
     </div>
   );
-}
-
-const LABELS: Record<Choice['type'], string> = { hu: 'Hu', pong: 'Pong', kong: 'Kong', chi: 'Chi', pass: 'Pass' };
-
-function Option({ action }: { action: Choice }) {
-  if (action.type === 'chi') return action.tiles.map((t) => <SmallTile key={t} tile={t} />);
-  return action.type === 'kong' ? kindName(action.kind) : LABELS[action.type];
 }
 
 /** Where everyone sits, in the order they play: mahjong goes round to the right. */
