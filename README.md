@@ -1,6 +1,8 @@
 # SG Table Games
 
-Singapore table games for friends, played inside a Discord call. Mahjong comes first.
+![SG Table Games: Mahjong. Six mahjong tiles on a terrazzo table.](docs/listing/cover.png)
+
+Singapore mahjong for four, played in your Discord call. Draw flowers and animals, build your hand and race your friends to call hu. Play by your own house rules, and let bots take any empty seats.
 
 | Path | What it is | Status |
 | --- | --- | --- |
