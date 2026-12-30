@@ -10,7 +10,7 @@ export interface SeatView {
   wind: number;
   points: number;
   handCount: number;
-  /** Your own tiles, or the winner's once the hand is over. Otherwise null. */
+  /** Your own tiles, the winner's once the hand is over, or everyone's if they agreed to show them. Otherwise null. */
   hand: Tile[] | null;
   /** An opponent's concealed kong has kind -1 and no tiles */
   melds: Meld[];
@@ -47,8 +47,11 @@ export interface PlayerView {
 
 const hideKong = (m: Meld): Meld => ({ ...m, kind: -1, tiles: [] });
 
-/** Everything one player is allowed to know. Send this to clients, never GameState. */
-export function viewFor(state: GameState, seat: Seat): PlayerView {
+/**
+ * Everything one player is allowed to know. Send this to clients, never GameState.
+ * `showAll` opens every hand, concealed kongs included. It does nothing until the hand is over.
+ */
+export function viewFor(state: GameState, seat: Seat, showAll = false): PlayerView {
   const legal = legalActions(state, seat);
   const win = availableWin(state, seat);
   const over = state.phase === 'hand-over' || state.phase === 'game-over';
@@ -71,7 +74,7 @@ export function viewFor(state: GameState, seat: Seat): PlayerView {
     winning: win && { tai: win.tai, lines: win.lines },
     seats: SEATS.map((s) => {
       const p = state.players[s];
-      const open = s === seat || (over && s === winner);
+      const open = s === seat || (over && (showAll || s === winner));
       return {
         seat: s,
         wind: seatWind(state, s),

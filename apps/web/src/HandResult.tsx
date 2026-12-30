@@ -1,16 +1,17 @@
 import type { CSSProperties } from 'react';
 import { kindOf, type HandResult as Result, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
+import { AllHands, useFlip, winningSets } from './AllHands.js';
 import { Avatar } from './Avatar.js';
 import { Clock } from './Countdown.js';
 import { LeaveGame } from './LeaveGame.js';
-import { AgainButton, LeaveButton, ReadyButton } from './PaintedButton.js';
+import { AgainButton, LeaveButton, ReadyButton, ShowButton } from './PaintedButton.js';
 import { Order } from './Order.js';
 import { Reaction, reactionTo } from './Reaction.js';
 import { Sets } from './Sets.js';
 import { TableTop } from './TableTop.js';
 import { SmallTile } from './Tile.js';
-import { playerName, shortLine } from './names.js';
+import { handsShown, playerName, shortLine } from './names.js';
 import { pointsAt, startsAt, usePayout } from './points.js';
 import type { LobbyMessage } from './useTable.js';
 import './result.css';
@@ -42,9 +43,8 @@ export function bills(payments: number[], you: Seat | null, name: (seat: Seat) =
 
 function WinningHand({ winner, result }: { winner: SeatView; result: Win }) {
   const tile = (t: Tile) => <SmallTile key={t} tile={t} marked={t === result.tile} />;
-  const held = (winner.hand ?? []).filter((t) => t !== result.tile).sort((a, b) => a - b);
   // Eight flowers win whatever is in the hand, so the flowers are the hand.
-  const sets = result.tile === null ? [winner.bonus.slice(0, 4), winner.bonus.slice(4)] : result.sets ?? [held, [result.tile]];
+  const sets = result.tile === null ? [winner.bonus.slice(0, 4), winner.bonus.slice(4)] : winningSets(winner.hand ?? [], result);
   const melds = result.tile === null ? [] : winner.melds;
   const count = [...sets, ...melds.map((m) => m.tiles)].reduce((n, s) => n + s.length, 0);
   return (
@@ -87,12 +87,27 @@ function Paid({ points, change, ms }: { points: number; change: number; ms: numb
   );
 }
 
+/** The sign to agree, and the people who have. Bots always agree, so they are left out. */
+function Agree({ table, lobby }: Pick<Props, 'table' | 'lobby'>) {
+  const on = table.you !== null && table.seats[table.you].agreed;
+  const who = ([0, 1, 2, 3] as Seat[]).filter((s) => table.seats[s].agreed && !table.seats[s].bot && !table.seats[s].away);
+  const names = who.map((s) => playerName(table, s)).join(', ');
+  return (
+    <div className="agree">
+      <ShowButton on={on} onClick={() => lobby({ type: 'lobby', op: 'show', on: !on })} />
+      {who.length > 0 && <span className="who" role="img" aria-label={`Want to show hands: ${names}`} title={names}>{who.map((s) => <Avatar key={s} seat={s} info={table.seats[s]} />)}</span>}
+    </div>
+  );
+}
+
 export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
   const result = game.result!;
   const ms = usePayout(hold);
   const name = (seat: Seat) => playerName(table, seat);
   const over = game.phase === 'game-over';
   const { best } = game;
+  const shown = handsShown(game);
+  const flip = useFlip(game);
   const ready = table.you !== null && table.seats[table.you].ready;
   const win = result.type === 'win' ? result : null;
   const winner = win && game.seats[win.winner];
@@ -102,7 +117,7 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
     <section className="result">
       <div className="won">
         {!over && <LeaveGame table={table} leave={() => lobby({ type: 'lobby', op: 'leave' })} />}
-        {table.you !== null && <Reaction word={reactionTo(game)} hold={hold} />}
+        {table.you !== null && !shown && <Reaction word={reactionTo(game)} hold={hold} />}
         <header>
           {winner && <Avatar seat={winner.seat} info={table.seats[winner.seat]} />}
           <div>
@@ -112,7 +127,7 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
         </header>
         <div className="laid">
           <TableTop />
-          {win && winner && <WinningHand winner={winner} result={win} />}
+          {shown ? <AllHands table={table} game={game} flip={flip} /> : win && winner && <WinningHand winner={winner} result={win} />}
           <div className="actions">
             {over ? (
               <>
@@ -126,6 +141,7 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
                 {ready ? <p className="waiting"><strong>You're ready</strong>Waiting for the others</p> : <span>Next hand</span>}
               </>
             )}
+            {table.you !== null && !shown && <Agree table={table} lobby={lobby} />}
             {table.you !== null && <Order seat={table.you} fresh={false} />}
           </div>
         </div>

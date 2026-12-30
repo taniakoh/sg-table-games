@@ -40,7 +40,7 @@
 .ticked { transform-origin: 112px 106px; animation: tick-slam 0.22s cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
 @keyframes tick-slam { from { transform: scale(2.6) rotate(-9deg); opacity: 0; } 40% { opacity: 1; } }
 .waiting strong { display: block; color: var(--text); font: 18px/1.2 var(--loud); }
-@media (prefers-reduced-motion: reduce) { .ticked, .alamak:not(.soon) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ticked, .alamak:not(.soon), .flip .tile { animation: none; } .flip .tile::after { content: none; } }
 
 /* As large as fits on one line. On a narrow phone it wraps between sets, never inside one. */
 .winning-hand {
@@ -61,6 +61,31 @@
 .winning-hand .tile:nth-child(3n) { rotate: 2.6deg; translate: 0 2px; }
 .winning-hand .meld:nth-child(even) .tile:nth-child(3n + 1) { rotate: 2.2deg; translate: 0 -2px; }
 .winning-hand .meld:nth-child(even) .tile:nth-child(3n + 2) { rotate: -2deg; translate: 0 2px; }
+
+/* The sign to agree, with whoever has agreed beside it */
+.agree { --avatar: 24px; display: flex; align-items: center; gap: 8px; }
+.agree .who { display: flex; }
+.agree .avatar { box-shadow: 0 0 0 2px var(--light); }
+.agree .avatar + .avatar { margin-left: -5px; }
+
+/* Everyone's hands, one row each, all the same size. They take the place of the reaction word, which leaves the door beside the name. */
+.won:has(.all-hands) header { padding-right: 56px; }
+.all-hands {
+  --avatar: 26px; --gap: 6px; --apart: 1px;
+  --size: clamp(12px, calc((100cqw - var(--edge-room, 52px) - var(--avatar) - var(--sets) * var(--gap) - var(--tiles) * var(--apart) - 10px) / var(--tiles)), 40px);
+  --small: var(--size);
+  display: grid; gap: 9px; padding: 0 4px;
+}
+.all-hands > div { display: flex; align-items: center; gap: var(--gap); }
+.all-hands .avatar { box-shadow: 0 0 0 2px var(--light); }
+.all-hands .meld { gap: var(--apart); }
+.all-hands .marked { margin: 0 4px; }
+.all-hands .extra { --small: calc(var(--size) * var(--bonus)); }
+/* Face down, then over: each tile narrows to its edge, and shows its face from there. */
+.flip .tile { position: relative; animation: turn-over 0.36s 0.08s ease-in-out both; }
+.flip .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--jade); animation: face-down 0.36s 0.08s both; }
+@keyframes turn-over { 50% { transform: scaleX(0); } }
+@keyframes face-down { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
 /* Flat paper with a red heading strip, laid down a little crooked. The headings are printed on the pad and the rest is written in with a felt tip. */
 .bill {
@@ -107,6 +132,8 @@
   .lines:has(> :nth-child(5)) li { --small: 16px; gap: 3px; }
   .bill:has(.lines > :nth-child(5)) .points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .points { gap: 2px 14px; }
+  /* Room for the people who want to show hands */
+  .laid .actions:has(.who) .order svg + svg { display: none; }
 }
 @media (min-width: 1000px) and (min-height: 600px) {
   .result { grid-template-columns: minmax(0, 1fr) 350px; gap: 36px; }
@@ -122,6 +149,8 @@
   .painted svg { width: 92px; }
   .painted.small svg { width: 68px; }
   .waiting strong { font-size: 24px; }
+  .agree { --avatar: 32px; }
+  .all-hands { --edge-room: 80px; --avatar: 36px; --gap: 10px; --apart: 2px; gap: 14px; }
   .bill { padding: 14px 22px 18px; border-top-width: 16px; font-size: 18px; }
   .bill h3, .total { font-size: 24px; }
   .lines li { --small: 22px; min-height: 33px; }
@@ -138,4 +167,11 @@
   .bill { max-height: none; }
   .reaction { height: 76px; }
   .laid .order svg + svg { display: none; }
+  .laid .actions { flex-wrap: wrap; }
+  .laid .actions:has(.who) .order { display: none; }
+  /* About ten tiles to a line. The rest of a hand goes below, because one line would be too small to read. */
+  .all-hands { --size: clamp(18px, calc((100cqw - 116px) / 10), 32px); }
+  .all-hands > div { position: relative; flex-wrap: wrap; min-height: var(--avatar); padding-left: calc(var(--avatar) + var(--gap)); }
+  .all-hands > div > span:first-child { position: absolute; top: 0; left: 0; }
+  .all-hands .meld { flex-wrap: wrap; row-gap: 4px; }
 }

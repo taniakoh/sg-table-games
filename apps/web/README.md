@@ -25,6 +25,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Table.tsx` | Everyone's tiles, claim buttons and your hand |
 | `src/Avatar.tsx` | A player's Discord picture, or a coloured initial |
 | `src/Tile.tsx`, `src/Sets.tsx` | Tiles and claimed sets |
+| `src/AllHands.tsx` | Everyone's hands after a hand, once all have agreed |
 | `src/Zoom.tsx`, `src/zoom.css` | The large version of a table tile under the mouse |
 | `src/Art.tsx` | Every tile face, drawn in SVG |
 | `src/Print.tsx` | The old printed label style: lettering for the call-outs, and the hand, tile and burst on the Discord cover |
@@ -69,6 +70,7 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - When there is a tile to claim, the plate shows its picture and who discarded it, not its name.
 - When you can hu, a red button shows the winning tile and the tai.
 - After a hand, the winning tiles lie a little untidily on a marble table, and the bill beside them adds up the tai and says who pays. Once the Hu cut-in has gone, points count down for whoever pays and then up for the winner. A painted word says how it went for you, such as Alamak! for losing 32 or more. The tick stays pushed in once you are ready. With reduced motion switched on the points do not count.
+- The sign with three tiles agrees to show everyone's hands, and pressing it again takes that back. Whoever has agreed is beside it. The four hands then turn over in place of the winning tiles, at one size set by the longest row, with smaller bonus tiles. On an upright phone long hands continue on the next line. They already lie open if you reconnect, or with reduced motion switched on.
 - Everything a player reads uses Singapore terms, such as gang, zimo and shooter. The code still says `kong`, because saved games and messages use it.
 - Your sets lie on the table in front of your hand, and the buttons for your next choice go above them. All table tiles are one size, but `useFit` in `src/Table.tsx` shrinks those in a full part of the table until they fit.
 - Narrower screens, such as a phone held upright, put the side players' discards below their sets and split the hand into two rows of seven.

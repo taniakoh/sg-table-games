@@ -266,6 +266,21 @@ describe('safety', () => {
     expect(viewFor(other, 0)).toEqual(viewFor(s, 0));
     expect(JSON.stringify(viewFor(s, 0))).not.toContain(s.seed);
   });
+  it('opens every hand only when the hand is over and everyone may see it', () => {
+    const s = dealtBySeat0();
+    const kong = { type: 'kong' as const, kind: 5, tiles: [20, 21, 22, 23], concealed: true, from: null };
+    s.players[2].melds.push(kong);
+    expect(viewFor(s, 0, true)).toEqual(viewFor(s, 0));
+    for (const phase of ['hand-over', 'game-over'] as const) {
+      const over: GameState = { ...s, phase, result: { type: 'draw' } };
+      expect(viewFor(over, 0).seats.map((p) => p.hand !== null)).toEqual([true, false, false, false]);
+      expect(viewFor(over, 0).seats[2].melds[0].tiles).toEqual([]);
+      const { seats } = viewFor(over, 0, true);
+      expect(seats.map((p) => p.hand)).toEqual(s.players.map((p) => p.hand));
+      expect(seats[2].melds).toEqual([kong]);
+      expect(JSON.stringify(viewFor(over, 0, true))).not.toContain(s.seed);
+    }
+  });
   it('timeouts discard the drawn tile or pass', () => {
     const s = dealtBySeat0();
     expect(timeoutAction(s, 0)).toEqual({ type: 'discard', tile: s.drawn });
