@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { SEATS, kindOf, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
+import { SEATS, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
-import { Symbol } from './Art.js';
 import { Avatar } from './Avatar.js';
+import { Bonus, usePlacing } from './Bonus.js';
 import { Clock, TimeRing } from './Countdown.js';
 import { Icon, IconButton } from './Icon.js';
 import { MusicButton } from './MusicButton.js';
@@ -20,11 +20,14 @@ interface Props {
   endsAt: number | null;
   waiting: boolean;
   act: (action: Action) => void;
+  /** The dice are still over the table */
+  rolling?: boolean;
 }
 
-export function Table({ table, game, endsAt, waiting, act }: Props) {
-  /** The panel over the table: the menu, or one player's bonus tiles */
-  const [open, setOpen] = useState<'menu' | Seat | null>(null);
+export function Table({ table, game, endsAt, waiting, act, rolling = false }: Props) {
+  const [menu, setMenu] = useState(false);
+  const board = useRef<HTMLElement>(null);
+  usePlacing(board, game, rolling);
   /** The name of the table tile that was just tapped, because those only show a picture */
   const [named, setNamed] = useState<{ name: string } | null>(null);
   useEffect(() => {
@@ -48,7 +51,6 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
       table={table}
       seat={game.seats[s]}
       timer={(game.phase === 'turn' ? s === game.turn : claiming && s === game.you && choices.length > 0) && <TimeRing endsAt={endsAt} total={total} />}
-      showBonus={() => setOpen(open === s ? null : s)}
     />
   );
 
@@ -73,15 +75,12 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
   };
 
   return (
-    <section className={`table${!game.legal.length ? ' resting' : game.claimable ? ' deciding' : ' your-turn'}`} onClick={nameTile} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(null); }}>
+    <section className={`table${!game.legal.length ? ' resting' : game.claimable ? ' deciding' : ' your-turn'}${rolling ? ' rolling' : ''}`} ref={board} onClick={nameTile} onKeyDown={(e) => { if (e.key === 'Escape') setMenu(false); }}>
       <div className="top">
         <TableTop />
         {order.map((s, i) => (
           <Fragment key={s}>
             {s !== game.you && player(s, PLACES[i])}
-            {(PLACES[i] === 'left' || PLACES[i] === 'right') && (
-              <Rack place={PLACES[i]} name={playerName(table, s)} count={game.seats[s].handCount} />
-            )}
             <Discards
               place={PLACES[i]}
               name={playerName(table, s)}
@@ -97,27 +96,22 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
           <p className="prompt">{prompt}</p>
           {(!game.claimable || named) && <p className="detail">{detail}</p>}
         </div>
-        <IconButton icon="menu" label="Menu" className="menu" expanded={open === 'menu'} onClick={() => setOpen(open === 'menu' ? null : 'menu')} />
-        {open !== null && (
+        <IconButton icon="menu" label="Menu" className="menu" expanded={menu} onClick={() => setMenu(!menu)} />
+        {menu && (
           <div className="overlay">
             <header>
-              <h2>{open === 'menu' ? `${round}, hand ${game.handNumber + 1}` : `Bonus tiles: ${playerName(table, open)}`}</h2>
-              {open === 'menu' && <><MusicButton /><SoundButton /></>}
-              <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
+              <h2>{`${round}, hand ${game.handNumber + 1}`}</h2>
+              <MusicButton /><SoundButton />
+              <IconButton icon="close" label="Close" onClick={() => setMenu(false)} />
             </header>
-            {open === 'menu' ? (
-              <>
-                <ul className="tally">{order.map((s) => <li key={s}>{playerName(table, s)} <b>{game.seats[s].points}</b></li>)}</ul>
-                <Rules settings={table.settings} />
-              </>
-            ) : (
-              <div className="shown">{game.seats[open].bonus.map((t) => <SmallTile key={t} tile={t} />)}</div>
-            )}
+            <ul className="tally">{order.map((s) => <li key={s}>{playerName(table, s)} <b>{game.seats[s].points}</b></li>)}</ul>
+            <Rules settings={table.settings} />
           </div>
         )}
       </div>
       <div className="mine">
         {player(game.you, 'near')}
+        <Bonus name={playerName(table, game.you)} tiles={me.bonus} />
         <Moves choices={choices} game={game} waiting={waiting} act={act} />
       </div>
       <Hand version={game.version} melds={me.melds} tiles={me.hand ?? []} drawn={game.drawn} discards={discards} waiting={waiting} act={act} />
@@ -190,26 +184,25 @@ function useFit(ref: RefObject<HTMLElement | null>, tiles: number) {
 }
 
 /** The backs of the tiles someone holds. All we know is how many. One just drawn stands apart, as it does in your own hand. */
-function Rack({ place, name, count }: { place: Place; name: string; count: number }) {
-  const tiles = Array.from({ length: count }, (_, i) => <HiddenTile key={i} />);
+function Rack({ name, count }: { name: string; count: number }) {
   const label = `${name}, ${count} tiles in hand`;
-  const look = count % 3 === 2 ? 'rack drawn' : 'rack';
-  return <div className={`${look} ${place}`} role="img" aria-label={label} title={label}>{tiles}</div>;
+  return (
+    <div className={count % 3 === 2 ? 'rack drawn' : 'rack'} role="img" aria-label={label} title={label}>
+      {Array.from({ length: count }, (_, i) => <HiddenTile key={i} />)}
+    </div>
+  );
 }
 
-interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; /** Shown while everyone waits for this player */ timer: ReactNode; showBonus: () => void }
+interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; /** Shown while everyone waits for this player */ timer: ReactNode }
 
-/** One side of the table: who sits there and the sets they have shown. Your own sets lie beside your hand instead. */
-function Player({ place, table, seat, timer, showBonus }: PlayerProps) {
+/** One side of the table: who sits there and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
+function Player({ place, table, seat, timer }: PlayerProps) {
   const info = table.seats[seat.seat];
   const status = info.away ? 'Away, bot playing' : !info.bot && !info.connected ? 'Away' : info.next ? `${info.next} is next` : '';
   const name = playerName(table, seat.seat);
-  const melds = place === 'near' ? [] : seat.melds;
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
   const side = useRef<HTMLElement>(null);
-  useFit(side, melds.length);
-  // The player across has their name in the middle of their row, with tiles on both sides of it.
-  const half = Math.ceil(seat.handCount / 2);
+  useFit(side, seat.melds.length * 100 + seat.bonus.length);
   return (
     <section className={`player ${place}${timer ? ' active' : ''}`} aria-label={name} ref={place === 'left' || place === 'right' ? side : undefined}>
       <header>
@@ -220,30 +213,16 @@ function Player({ place, table, seat, timer, showBonus }: PlayerProps) {
         </span>
         <div className="about">
           <strong>{seat.seat === table.you ? 'You' : name}</strong>
-          {seat.bonus.length > 0 && (
-            <button className="bonus" aria-label={`${name}, ${seat.bonus.length} bonus tiles`} onClick={showBonus}>
-              <Symbol kind={kindOf(seat.bonus[0])} />{seat.bonus.length}
-            </button>
-          )}
         </div>
       </header>
       {status && <p className="status" title={status}>{status}</p>}
-      {place === 'far' ? (
-        <>
-          <div className="wing">
-            {melds.length > 1 && <div className="shown"><Sets melds={melds.filter((_, i) => i % 2 === 1)} /></div>}
-            <div className="rack" role="img" aria-label={`${name}, ${seat.handCount} tiles in hand`}>
-              {Array.from({ length: half }, (_, i) => <HiddenTile key={i} />)}
-            </div>
-          </div>
-          <div className="wing">
-            <div className={seat.handCount % 3 === 2 ? 'rack drawn' : 'rack'} aria-hidden="true">
-              {Array.from({ length: seat.handCount - half }, (_, i) => <HiddenTile key={i} />)}
-            </div>
-            {melds.length > 0 && <div className="shown"><Sets melds={melds.filter((_, i) => i % 2 === 0)} /></div>}
-          </div>
-        </>
-      ) : melds.length > 0 && <div className="shown"><Sets melds={melds} /></div>}
+      {place !== 'near' && (
+        <div className="line" style={{ '--n': seat.handCount } as CSSProperties}>
+          <Bonus name={name} tiles={seat.bonus} />
+          <Rack name={name} count={seat.handCount} />
+          {seat.melds.length > 0 && <div className="shown"><Sets melds={seat.melds} /></div>}
+        </div>
+      )}
     </section>
   );
 }

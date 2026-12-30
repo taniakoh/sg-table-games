@@ -20,6 +20,16 @@ Discord's own poker Activity. Pictures are in the [Poker Night FAQ](https://supp
 
 Do not take its city skyline, night colours, blue rim, green felt, dealer character, stickers or shop.
 
+## Side players' tiles
+
+From the store screenshots of [MahjongLeh](https://apps.apple.com/sg/app/mahjongleh/id1546705439) and [Mahjong Soul](https://store.steampowered.com/app/2739990/Mahjong_Soul/), not from playing them:
+
+- Tiles each player holds stand at the edge of the table as one solid wall with thin joins. The player across has one unbroken row.
+- The table narrows towards the far side, so the walls down the sides lean.
+- Face-up tiles lie in one short row beside or in front of the wall, not around the player's name.
+
+We use the same arrangement with our own marble, jade tiles and pictures.
+
 ## Timers
 
 | Game | What it does | How it fits here |
