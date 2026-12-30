@@ -16,13 +16,13 @@ export function TileFace({ tile, big = false }: { tile: Tile; big?: boolean }) {
   );
 }
 
-interface SmallTileProps { tile: Tile; marked?: boolean; latest?: boolean }
+interface SmallTileProps { tile: Tile; marked?: boolean; latest?: boolean; /** Gets larger under the mouse, instead of the browser's own label */ zoom?: boolean }
 
 /** A small tile on the table. `marked` stands out more than `latest`. */
-export function SmallTile({ tile, marked = false, latest = false }: SmallTileProps) {
+export function SmallTile({ tile, marked = false, latest = false, zoom = false }: SmallTileProps) {
   const name = latest ? `${tileName(tile)}, latest discard` : tileName(tile);
   return (
-    <span className={marked ? 'tile marked' : latest ? 'tile latest' : 'tile'} role="img" aria-label={name} title={name}>
+    <span className={marked ? 'tile marked' : latest ? 'tile latest' : 'tile'} role="img" aria-label={name} title={zoom ? undefined : name} data-zoom={zoom ? tile : undefined}>
       <TileFace tile={tile} />
     </span>
   );

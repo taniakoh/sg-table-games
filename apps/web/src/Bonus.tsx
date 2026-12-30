@@ -8,7 +8,7 @@ export function Bonus({ name, tiles }: { name: string; tiles: Tile[] }) {
   if (!tiles.length) return null;
   return (
     <div className={tiles.length > 4 ? 'bonus many' : 'bonus'} role="group" aria-label={`${name}, bonus tiles`}>
-      {tiles.map((t) => <span key={t} data-bonus={t}><SmallTile tile={t} /></span>)}
+      {tiles.map((t) => <span key={t} data-bonus={t}><SmallTile tile={t} zoom /></span>)}
     </div>
   );
 }
