@@ -461,8 +461,22 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .moves.full { --small: 24px; }
 .moves .set { display: flex; gap: 2px; }
 .choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 68px; padding: 0 4px; border-radius: 16px; font-family: var(--loud); font-size: 15px; line-height: 1.1; }
-.choice > div { display: flex; }
+.choice > div { display: flex; gap: 9px; }
 .moves .choice button { height: 44px; min-height: 0; min-width: 0; padding: 0 5px 2px; border-radius: 10px; background: none; box-shadow: none; }
+/* A line between two ways to chi, so that each reads as its own button */
+.moves .choice button { position: relative; }
+.choice button + button::before { content: ''; position: absolute; inset: 1px auto 3px -5.5px; width: 2px; border-radius: 1px; background: var(--light); opacity: 0.55; pointer-events: none; }
+/* The move under the mouse or finger turns to milk, or Hu to a brighter red, and its tiles lift. Only the tiles move, so the button stays under the mouse. */
+.moves button { transition: transform 0.1s, filter 0.1s, background-color 0.12s, color 0.12s; }
+.moves .set, .moves .worth .tile { transition: translate 0.12s ease-out; }
+.moves button:not(:disabled, .hu):active { background: var(--glow); color: var(--text); }
+.moves .hu:not(:disabled):active { background: var(--mark); }
+.moves .hu :is(.worth, b) { background: none; }
+@media (hover: hover) {
+  .moves button:not(:disabled, .hu):hover { background: var(--glow); color: var(--text); filter: none; }
+  .moves .hu:not(:disabled):hover { background: var(--mark); filter: none; }
+  .moves button:not(:disabled):hover :is(.set, .worth .tile) { translate: 0 -2px; }
+}
 /* As tall as the tiles in the other buttons */
 .moves .worth { height: calc(var(--small) * 1.3); padding: 0; }
 .moves .worth .tile { margin: 0 1px 0 2px; }
@@ -574,7 +588,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
   .your-turn::after, .plate.yours:nth-child(n), .your-turn .hand button, .torn, .ellipsis i, .turning i, .bounce, .bounce > span, .bounce .cube, [role='status'].lost:not(:empty) { animation: none; }
-  .hand button:nth-child(n):hover { translate: none; }
+  .hand button:nth-child(n):hover, .moves button:nth-child(n):hover :is(.set, .worth .tile):nth-child(n) { translate: none; }
   .hand button:nth-child(n):hover::after { bottom: 0; }
 }
 
