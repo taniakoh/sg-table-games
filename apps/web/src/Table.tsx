@@ -1,15 +1,18 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { SEATS, kindOf, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
+import { SEATS, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
-import { Symbol } from './Art.js';
 import { Avatar } from './Avatar.js';
-import { Clock, TimeRing } from './Countdown.js';
+import { Bonus, usePlacing } from './Bonus.js';
+import { Clock, TimeRing, WhenLeft } from './Countdown.js';
+import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
 import { MusicButton } from './MusicButton.js';
 import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
 import { SoundButton } from './SoundButton.js';
 import { TableTop } from './TableTop.js';
+import { play } from './sound.js';
+import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
 import { WINDS, actionName, playerName, setTiles, tileName } from './names.js';
 
@@ -19,11 +22,18 @@ interface Props {
   endsAt: number | null;
   waiting: boolean;
   act: (action: Action) => void;
+  /** The dice or the deal are still over the table */
+  rolling?: boolean;
 }
 
-export function Table({ table, game, endsAt, waiting, act }: Props) {
-  /** The panel over the table: the menu, or one player's bonus tiles */
-  const [open, setOpen] = useState<'menu' | Seat | null>(null);
+export function Table({ table, game, endsAt, waiting, act, rolling = false }: Props) {
+  /** The panel over the table */
+  const [open, setOpen] = useState<'menu' | 'guide' | null>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  const board = useRef<HTMLElement>(null);
+  usePlacing(board, game, rolling);
+  useThrows(board, game);
+  useEffect(markGuideSeen, []);
   /** The name of the table tile that was just tapped, because those only show a picture */
   const [named, setNamed] = useState<{ name: string } | null>(null);
   useEffect(() => {
@@ -32,9 +42,25 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
     return () => clearTimeout(timer);
   }, [named]);
 
+  /** Your move has been on its way for a while. Most land at once, and a word then would only flicker. */
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setSlow(true), SLOW);
+    return () => { clearTimeout(timer); setSlow(false); };
+  }, [waiting]);
+
   const me = game.seats[game.you];
   const discards = game.legal.filter((a) => a.type === 'discard');
   const choices = game.legal.filter((a) => a.type !== 'discard');
+  /** You have discarded before. Your pile alone cannot say so, because someone may have taken the tile. */
+  const discarding = discards.length > 0;
+  const began = useRef(false);
+  const [discarded, setDiscarded] = useState(false);
+  useEffect(() => {
+    if (discarding) began.current = true;
+    else if (began.current) setDiscarded(true);
+  }, [discarding]);
   /** You first, then everyone in the order they play, which is how PLACES seats them. */
   const order = SEATS.map((i) => ((game.you + i) % 4) as Seat);
   const claiming = game.phase === 'claim';
@@ -47,7 +73,6 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
       table={table}
       seat={game.seats[s]}
       timer={(game.phase === 'turn' ? s === game.turn : claiming && s === game.you && choices.length > 0) && <TimeRing endsAt={endsAt} total={total} />}
-      showBonus={() => setOpen(open === s ? null : s)}
     />
   );
 
@@ -59,10 +84,14 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
   else if (claiming) prompt = 'Waiting…';
   else if (discards.length) prompt = 'Your turn';
   else if (choices.length) prompt = 'Last tile!';
-  if (waiting) prompt = 'Sending…';
+  if (slow) prompt = 'Wait ah…';
 
-  let detail = `${game.tilesLeft} tiles left`;
-  if (discards.length && game.handNumber === 0 && !game.winning) detail = 'Tap twice to discard';
+  let detail: ReactNode = <TilesLeft count={game.tilesLeft} />;
+  if (discards.length && !game.winning && !slow) {
+    // How to discard, the first time and then only if you seem stuck
+    const how = 'Tap twice to discard';
+    detail = game.handNumber === 0 && !me.discards.length && !discarded ? how : <WhenLeft endsAt={endsAt} ms={STUCK} before={detail}>{how}</WhenLeft>;
+  }
   if (named) detail = named.name;
 
   const nameTile = (e: MouseEvent) => {
@@ -71,16 +100,22 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
     if (tile) setNamed({ name: tile.title });
   };
 
+  /** What is happening, for the plate and for the guide that covers it */
+  const now = (
+    <>
+      {game.claimable && <SmallTile tile={game.claimable.tile} />}
+      <Clock endsAt={endsAt} total={total} />
+      <p className="prompt">{prompt}</p>
+    </>
+  );
+
   return (
-    <section className={`table${!game.legal.length ? ' resting' : game.claimable ? ' deciding' : ' your-turn'}`} onClick={nameTile} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(null); }}>
+    <section className={`table${!game.legal.length ? ' resting' : game.claimable ? ' deciding' : ' your-turn'}${rolling ? ' rolling' : ''}`} ref={board} onClick={nameTile} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(null); }}>
       <div className="top">
         <TableTop />
         {order.map((s, i) => (
           <Fragment key={s}>
             {s !== game.you && player(s, PLACES[i])}
-            {(PLACES[i] === 'left' || PLACES[i] === 'right') && (
-              <Rack place={PLACES[i]} name={playerName(table, s)} count={game.seats[s].handCount} />
-            )}
             <Discards
               place={PLACES[i]}
               name={playerName(table, s)}
@@ -91,36 +126,49 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
           </Fragment>
         ))}
         <div className={`plate${game.legal.length ? ' yours' : ''}${game.claimable ? ' taking' : ''}${game.phase === 'turn' && game.turn !== game.you ? ' watching' : ''}`}>
-          {game.claimable && <SmallTile tile={game.claimable.tile} />}
-          <Clock endsAt={endsAt} total={total} />
-          <p className="prompt">{prompt}</p>
+          {now}
           {(!game.claimable || named) && <p className="detail">{detail}</p>}
         </div>
-        <IconButton icon="menu" label="Menu" className="menu" expanded={open === 'menu'} onClick={() => setOpen(open === 'menu' ? null : 'menu')} />
-        {open !== null && (
+        <IconButton ref={menu} icon="menu" label="Menu" className="menu" expanded={open === 'menu'} onClick={() => setOpen(open === 'menu' ? null : 'menu')} />
+        {open === 'guide' && (
+          <Guide settings={table.settings} now={now} yours={game.legal.length > 0} close={() => { setOpen(null); menu.current?.focus(); }} />
+        )}
+        {open === 'menu' && (
           <div className="overlay">
             <header>
-              <h2>{open === 'menu' ? `${round}, hand ${game.handNumber + 1}` : `Bonus tiles: ${playerName(table, open)}`}</h2>
-              {open === 'menu' && <><MusicButton /><SoundButton /></>}
+              <h2>{`${round}, hand ${game.handNumber + 1}`}</h2>
+              <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><MusicButton /><SoundButton />
               <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
             </header>
-            {open === 'menu' ? (
-              <>
-                <ul className="tally">{order.map((s) => <li key={s}>{playerName(table, s)} <b>{game.seats[s].points}</b></li>)}</ul>
-                <Rules settings={table.settings} />
-              </>
-            ) : (
-              <div className="shown">{game.seats[open].bonus.map((t) => <SmallTile key={t} tile={t} />)}</div>
-            )}
+            <ul className="tally">{order.map((s) => <li key={s}>{playerName(table, s)} <b>{game.seats[s].points}</b></li>)}</ul>
+            <Rules settings={table.settings} />
           </div>
         )}
       </div>
       <div className="mine">
         {player(game.you, 'near')}
+        <Bonus name={playerName(table, game.you)} tiles={me.bonus} />
+        {me.melds.length > 0 && <div className="shown"><Sets melds={me.melds} /></div>}
         <Moves choices={choices} game={game} waiting={waiting} act={act} />
       </div>
-      <Hand version={game.version} melds={me.melds} tiles={me.hand ?? []} drawn={game.drawn} discards={discards} waiting={waiting} act={act} />
+      <Hand version={game.version} tiles={me.hand ?? []} drawn={game.drawn} discards={discards} waiting={waiting} act={act} />
     </section>
+  );
+}
+
+/** Milliseconds before a move on its way gets a word */
+const SLOW = 1000;
+
+/** Milliseconds left when you are reminded how to discard */
+const STUCK = 7000;
+
+/** The wall, drawn shorter as it runs out. When it is gone nobody wins, so the last few are in red. */
+function TilesLeft({ count }: { count: number }) {
+  return (
+    <span className={count <= 12 ? 'left-over low' : 'left-over'} role="img" aria-label={`${count} tiles left`} title={`${count} tiles left`}>
+      <span className="stacks">{Array.from({ length: Math.ceil(count / 14) }, (_, i) => <i key={i} />)}</span>
+      <span><b>{count}</b> left</span>
+    </span>
   );
 }
 
@@ -189,26 +237,25 @@ function useFit(ref: RefObject<HTMLElement | null>, tiles: number) {
 }
 
 /** The backs of the tiles someone holds. All we know is how many. One just drawn stands apart, as it does in your own hand. */
-function Rack({ place, name, count }: { place: Place; name: string; count: number }) {
-  const tiles = Array.from({ length: count }, (_, i) => <HiddenTile key={i} />);
+function Rack({ name, count }: { name: string; count: number }) {
   const label = `${name}, ${count} tiles in hand`;
-  const look = count % 3 === 2 ? 'rack drawn' : 'rack';
-  return <div className={`${look} ${place}`} role="img" aria-label={label} title={label}>{tiles}</div>;
+  return (
+    <div className={count % 3 === 2 ? 'rack drawn' : 'rack'} role="img" aria-label={label} title={label}>
+      {Array.from({ length: count }, (_, i) => <HiddenTile key={i} />)}
+    </div>
+  );
 }
 
-interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; /** Shown while everyone waits for this player */ timer: ReactNode; showBonus: () => void }
+interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; /** Shown while everyone waits for this player */ timer: ReactNode }
 
-/** One side of the table: who sits there and the sets they have shown. Your own sets lie beside your hand instead. */
-function Player({ place, table, seat, timer, showBonus }: PlayerProps) {
+/** One side of the table: who sits there and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
+function Player({ place, table, seat, timer }: PlayerProps) {
   const info = table.seats[seat.seat];
   const status = info.away ? 'Away, bot playing' : !info.bot && !info.connected ? 'Away' : info.next ? `${info.next} is next` : '';
   const name = playerName(table, seat.seat);
-  const melds = place === 'near' ? [] : seat.melds;
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
   const side = useRef<HTMLElement>(null);
-  useFit(side, melds.length);
-  // The player across has their name in the middle of their row, with tiles on both sides of it.
-  const half = Math.ceil(seat.handCount / 2);
+  useFit(side, seat.melds.length * 100 + seat.bonus.length);
   return (
     <section className={`player ${place}${timer ? ' active' : ''}`} aria-label={name} ref={place === 'left' || place === 'right' ? side : undefined}>
       <header>
@@ -219,30 +266,16 @@ function Player({ place, table, seat, timer, showBonus }: PlayerProps) {
         </span>
         <div className="about">
           <strong>{seat.seat === table.you ? 'You' : name}</strong>
-          {seat.bonus.length > 0 && (
-            <button className="bonus" aria-label={`${name}, ${seat.bonus.length} bonus tiles`} onClick={showBonus}>
-              <Symbol kind={kindOf(seat.bonus[0])} />{seat.bonus.length}
-            </button>
-          )}
         </div>
       </header>
       {status && <p className="status" title={status}>{status}</p>}
-      {place === 'far' ? (
-        <>
-          <div className="wing">
-            {melds.length > 1 && <div className="shown"><Sets melds={melds.filter((_, i) => i % 2 === 1)} /></div>}
-            <div className="rack" role="img" aria-label={`${name}, ${seat.handCount} tiles in hand`}>
-              {Array.from({ length: half }, (_, i) => <HiddenTile key={i} />)}
-            </div>
-          </div>
-          <div className="wing">
-            <div className={seat.handCount % 3 === 2 ? 'rack drawn' : 'rack'} aria-hidden="true">
-              {Array.from({ length: seat.handCount - half }, (_, i) => <HiddenTile key={i} />)}
-            </div>
-            {melds.length > 0 && <div className="shown"><Sets melds={melds.filter((_, i) => i % 2 === 0)} /></div>}
-          </div>
-        </>
-      ) : melds.length > 0 && <div className="shown"><Sets melds={melds} /></div>}
+      {place !== 'near' && (
+        <div className="line" style={{ '--n': seat.handCount } as CSSProperties}>
+          <Bonus name={name} tiles={seat.bonus} />
+          <Rack name={name} count={seat.handCount} />
+          {seat.melds.length > 0 && <div className="shown"><Sets melds={seat.melds} /></div>}
+        </div>
+      )}
     </section>
   );
 }
@@ -262,7 +295,6 @@ function Discards({ place, name, tiles, claimable, latest }: DiscardsProps) {
 
 interface HandProps {
   version: number;
-  melds: SeatView['melds'];
   tiles: Tile[];
   drawn: Tile | null;
   discards: Extract<Action, { type: 'discard' }>[];
@@ -270,7 +302,7 @@ interface HandProps {
   act: (action: Action) => void;
 }
 
-function Hand({ version, melds, tiles, drawn, discards, waiting, act }: HandProps) {
+function Hand({ version, tiles, drawn, discards, waiting, act }: HandProps) {
   // A pick lasts until the table changes, so an old one can never turn a single tap into a discard.
   const [pick, setPick] = useState<{ tile: Tile; version: number } | null>(null);
   const picked = pick?.version === version ? pick.tile : null;
@@ -292,7 +324,6 @@ function Hand({ version, melds, tiles, drawn, discards, waiting, act }: HandProp
 
   return (
     <div className="hand" ref={row} role="group" aria-label="Your hand">
-      {melds.length > 0 && <div className="shown"><Sets melds={melds} /></div>}
       {sorted.map((t, index) => {
         const discard = discards.find((a) => a.tile === t);
         return (
@@ -305,6 +336,8 @@ function Hand({ version, melds, tiles, drawn, discards, waiting, act }: HandProp
             // Not `disabled`, which would drop the keyboard focus at the end of every turn.
             aria-disabled={!discard || waiting}
             onFocus={() => { focused.current = { tile: t, index }; }}
+            // A finger only enters a tile by tapping it.
+            onPointerEnter={(e) => { if (e.pointerType !== 'touch') play('touch'); }}
             onClick={() => {
               if (!discard || waiting) return;
               if (t === picked) act(discard);

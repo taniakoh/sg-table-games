@@ -37,7 +37,7 @@ The text `ping` is answered with `pong`, so clients can check the connection.
 
 `npm run dev` allows guests: any random UUID is a player. Everywhere else a player logs in with Discord.
 
-1. The client sends Discord's login code to `POST /api/login` and gets back a signed token, valid for 24 hours. See `src/discord.ts` and `src/identity.ts`.
+1. The client sends Discord's login code to `POST /api/login` and gets back a signed token, valid for 24 hours. See `src/discord.ts` and `src/identity.ts`. Players who allow Rich Presence also get their own Discord token, which the server does not store.
 2. The table checks the token and asks Discord whether that player is in the session. Players who already have a seat skip the second check.
 
 If Discord does not answer that check, the server closes the connection and the client tries again. Setup is in `docs/discord-setup.md`.
@@ -55,7 +55,7 @@ If Discord does not answer that check, the server closes the connection and the 
 - Anyone with a seat can press Start, not only the host.
 - Nobody waits for a player to press Ready while a bot is playing for them.
 - The next hand starts when every person is ready, or after 30 seconds.
-- The first move of a game gets `opening` extra time, so the dice roll costs the dealer nothing. A person may still move at once.
+- The first move of a game gets `opening` extra time, so the dice and the deal cost the dealer nothing. The first move of a later hand gets `deal`, which is shorter. A person may still move at once, and a hand that ends while it is dealt gets neither.
 - Kongs on your own turn get the same pause as discards, since a delay there would also reveal that somebody can claim.
 - While a claim is open, only the player who answered is sent an update.
 - If a timer ran out while the server was down, players get the full time again. Short outages use up the timer as usual.

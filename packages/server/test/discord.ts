@@ -8,7 +8,7 @@ export async function fakeDiscord() {
   /** Session to the users in it */
   const sessions = new Map<string, string[]>();
   const calls: { path: string; authorization?: string; body: string }[] = [];
-  const state = { down: false };
+  const state = { down: false, scope: 'identify' };
 
   const server = createServer(async (request, response) => {
     let body = '';
@@ -24,7 +24,7 @@ export async function fakeDiscord() {
       const form = new URLSearchParams(body);
       const ok = form.get('client_id') === 'app' && form.get('client_secret') === 'test-secret'
         && form.get('grant_type') === 'authorization_code' && users.has(form.get('code')!);
-      return ok ? reply(200, { access_token: `access-${form.get('code')}` }) : reply(400, { error: 'invalid_grant' });
+      return ok ? reply(200, { access_token: `access-${form.get('code')}`, scope: state.scope }) : reply(400, { error: 'invalid_grant' });
     }
     if (path === '/users/@me') {
       const user = users.get(authorization?.replace('Bearer access-', '') ?? '');

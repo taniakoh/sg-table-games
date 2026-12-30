@@ -1,5 +1,13 @@
+import type { Presence } from './presence.js';
+
 /** Who this player is and which table they are at. */
-export interface Session { tableId: string; token: string; title: string }
+export interface Session {
+  tableId: string;
+  token: string;
+  title: string;
+  /** Updates the player's Discord profile. Missing in a browser. */
+  present?: (presence: Presence) => void;
+}
 
 const params = new URLSearchParams(location.search);
 

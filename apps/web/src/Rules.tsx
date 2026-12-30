@@ -15,16 +15,18 @@ const RULES: { [K in keyof HouseRules]: { name: string; label: (value: HouseRule
   startingPoints: { name: 'Starting points', label: (n) => n.toLocaleString('en') },
 };
 
-interface Row { name: string; value: unknown; options: readonly unknown[]; label: (v: never) => string; change: (v: never) => Settings }
+type Key = keyof HouseRules | 'turn' | 'claim';
+interface Row { key: Key; name: string; value: unknown; options: readonly unknown[]; label: (v: never) => string; change: (v: never) => Settings }
 
-function rowsFor(s: Settings): Row[] {
+/** Every setting with this table's choice. The guide explains each. */
+export function rowsFor(s: Settings): Row[] {
   const rules = (Object.keys(RULES) as (keyof HouseRules)[]).map((key) => ({
-    ...RULES[key], value: s.rules[key], options: RULE_OPTIONS[key], change: (v: never) => ({ ...s, rules: { ...s.rules, [key]: v } }),
+    key, ...RULES[key], value: s.rules[key], options: RULE_OPTIONS[key], change: (v: never) => ({ ...s, rules: { ...s.rules, [key]: v } }),
   }));
   return [
     ...rules,
-    { name: 'Your turn', value: s.turn, options: TURN_OPTIONS, label: seconds, change: (turn: never) => ({ ...s, turn }) },
-    { name: 'Take tile', value: s.claim, options: CLAIM_OPTIONS, label: seconds, change: (claim: never) => ({ ...s, claim }) },
+    { key: 'turn', name: 'Your turn', value: s.turn, options: TURN_OPTIONS, label: seconds, change: (turn: never) => ({ ...s, turn }) },
+    { key: 'claim', name: 'Take tile', value: s.claim, options: CLAIM_OPTIONS, label: seconds, change: (claim: never) => ({ ...s, claim }) },
   ];
 }
 

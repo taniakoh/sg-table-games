@@ -351,7 +351,8 @@ export class Table extends DurableObject<Env> {
     const shownAt = now + pause;
     const limit = this.timeLimit();
     // Timers start after the opening, but a person who has seen enough may already move.
-    const from = shownAt + (game.hasOpening(step) ? TIMINGS.opening : 0);
+    const opening = game.openingOf(step);
+    const from = shownAt + (opening ? TIMINGS[opening] : 0);
     t.oldestVersion = game.versionOf(step.state);
     t.deadline = limit === null ? null : from + limit;
     t.botAt = this.waiting('bot').length ? from + between(TIMINGS.bot) : null;

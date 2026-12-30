@@ -1,0 +1,129 @@
+/* The how-to-play guide. Colours and tiles come from style.css, which loads after this file. */
+.guide {
+  --small: 30px;
+  --here: color-mix(in srgb, var(--go) 13%, transparent); /* What this table has chosen */
+  display: grid; grid-template: 'topics bar' auto 'topics page' minmax(0, 1fr) / 116px minmax(0, 1fr);
+  min-height: 0; overflow: hidden; border-radius: 16px; background: var(--ivory); color: var(--text); text-align: left; box-shadow: 0 8px 24px #0008;
+}
+/* Over the table but under your moves, which must always be in reach. Your hand stays in sight below. */
+.top > .guide { --small: 24px; position: absolute; z-index: 3; inset: 0; width: min(100%, 900px); margin: 0 auto; }
+/* During a hand, get to the point: the topic list already names the page. */
+.top > .guide h3, .top > .guide .beginner { display: none; }
+.table:has(.guide) .mine { position: relative; z-index: 3; }
+.lobby > .guide { flex: 0 1 620px; align-self: center; width: min(100%, 900px); }
+.guide button { box-shadow: none; }
+
+/* What is happening at the table, in place of the plate this covers */
+.guide .bar { grid-area: bar; display: flex; align-items: center; gap: 8px; padding: 5px 8px; }
+.guide .now {
+  --small: 22px;
+  flex: 1; min-width: 0; min-height: 34px; padding: 2px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
+  border-radius: 17px; background: var(--pill); color: var(--light);
+}
+.guide .now.yours { box-shadow: inset 0 0 0 3px var(--glow); }
+.guide .now .prompt { font-size: 15px; }
+.guide .now { --clock: 28px; }
+
+.guide .topics { grid-area: topics; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--stone); overflow-y: auto; }
+.guide .topics button { flex: 0 1 44px; min-height: 26px; padding: 0 10px; white-space: nowrap; line-height: 1.2; border-radius: 10px; background: none; color: var(--text); font-family: var(--plain); font-weight: 700; text-align: left; }
+.guide .topics button[aria-selected='true'] { background: var(--pill); color: var(--light); }
+.guide .topics button:focus-visible, .guide .page:focus-visible { outline: 3px solid var(--mark); outline-offset: -3px; }
+
+.guide .page { grid-area: page; overflow-y: auto; overscroll-behavior: contain; padding: 10px 18px 20px; font-size: 16px; line-height: 1.5; text-wrap: pretty; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.top > .guide .page { padding-top: 0; font-size: 15px; line-height: 1.45; }
+.guide .page > * { max-width: 68ch; }
+.guide .page > .patterns { max-width: none; }
+.guide [lang] { white-space: nowrap; }
+.guide h3 { font-family: var(--loud); margin: 0 0 4px; font-size: 24px; line-height: 1.2; }
+.guide h4 { font-family: var(--loud); font-weight: 400; margin: 26px 0 6px; font-size: 19px; line-height: 1.25; text-wrap: balance; }
+.top > .guide h4 { margin-top: 20px; font-size: 17px; }
+.guide .page > p { margin: 8px 0; }
+.guide .page > ul:not([class]), .guide .page > ol { margin: 6px 0; padding-left: 20px; }
+.guide ul:not([class]) li + li, .guide ol li + li { margin-top: 4px; }
+.guide .shown { margin: 4px 0; gap: 5px 9px; }
+.guide .page > .here { margin: 10px 0; padding: 6px 12px; border-radius: 10px; background: var(--here); }
+
+.guide dl { margin: 8px 0; }
+.guide dd { margin: 0; }
+.guide .terms { display: grid; gap: 6px; }
+.guide .terms div { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; }
+.guide .terms dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.guide dt { font-weight: 700; }
+.guide .meanings div { padding: 10px 0; border-top: 1px solid var(--line); }
+.guide .meanings dt { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
+.guide .meanings dt b { padding: 0 10px; border-radius: 8px; background: var(--here); white-space: nowrap; }
+.guide .labelled { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 6px 0; list-style: none; }
+.guide .labelled li { margin: 0; display: grid; justify-items: center; font-size: 14px; line-height: 1.3; }
+
+.guide .patterns { --small: 24px; list-style: none; }
+.guide .patterns li { display: grid; grid-template-columns: 172px 72px minmax(0, 1fr); column-gap: 10px; margin: 0; padding: 6px 0; border-top: 1px solid var(--line); }
+/* The tai beside the name, where they are easy to run down */
+.guide .patterns .worth { grid-area: 1 / 2; align-self: start; padding: 0; color: var(--text); font-size: inherit; font-weight: 700; text-align: left; }
+.guide .patterns p { grid-area: 1 / 3; }
+.guide .patterns .shown { grid-column: 3; }
+
+/* The cheat sheet: a hand on every line */
+.guide .page > .combinations { margin: 4px 0; }
+.guide .combinations { --small: 23px; }
+.guide .combinations li { grid-template-columns: 186px 52px minmax(0, 1fr); align-items: center; padding: 5px 0; }
+.guide .combinations li { line-height: 1.25; }
+.guide .combinations li:not(:has(.worth)) div:not(.shown) { grid-column: 1 / 3; }
+.guide .combinations small { display: block; color: var(--quiet); font-size: 14px; }
+.guide .combinations [lang] { margin-right: 3px; color: var(--text); }
+.guide .combinations .shown { grid-area: 1 / 3; margin: 0; }
+.top > .guide .combinations li { padding: 3px 0; }
+.guide .combinations .worth { align-self: center; white-space: nowrap; }
+
+.guide table { width: 100%; margin: 8px 0; border-collapse: collapse; }
+.guide th, .guide td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.guide thead th { color: var(--quiet); font-size: 14px; }
+.guide .numbers { font-variant-numeric: tabular-nums; }
+.guide .keys th { white-space: nowrap; font-weight: 400; }
+.guide kbd { padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: #fff; font: 600 13px/1.4 system-ui, sans-serif; }
+
+/* The lobby's button and its pointer, which lies over the empty rim of the table */
+.guide-button { position: relative; }
+.guide-button .pointer {
+  position: absolute; z-index: 1; top: calc(100% + 7px); right: 0; padding: 3px 12px; pointer-events: none;
+  border-radius: 12px; background: var(--go); color: var(--light); font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: var(--lift);
+}
+.guide-button .pointer::before {
+  content: ''; position: absolute; bottom: 100%; right: 16px; border: 6px solid transparent; border-top: 0; border-bottom-color: var(--go);
+}
+
+@media (min-width: 1000px) and (min-height: 600px) {
+  .guide, .top > .guide { --small: 32px; grid-template-columns: 140px minmax(0, 1fr); }
+  .guide .page, .top > .guide .page { padding: 14px 24px 24px; font-size: 16px; line-height: 1.5; }
+  .top > .guide .page { padding-top: 4px; }
+  .guide .combinations { --small: 25px; }
+}
+
+/* Too narrow for a whole hand beside its name */
+@media (max-width: 839px) {
+  .guide .combinations li { grid-template-columns: minmax(0, 1fr) auto; }
+  .guide .combinations .worth { text-align: right; }
+  .guide .combinations .shown { grid-area: 2 / 1 / auto / -1; margin-top: 3px; }
+  .guide .combinations li:not(:has(.worth)) div:not(.shown) { grid-column: 1 / -1; }
+}
+
+/* Too narrow for topics at the side */
+@media (max-width: 663px) {
+  .guide { grid-template: 'bar' auto 'topics' auto 'page' minmax(0, 1fr) / minmax(0, 1fr); }
+  .guide .topics { flex-flow: row wrap; padding: 4px 6px; }
+  .guide .topics button { flex: none; min-height: 34px; }
+  .guide .page { --small: 26px; padding-inline: 14px; }
+  .guide .page > .shown { --small: 21px; gap: 5px; }
+  .guide .terms div { grid-template-columns: 92px minmax(0, 1fr); }
+  .guide .patterns li { grid-template-columns: minmax(0, 1fr) auto; }
+  .guide .patterns .worth { grid-area: 1 / 2; text-align: right; }
+  .guide .patterns p, .guide .patterns .shown { --small: 21px; grid-area: auto / 1 / auto / -1; gap: 5px; }
+  /* Small enough for a whole hand to fit on one line of a phone held upright */
+  .guide .combinations .shown { --small: 21px; grid-area: 2 / 1 / auto / -1; gap: 5px; }
+  .guide .keys th { white-space: normal; }
+}
+
+/* Also short: the guide takes your name's row too, but never the row of claim buttons below it. */
+@media (max-width: 663px) and (max-height: 600px) {
+  .top > .guide { bottom: -52px; }
+  .table:has(.guide) .player.near { visibility: hidden; }
+}

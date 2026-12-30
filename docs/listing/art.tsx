@@ -3,8 +3,8 @@
  * The pictures for the Discord listing, as old printed labels: a few flat inks, slightly out of line, on rough paper.
  * From the root:
  *   npx tsx --tsconfig apps/web/tsconfig.json docs/listing/art.tsx cover cover.html
- * The first word is `cover`, `background` or `icon`. Then save the page as a picture in a browser, at 1920 x 1080, or
- * 1024 x 1024 for the icon. Discord also crops the cover to 13:11, so its title and action stay between x = 322 and
+ * The first word is a name from `pictures`. Then save the page as a picture in a browser, at 1920 x 1080 for `cover`,
+ * `background` and `invite`, or 1024 x 1024 for the rest. Discord also crops the cover to 13:11, so its title and action stay between x = 322 and
  * x = 1598. People's cameras cover the middle of the background, so its art stays at the edges.
  * The lettering, tile and hand are the game's own, from `Print.tsx`.
  */
@@ -22,11 +22,30 @@ const SIDES = [[1, [0, -1, 0], [1, 0, 0], [0, 0, 1]], [6, [0, 1, 0], [1, 0, 0], 
 /** The numbers in the order of SIDES. Opposite sides add up to 7. */
 const NUMBERS: Record<number, number[]> = { 1: [1, 6, 2, 5, 3, 4], 5: [5, 2, 1, 6, 4, 3], 4: [4, 3, 5, 2, 6, 1] };
 
-/** A real cube, turned and drawn flat, with one tone for each side */
-function Die({ top, x, y, size, turn }: { top: number; x: number; y: number; size: number; turn: [number, number, number] }) {
+/** How far a shadow runs along the table for each unit of height: to the right, and towards the viewer */
+const LIGHT: P = [0.62, 0.12];
+
+/** The outline around a set of points */
+function hull(points: P[]): P[] {
+  const sorted = [...points].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const half = (list: P[]) => list.reduce<P[]>((out, p) => {
+    while (out.length > 1) {
+      const [a, b] = out.slice(-2);
+      if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+      out.pop();
+    }
+    return [...out, p];
+  }, []).slice(0, -1);
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+/** A real cube, turned and drawn flat, with one tone for each side. On the table it casts a shadow from its bottom side; in the `air` it has none, so draw one below it. */
+function Die({ top, x, y, size, turn, air }: { top: number; x: number; y: number; size: number; turn: [number, number, number]; air?: boolean }) {
   const [a, b, c] = turn.map((n) => (n * Math.PI) / 180);
-  const spin = ([px, py, pz]: readonly number[]) => {
+  /** `cast` moves a point down to the table, along the light */
+  const spin = ([px, py, pz]: readonly number[], cast = false) => {
     [px, pz] = [px * Math.cos(a) + pz * Math.sin(a), pz * Math.cos(a) - px * Math.sin(a)];
+    if (cast) [px, py, pz] = [px + (1 - py) * LIGHT[0], 1, pz + (1 - py) * LIGHT[1]];
     [py, pz] = [py * Math.cos(b) - pz * Math.sin(b), pz * Math.cos(b) + py * Math.sin(b)];
     return [(px * Math.cos(c) - py * Math.sin(c)) * size, (px * Math.sin(c) + py * Math.cos(c)) * size, pz];
   };
@@ -34,9 +53,11 @@ function Die({ top, x, y, size, turn }: { top: number; x: number; y: number; siz
   const place = (m: readonly number[], u: readonly number[], v: readonly number[], s: number, t: number) =>
     spin(m.map((n, i) => n + u[i] * s + v[i] * t)).slice(0, 2) as unknown as P;
   const quad = (s: (typeof seen)[number]) => line(([[-1, -1], [1, -1], [1, 1], [-1, 1]] as P[]).map(([i, j]) => place(s[1], s[2], s[3], i, j)));
+  const shadow = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [-1, 1].map((k) => spin([i, j, k], true).slice(0, 2) as unknown as P)));
   const tone = (m: readonly number[]) => { const [mx, my] = spin(m); return my < -0.5 * size ? PAPER : mx < 0 ? '#f0d49a' : GOLD; };
   return (
     <g transform={`translate(${x} ${y})`} strokeLinejoin="round">
+      {!air && <path d={line(hull(shadow))} fill={INK} stroke={INK} strokeWidth={12} />}
       <Print
         colour={seen.map((s) => <path key={s[0]} d={quad(s)} fill={tone(s[1])} stroke={tone(s[1])} strokeWidth={10} />)}
         ink={<><g strokeWidth={19}>{seen.map((s) => <path key={s[0]} d={quad(s)} />)}</g></>}
@@ -68,6 +89,19 @@ const Cup = () => (
       </>}
     />
     <path d="M0 128L-300 92Q-326 88 -336 56Q-190 92 -58 78Q-40 120 0 128Z" fill="url(#dots)" />
+  </>
+);
+
+/** The shadow of one round end of the cup: where it touches the table, and its radius. The table is seen from above at a slant. */
+const round = ([x, y]: P, r: number) => Array.from({ length: 24 }, (_, i): P => {
+  const a = (i * Math.PI) / 12, height = r * (1 + Math.sin(a));
+  return [x + r * 0.4 * Math.cos(a) + height * LIGHT[0], y - r * 0.3 * Math.cos(a) + height * LIGHT[1] * 0.59];
+});
+/** The cup lying on the table, with its shadow */
+const CupAt = ({ x, y, scale }: { x: number; y: number; scale: number }) => (
+  <>
+    <path transform={`translate(${x} ${y}) scale(${scale})`} d={line(hull([...round([-41, 106], 128), ...round([-319, -6], 92)]))} fill={INK} />
+    <g transform={`translate(${x} ${y}) rotate(16) scale(${scale})`}><Cup /></g>
   </>
 );
 
@@ -136,6 +170,30 @@ const HIT: P = [1282, 906];
 /** The burst on the icon */
 const BURST = star([512, 524], 15, 490, 345, 1);
 
+/** A hand slamming a tile onto the table. `at` is the tile's top left corner. */
+const Slam = ({ at: [x, y], scale }: { at: P; scale: number }) => {
+  const hit: P = [x + 136 * scale, y + 306 * scale];
+  return (
+    <>
+      <path d={star(hit, 17, 370 * scale, 215 * scale, 0.42)} fill={INK} transform="translate(9 9)" />
+      <path d={star(hit, 17, 370 * scale, 215 * scale, 0.42)} fill={GOLD} />
+      <path d={star(hit, 13, 240 * scale, 150 * scale, 0.4)} fill={RED} />
+      <g transform={`translate(${x} ${y}) rotate(-9) scale(${scale})`}>
+        <Fingers /><Arm />
+        <Tile><Dragon /></Tile>
+        <Thumb />
+      </g>
+    </>
+  );
+};
+
+/** Steam from a hot drink */
+const Steam = () => (
+  <g fill="none" strokeLinecap="round">{[INK, PAPER].map((c, i) => (
+    <path key={c} stroke={c} strokeWidth={i ? 15 : 31} d="M-86 0Q-126 -50 -86 -100T-86 -200M0 -30Q-40 -80 0 -130T0 -230M86 0Q46 -50 86 -100T86 -200" />
+  ))}</g>
+);
+
 const pictures: Record<string, () => ReactNode> = {
   cover: () => (
     <Sheet width={1920} height={1080} rays={HIT}>
@@ -150,12 +208,11 @@ const pictures: Record<string, () => ReactNode> = {
       {word({ text: 'TABLE', x: 340, y: 228, width: 776, height: 196, bend: -10, slope: -22 })}
       {word({ text: 'GAMES', x: 346, y: 438, width: 764, height: 196, slope: -22, bend: -10 })}
       {/* The throw */}
-      <path d="M400 992Q560 1030 690 956Q610 900 480 900Z" fill={INK} />
-      <g transform="translate(616 852) rotate(16) scale(.88)"><Cup /></g>
-      <g fill={INK}><ellipse cx={792} cy={972} rx={86} ry={22} /><ellipse cx={914} cy={872} rx={60} ry={15} /><ellipse cx={940} cy={1036} rx={84} ry={20} /></g>
+      <CupAt x={616} y={852} scale={0.88} />
+      <ellipse cx={926} cy={870} rx={60} ry={17} fill={INK} />
       <g fill="none" stroke={INK} strokeWidth={7} strokeLinecap="round"><path d="M696 786Q746 738 806 732M704 832Q724 816 750 808" /></g>
       <Die top={5} x={768} y={908} size={50} turn={[32, -36, 6]} />
-      <Die top={4} x={896} y={772} size={48} turn={[-38, -32, -22]} />
+      <Die top={4} x={896} y={772} size={48} turn={[-38, -32, -22]} air />
       <Die top={1} x={926} y={972} size={49} turn={[130, -38, 10]} />
       {/* The slam */}
       <g transform="translate(1178 596) rotate(-9)">
@@ -170,9 +227,7 @@ const pictures: Record<string, () => ReactNode> = {
   background: () => (
     <Sheet width={1920} height={1080} rays={[960, 960]}>
       <g transform="translate(-672 382) scale(1.7 .7)"><Table /></g>
-      <path d="M40 1008Q190 1040 300 976Q220 930 110 930Z" fill={INK} />
-      <g transform="translate(236 892) rotate(16) scale(.74)"><Cup /></g>
-      <g fill={INK}><ellipse cx={392} cy={1010} rx={74} ry={18} /><ellipse cx={536} cy={1044} rx={74} ry={18} /></g>
+      <CupAt x={236} y={892} scale={0.74} />
       <Die top={5} x={374} y={954} size={43} turn={[32, -36, 6]} />
       <Die top={1} x={522} y={986} size={43} turn={[130, -38, 10]} />
       <g transform="translate(1610 130) rotate(-9) scale(.72)">
@@ -180,7 +235,7 @@ const pictures: Record<string, () => ReactNode> = {
         <Tile><Dragon /></Tile>
         <Thumb />
       </g>
-      <g fill="none" stroke={PAPER} strokeWidth={9} strokeLinecap="round"><path d="M1524 60L1502 150M1572 16L1556 76M1866 210L1838 262" /></g>
+      <g fill="none" stroke={PAPER} strokeWidth={9} strokeLinecap="round"><path d="M1506 64L1484 154M1530 14L1516 70M1866 210L1838 262" /></g>
       <g transform="translate(1726 920) rotate(3) scale(.72)"><Kopi /></g>
     </Sheet>
   ),
@@ -190,9 +245,54 @@ const pictures: Record<string, () => ReactNode> = {
       <path d={BURST} fill={GOLD} />
       <g transform="translate(262 176) rotate(-9) scale(1.85)"><Tile><Dragon x={10} y={28} scale={5} /></Tile></g>
       <g transform="translate(694 694) scale(2.2)">
-        <ellipse cx={14} cy={56} rx={82} ry={19} fill={INK} />
         <Die top={5} x={0} y={0} size={49} turn={[32, -36, 6]} />
       </g>
+    </Sheet>
+  ),
+  /** Shown with an invite in chat */
+  invite: () => (
+    <Sheet width={1920} height={1080} rays={[1400, 860]}>
+      <Table />
+      {word({ text: 'COME', x: 230, y: 60, width: 850, height: 290, bend: -10, slope: -24 })}
+      {word({ text: 'LAH', x: 300, y: 385, width: 690, height: 290, bend: -10, slope: -20 })}
+      <g transform="translate(360 856) rotate(-3) scale(.86)"><Kopi /></g>
+      <Slam at={[1240, 490]} scale={1.22} />
+      <Die top={5} x={760} y={858} size={50} turn={[32, -36, 6]} />
+      <Die top={1} x={910} y={946} size={51} turn={[130, -38, 10]} />
+    </Sheet>
+  ),
+  'invite-square': () => (
+    <Sheet width={1024} height={1024} rays={[600, 860]}>
+      <g transform="translate(-448 40)"><Table /></g>
+      {word({ text: 'COME', x: 50, y: 40, width: 560, height: 200, bend: -8, slope: -16 })}
+      {word({ text: 'LAH', x: 56, y: 268, width: 410, height: 200, bend: -8, slope: -14 })}
+      <Slam at={[580, 566]} scale={0.98} />
+      <Die top={5} x={150} y={850} size={46} turn={[32, -36, 6]} />
+      <Die top={1} x={274} y={926} size={47} turn={[130, -38, 10]} />
+    </Sheet>
+  ),
+  /** Rich Presence: waiting for players */
+  lobby: () => (
+    <Sheet width={1024} height={1024} rays={[512, 520]} wear={0.45}>
+      <g transform="translate(-448 -20)"><Table /></g>
+      <g transform="translate(512 330)"><Steam /></g>
+      <g transform="translate(500 610) scale(1.36)"><Kopi /></g>
+    </Sheet>
+  ),
+  /** Rich Presence: playing a hand */
+  mahjong: () => (
+    <Sheet width={1024} height={1024} rays={[500, 860]} wear={0.45}>
+      <g transform="translate(-448 -20)"><Table /></g>
+      <Slam at={[340, 420]} scale={1.36} />
+    </Sheet>
+  ),
+  /** Rich Presence: someone won */
+  hu: () => (
+    <Sheet width={1024} height={1024} rays={[512, 520]} wear={0.35}>
+      <path d={BURST} fill={INK} transform="translate(14 14)" />
+      <path d={BURST} fill={GOLD} />
+      {word({ text: 'HU', x: 236, y: 176, width: 560, height: 350, slope: -14 })}
+      {[-1, 0, 1].map((i) => <g key={i} transform={`translate(${512 + i * 190} ${742 + Math.abs(i) * 16}) rotate(${i * 7}) scale(.8) translate(-110 -156)`}><Tile><Dragon x={10} y={28} scale={5} /></Tile></g>)}
     </Sheet>
   ),
 };

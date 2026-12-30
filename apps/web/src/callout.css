@@ -1,29 +1,51 @@
-/* A call, such as pong, in front of whoever made it. It lies over the table for about a second and lets every tap through. */
+/* A call, such as pong: a strip across the table with the caller's picture, the word and the set. It lasts about a second and lets every tap through. */
 .callout {
-  --small: clamp(32px, 11vh, 68px);
-  position: fixed; z-index: 3; inset: 0 max(0px, 50vw - 600px); display: grid; place-items: center; pointer-events: none;
+  /* Everything is sized from one tile */
+  --small: min(11vh, 8vw, 76px);
+  --side: -1; --rise: 0;
+  position: fixed; z-index: 3; inset: 0; pointer-events: none; overflow: hidden;
 }
-.callout > div { position: relative; display: grid; justify-items: center; animation: call-out var(--call) linear forwards; }
-/* Clear of the picture of whoever called, and of your hand */
-.callout.near { align-items: end; padding-bottom: calc(33vh + var(--bottom)); }
-.callout.far { align-items: start; padding-top: calc(17vh + var(--top)); }
-.callout.left { justify-items: start; padding-left: calc(15vw + var(--left)); }
-.callout.right { justify-items: end; padding-right: calc(15vw + var(--right)); }
-.three { position: relative; display: flex; gap: calc(var(--small) * 0.14); }
-.three .taken { position: relative; z-index: 1; }
-.callout .word { position: relative; z-index: 2; width: calc(var(--small) * 3); margin-top: calc(var(--small) * -0.04); overflow: visible; }
+.callout.right { --side: 1; }
+.callout.near, .callout.far { --side: 0; }
+.callout.near { --rise: 1; }
+.callout.far { --rise: -1; }
+/* Over the middle of the table, clear of your hand */
+.cut-in {
+  position: absolute; top: calc(42% - var(--small) * 2.2); left: 0; right: 0; height: calc(var(--small) * 4.4);
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--small) * 0.35);
+  animation: call-out var(--call) linear forwards, call-shake 0.34s calc(var(--fly) + 0.11s) linear;
+}
+.callout.right .cut-in { flex-direction: row-reverse; }
+.strip { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: call-sweep 0.16s ease-out backwards; }
+.callout.right .strip { scale: -1 1; }
 
-/* The pair is there first. When the taken tile lands between them, they jump and the word appears. */
-.held { animation: call-hop 0.24s var(--fly) ease-out; }
-.word { animation: call-pop 0.28s var(--fly) cubic-bezier(0.2, 1.8, 0.4, 1) backwards; }
+.caller { --avatar: calc(var(--small) * 2.9); position: relative; display: grid; justify-items: center; animation: call-enter 0.24s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
+.caller .burst { position: absolute; top: 50%; left: 50%; width: calc(var(--small) * 4.7); margin: calc(var(--small) * -2.35); overflow: visible; animation: call-pop 0.26s var(--fly) cubic-bezier(0.2, 1.8, 0.4, 1) backwards; }
+.caller .avatar { position: relative; box-shadow: 0 0 0 4px #f6e6c4, 0 0 0 8px #17231f, 5px 7px 0 8px #17231f; }
+.caller strong {
+  position: relative; max-width: calc(var(--small) * 3.4); margin-top: calc(var(--small) * -0.42); padding: 2px 12px 4px; border: 3px solid #17231f; border-radius: 8px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #f6e6c4; color: #17231f; font-family: var(--loud); font-weight: 400; font-size: max(13px, calc(var(--small) * 0.34)); rotate: -3deg;
+}
+
+.shout { position: relative; display: grid; justify-items: center; }
+.callout .word { width: calc(var(--small) * var(--wide)); overflow: visible; animation: call-slam 0.15s var(--fly) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
+.called { position: relative; display: flex; gap: calc(var(--small) * 0.12); margin-top: calc(var(--small) * -0.1); }
+.called .last { position: relative; z-index: 1; }
+/* A win is one big tile beside the word. */
+.hu .shout { display: flex; align-items: center; gap: calc(var(--small) * 0.4); }
+.hu .called { --small: min(20vh, 14.5vw, 138px); margin: 0; }
+
+/* The strip and the picture rush in while the last tile flies to the others. When it lands, the word slams down and everything shakes. */
+.held { animation: call-hop 0.24s calc(var(--fly) + 0.11s) ease-out; }
+@keyframes call-sweep { from { transform: translate(calc(var(--side) * 100%), calc(var(--rise) * 60vh)); } }
+@keyframes call-enter { from { transform: translate(calc(var(--side) * 60vw), calc(var(--rise) * 70vh)) scale(1.3); } }
 @keyframes call-pop { from { transform: scale(0.2); opacity: 0; } 40% { opacity: 1; } }
+@keyframes call-slam { from { transform: scale(2.8) rotate(-7deg); opacity: 0; } 35% { opacity: 1; } }
 @keyframes call-hop { 40% { transform: translateY(-16%); } }
-@keyframes call-out { 0%, 86% { opacity: 1; } 100% { opacity: 0; } }
-/* It still appears and leaves, but nothing moves. */
-@media (prefers-reduced-motion: reduce) { .callout *, .callout > div { animation: none; } }
-
-/* On an upright phone the players at the sides sit near the top. */
-@media (max-width: 663px) {
-  .callout { --small: 40px; }
-  .callout.left, .callout.right { align-items: start; padding: calc(30vh + var(--top)) 24px 0; }
+@keyframes call-shake {
+  12% { transform: translate(-9px, 7px); } 28% { transform: translate(8px, -6px); } 44% { transform: translate(-6px, -4px); }
+  60% { transform: translate(4px, 3px); } 78% { transform: translate(-2px, 1px); }
 }
+@keyframes call-out { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+/* It still appears and leaves, but nothing moves. */
+@media (prefers-reduced-motion: reduce) { .callout, .callout * { animation: none; } }
