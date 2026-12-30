@@ -11,7 +11,15 @@ const TILES = [...'START'].map((letter, i) => ({
 /** Starts the game: five mahjong tiles that spell the word, printed like the call-outs. */
 export function StartButton({ onClick }: { onClick: () => void }) {
   return (
-    <button className="start" aria-label="Start" onClick={onClick}>
+    <button
+      className="start"
+      aria-label="Start"
+      onClick={() => {
+        // A trial, to find out whether Discord lets phones vibrate (#36). iPhones have no `vibrate`.
+        navigator.vibrate?.(200);
+        onClick();
+      }}
+    >
       <svg viewBox="0 0 1180 370" aria-hidden="true">
         {TILES.map(({ art, place }, i) => (
           <g key={i} transform={place}><g className="piece" style={{ '--i': i } as CSSProperties}><PrintTile>{art}</PrintTile></g></g>
