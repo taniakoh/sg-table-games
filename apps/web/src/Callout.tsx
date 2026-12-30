@@ -121,7 +121,7 @@ interface Props { call: Call; you: Seat; table: Snapshot['table']; /** Where the
 function setOf(call: Call, you: Seat): HTMLElement | null {
   if (call.meld === undefined) return null;
   const place = PLACES[(call.seat - you + 4) % 4];
-  const sets = document.querySelector(place === 'near' ? '.hand > .shown' : `.player.${place} .shown`);
+  const sets = document.querySelector(place === 'near' ? '.mine > .shown' : `.player.${place} .shown`);
   return (sets?.children[call.meld] as HTMLElement | undefined) ?? null;
 }
 
