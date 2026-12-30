@@ -285,6 +285,26 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .table.deciding::before { opacity: 1; }
 .deciding .plate { background: none; box-shadow: none; }
 .deciding .plate, .deciding .mine, .deciding .hand { position: relative; z-index: 3; }
+/*
+ * Your turn: the sign in the middle turns gold, your tiles light up in a wave and the edge of the screen glows. Each
+ * moves once and then stays lit, so it can still be seen by someone who looked away.
+ */
+.table::after { content: ''; position: fixed; z-index: 2; inset: 0; box-shadow: inset 0 0 0 3px var(--glow), inset 0 0 38px #ffc84a99; opacity: 0; pointer-events: none; transition: opacity 0.2s ease-out; }
+.your-turn::after { opacity: 1; animation: glow 0.9s ease-out; }
+.your-turn .plate { position: relative; z-index: 1; padding: 10px 28px 12px; background: var(--glow); color: var(--ink); box-shadow: 0 0 0 4px #ffc84a59, var(--edge); animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.your-turn .prompt { font-size: 24px; }
+.your-turn .detail { color: var(--ink); font-weight: 700; }
+.your-turn .time { margin: 4px 0 2px; background: #22262a33; }
+.your-turn .time i { background: var(--ink); }
+.your-turn .time.soon i { background: #a3261a; }
+.your-turn .countdown.soon { background: #a3261a; color: #fff; }
+.your-turn .hand button { animation: lift 0.4s calc(var(--i) * 25ms) ease-out; }
+/* While you wait, your tiles are a little darker, so that you see them light up. */
+.resting .hand button { filter: brightness(0.84) saturate(0.85); }
+@keyframes glow { 0% { opacity: 0; } 25% { opacity: 1; } 55% { opacity: 0.35; } 100% { opacity: 1; } }
+@keyframes pop { from { transform: scale(0.7); } }
+@keyframes lift { 40% { translate: 0 -9px; } }
+
 /* What has been thrown matters less than what is happening now. */
 .discards .tile:not(.latest, .marked) { filter: brightness(0.93) saturate(0.8); }
 
@@ -355,7 +375,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   flex: 0 0 clamp(44px, calc((100% - 13 * var(--gap) - var(--drawn)) / 14), 72px);
   height: 62px; min-width: 0; padding: 1px 1px 7px; border-radius: 9px;
   background: var(--face); box-shadow: inset 0 -5px 0 var(--jade), inset 0 -7px 0 #d8ceb6, inset 0 1px 0 #fff, 1px 3px 2px #06201b80, 3px 7px 9px #06201b66; font-size: 28px;
-  transition: transform 0.1s;
+  transition: transform 0.1s, filter 0.2s;
 }
 .hand button.drawn { margin-left: var(--drawn); }
 .hand button[aria-pressed='true'] { transform: translateY(-8px); box-shadow: inset 0 -5px 0 var(--jade), 0 0 0 3px var(--glow), 0 0 0 5px var(--pill); }
@@ -431,7 +451,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .scores thead th { color: var(--quiet); font-weight: 400; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before { transition: none !important; }
+  *, *::before, *::after { transition: none !important; }
+  .your-turn::after, .your-turn .plate, .your-turn .hand button { animation: none; }
 }
 
 /* ---------------------------------------------------------------- other sizes */
@@ -462,6 +483,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .plate.taking .countdown { font-size: 14px; }
   .prompt { font-size: 24px; }
   .detail, .status { font-size: 14px; }
+  .your-turn .plate { padding: 16px 40px 18px; }
+  .your-turn .prompt { font-size: 34px; }
   .seats li { --avatar: 84px; min-height: 230px; }
   .hand .shown { --small: 36px; }
   .hand button { height: 92px; font-size: 40px; }
@@ -552,7 +575,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .plate.watching .prompt { position: static; width: auto; height: auto; clip-path: none; }
   .plate.watching .time { display: block; }
   .plate.watching .detail { color: var(--dim); }
-  .prompt { font-size: 22px; }
+  .prompt, .your-turn .prompt { font-size: 22px; }
   .lobby .actions, .corner, .avatar, .seating .table-top { display: none; }
   .lobby { padding-top: 0; }
   .seats { gap: 4px; }

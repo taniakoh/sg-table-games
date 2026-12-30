@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { SEATS, kindOf, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Symbol } from './Art.js';
@@ -71,7 +71,7 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
   };
 
   return (
-    <section className={game.claimable && choices.length ? 'table deciding' : 'table'} onClick={nameTile} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(null); }}>
+    <section className={`table${!game.legal.length ? ' resting' : game.claimable ? ' deciding' : ' your-turn'}`} onClick={nameTile} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(null); }}>
       <div className="top">
         <TableTop />
         {order.map((s, i) => (
@@ -297,6 +297,7 @@ function Hand({ version, melds, tiles, drawn, discards, waiting, act }: HandProp
           <button
             key={t}
             className={t === drawn ? 'drawn' : undefined}
+            style={{ '--i': index } as CSSProperties}
             aria-label={t === drawn ? `${tileName(t)}, just drawn` : tileName(t)}
             aria-pressed={t === picked}
             // Not `disabled`, which would drop the keyboard focus at the end of every turn.

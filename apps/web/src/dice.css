@@ -17,12 +17,12 @@
 .ring > .left { grid-area: left; }
 .ring > span > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .ring.landed > span:not(.here) { opacity: 0.5; }
-.face { position: relative; display: block; }
-.face .avatar { box-shadow: 0 0 0 2px var(--light); }
+.ring .face { position: relative; display: block; }
+.ring .face .avatar { box-shadow: 0 0 0 2px var(--light); }
 /* The gold ring lies over the picture, so moving it round never moves or resizes the picture. */
-.face::after { content: ''; position: absolute; inset: -5px; border: 5px solid var(--glow); border-radius: 50%; opacity: 0; transition: opacity 0.12s; }
-.here .face::after { opacity: 1; }
-.face .wind { z-index: 1; }
+.ring .face::after { content: ''; position: absolute; inset: -5px; border: 5px solid var(--glow); border-radius: 50%; opacity: 0; transition: opacity 0.12s; }
+.ring .here .face::after { opacity: 1; }
+.ring .face .wind { z-index: 1; }
 
 /* The same panel as the one in the middle of the table */
 .outcome {

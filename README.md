@@ -1,6 +1,6 @@
 # SG Table Games
 
-![SG Table Games: Mahjong. Six mahjong tiles on a terrazzo table.](docs/listing/cover.png)
+![SG Table Games. A hand slams a mahjong tile onto a table as dice spill from a cup.](docs/listing/cover.png)
 
 Singapore mahjong for four, played in your Discord call. Draw flowers and animals, build your hand and race your friends to call hu. Play by your own house rules, and let bots take any empty seats.
 

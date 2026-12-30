@@ -1,7 +1,7 @@
 import type { PlayerView } from '@sg-table-games/mahjong';
 
 /** Every sound is made here from noise and tones, so there are no recordings to license or load. */
-export type Cue = 'discard' | 'claim' | 'turn' | 'win' | 'draw' | 'dice';
+export type Cue = 'discard' | 'claim' | 'choice' | 'turn' | 'win' | 'draw' | 'dice';
 
 const tilesClaimed = (g: PlayerView) => g.seats.reduce((n, s) => n + s.melds.reduce((m, set) => m + (set.tiles.length || 4), 0), 0);
 
@@ -13,8 +13,11 @@ export function cuesFor(was: PlayerView | null, now: PlayerView | null): Cue[] {
   const cues: Cue[] = [];
   if (tilesClaimed(now) > tilesClaimed(was)) cues.push('claim');
   else if (now.latestDiscard !== null && now.latestDiscard !== was.latestDiscard) cues.push('discard');
-  // Also for a claim, which runs out sooner than a turn.
-  if (now.legal.length && !was.legal.length) cues.push('turn');
+  const yours = (g: PlayerView) => g.phase === 'turn' && g.turn === g.you;
+  // Your turn also starts straight after you pass. After you take a tile it needs no chime, because you just moved.
+  if (now.legal.length && yours(now)) {
+    if (!was.legal.length || (!yours(was) && !cues.includes('claim'))) cues.push('turn');
+  } else if (now.legal.length && !was.legal.length) cues.push('choice');
   return cues;
 }
 
@@ -89,7 +92,11 @@ export function play(cue: Cue) {
   switch (cue) {
     case 'discard': return clack(a, t, 2400 + Math.random() * 500);
     case 'claim': return [0, 0.07, 0.13].forEach((d, i) => clack(a, t + d, 2000 + i * 350, 0.8));
-    case 'turn': return [[0.12, 660], [0.24, 880]].forEach(([d, f]) => tone(a, t + d, f, 0.22, 0.5));
+    // Quick and light, because a claim runs out soon
+    case 'choice': return [[0.12, 660], [0.24, 880]].forEach(([d, f]) => tone(a, t + d, f, 0.22, 0.7));
+    // The bell on a kopitiam counter: struck twice, louder than the tiles, and slow to fade
+    case 'turn':
+      return [0.14, 0.36].forEach((d) => [[1047, 1], [2093, 0.45], [3140, 0.2]].forEach(([f, level]) => tone(a, t + d, f, 0.7, level)));
     case 'win':
       [523, 659, 784, 1047].forEach((f, i) => tone(a, t + 0.15 + i * 0.11, f, 0.45, 0.5));
       return [0, 0.05, 0.09].forEach((d) => clack(a, t + d, 1900, 0.8));
