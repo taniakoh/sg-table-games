@@ -383,11 +383,11 @@ const Controls: Topic = ({ settings }) => (
       </tbody>
     </table>
     <h4>Time</h4>
-    <p>A cream ring marks whose turn it is. Red marks the tile you can take and the main buttons. The calendar in the middle counts down your seconds.</p>
+    <p>A pale green ring marks whose turn it is. Red marks the tile you can take and the main buttons. The calendar in the middle counts down your seconds.</p>
     <Here>
       {settings.turn === null ? 'there is no limit on a turn' : `you have ${seconds(settings.turn)} for a turn`}, and {seconds(settings.claim)} to take a tile.
     </Here>
-    <p>The game goes on while you read this. If you lose your connection, a bot plays for you after 30 seconds until you come back.</p>
+    <p>The game goes on while you read this. If you lose your connection, a bot plays for you after 30 seconds until you come back. If you close the game, you give up your seat.</p>
   </>
 );
 

@@ -7,7 +7,7 @@ import { HandResult } from '../src/HandResult.js';
 import { LeaveGame } from '../src/LeaveGame.js';
 import { Table } from '../src/Table.js';
 
-const person = (name: string): SeatInfo => ({ name, avatar: null, bot: false, connected: true, ready: false, away: false, next: null, left: null });
+const person = (name: string): SeatInfo => ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null });
 const bot = (more: Partial<SeatInfo> = {}): SeatInfo => ({ ...person(''), name: null, bot: true, connected: false, ...more });
 const tableOf = (...seats: SeatInfo[]) => ({ you: 0, seats, playing: true, settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000 } }) as unknown as Snapshot['table'];
 const game = viewFor(createGame({}, '1'.padStart(64, '0')).state, 0);

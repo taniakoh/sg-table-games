@@ -27,9 +27,12 @@ export function playerName(table: Snapshot['table'], seat: Seat): string {
   return seat === table.you ? `${name} (you)` : name;
 }
 
+/** Everyone agreed to show their tiles, so the view holds all four hands. */
+export const handsShown = (game: PlayerView) => !!game.result && game.seats.every((s) => !!s.hand);
+
 /** What a screen reader says when the table changes. Leaves out the timer, which would never stop talking. */
 export function announcement(table: Snapshot['table'], game: PlayerView): string {
-  if (game.result) return '';
+  if (game.result) return handsShown(game) ? 'Everyone\'s hands are shown.' : '';
   if (game.claimable) return `${playerName(table, game.claimable.from)} discarded ${tileName(game.claimable.tile)}. Take it?`;
   const tile = game.latestDiscard;
   const from = tile === null ? undefined : game.seats.find((s) => s.discards.includes(tile))?.seat;

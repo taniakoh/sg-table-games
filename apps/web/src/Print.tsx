@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /** Drawing in the style of an old printed label: a few flat inks with a black plate slightly out of line. The Discord cover uses it too. */
-export const PAPER = '#f6e6c4', GREEN = '#1f6350', DEEP = '#174d40', RED = '#cf3a22', GOLD = '#eeaa2e', INK = '#17231f', SKIN = '#e9a468';
+export const PAPER = '#eef6f1', GREEN = '#1f6350', DEEP = '#174d40', RED = '#cf3a22', GOLD = '#eeaa2e', INK = '#17231f', SKIN = '#e9a468';
 
 export type P = readonly [number, number];
 let seed = 7;
@@ -107,6 +107,17 @@ export function PrintTile({ children }: { children: ReactNode }) {
     </>
   );
 }
+
+/** The same tile lying face down */
+export const PrintTileBack = () => (
+  <>
+    <rect x={14} y={16} width={220} height={318} rx={26} fill={INK} />
+    <Print
+      colour={<><rect width={220} height={312} rx={26} fill={PAPER} /><path d="M26 0H194Q220 0 220 26V262Q220 286 194 286H26Q0 286 0 262V26Q0 0 26 0Z" fill={GREEN} /></>}
+      ink={<><rect width={220} height={312} rx={26} /><path d="M2 266Q4 286 28 286H192Q216 286 218 266" /></>}
+    />
+  </>
+);
 
 /** An arm and a hand that pinches the tile by its top edge: bent fingers behind it, thumb in front */
 export const Arm = () => (

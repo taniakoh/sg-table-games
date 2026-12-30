@@ -7,6 +7,8 @@ export interface Timings {
   claim: number;
   /** How long the next hand waits for people who have not pressed Ready */
   ready: number;
+  /** At least this much of it is left once everyone's hand is shown, so that there is time to look */
+  look: number;
   /** Added to the first move of a game, while the dice and the deal are shown, so that they cost nobody their time */
   opening: number;
   /** The same for the first move of every later hand, which has only a short deal */
@@ -17,6 +19,8 @@ export interface Timings {
   pause: Range;
   /** How long a seat is held for someone who dropped, before a bot plays it */
   hold: number;
+  /** How long it is held for someone who closed the game, in case it was only a reload, before they lose it */
+  exit: number;
   /** How long a table is kept once everyone has gone */
   empty: number;
   /** A connection that has sent nothing for this long is treated as dropped */

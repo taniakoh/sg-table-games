@@ -1,12 +1,12 @@
 import { DEAD_WALL, TILE_COUNT, type PlayerView } from '@sg-table-games/mahjong';
-import type { ServerMessage } from '../src/messages.js';
+import type { ServerMessage, Snapshot } from '../src/messages.js';
 
 /** Fields that hold physical tiles. */
 const TILES = new Set(['tile', 'tiles', 'hand', 'drawn', 'bonus', 'discards', 'sets']);
 /** Every other field a message may contain. A new field fails the test until somebody has checked it is safe. */
 const OTHER = new Set([
   'type', 'events', 'table', 'game', 'deadline', 'now', 'code', 'id', 'at',
-  'you', 'me', 'seats', 'name', 'avatar', 'bot', 'connected', 'ready', 'away', 'next', 'left', 'host', 'youHost', 'waitingFor', 'playing', 'settings', 'claim', 'bots', 'best',
+  'you', 'me', 'seats', 'name', 'avatar', 'bot', 'connected', 'ready', 'agreed', 'away', 'next', 'left', 'host', 'youHost', 'waitingFor', 'playing', 'settings', 'claim', 'bots', 'best',
   'version', 'rules', 'handNumber', 'prevailingWind', 'dealer', 'dice', 'phase', 'turn', 'tilesLeft', 'claimable', 'latestDiscard', 'legal',
   'winning', 'result', 'seat', 'wind', 'points', 'handCount', 'melds', 'meld', 'from', 'kind', 'concealed',
   'tai', 'lines', 'kinds', 'winner', 'payments', 'replacement', 'reason', 'each',
@@ -32,13 +32,17 @@ function tilesIn(value: unknown, path = '', isTile = false): Mention[] {
 
 const finished = (view: PlayerView) => view.phase === 'hand-over' || view.phase === 'game-over';
 
+/** Everyone's hands may be shown only after the hand, and only if every person playing has agreed. */
+const mayShowAll = ({ table, game }: Snapshot) =>
+  finished(game!) && table.seats.some((s) => !s.bot && !s.away) && table.seats.every((s) => s.bot || s.away || s.agreed);
+
 /** Checks one message using only what the message says. Works with bots at the table. */
 export function checkAlone(message: ServerMessage) {
   tilesIn(message);
   if (message.type === 'error' || !message.game) return;
   const view = message.game;
   const winner = finished(view) && view.result?.type === 'win' ? view.result.winner : null;
-  for (const s of view.seats) {
+  for (const s of mayShowAll(message) ? [] : view.seats) {
     if (s.seat === view.you || s.seat === winner) continue;
     if (s.hand !== null) throw new Error(`Seat ${view.you} was sent seat ${s.seat}'s hand`);
     for (const m of s.melds) {
@@ -88,7 +92,7 @@ export function checkTogether(logs: ServerMessage[][]): number {
       if (!left) throw new Error(`${wall.length} tiles unaccounted for with ${view.tilesLeft} left at version ${version}`);
       const hidden = new Map<number, string>(wall.map((t) => [t, 'the wall']));
       const winner = finished(view) && view.result?.type === 'win' ? view.result.winner : null;
-      for (const p of own) {
+      for (const p of mayShowAll(message as Snapshot) ? [] : own) {
         if (p.seat === view.you || p.seat === winner) continue;
         for (const t of p.hand!) hidden.set(t, `seat ${p.seat}'s hand`);
         for (const m of p.melds) if (m.concealed) for (const t of m.tiles) hidden.set(t, `seat ${p.seat}'s concealed kong`);

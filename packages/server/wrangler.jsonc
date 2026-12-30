@@ -11,11 +11,13 @@
       "turn": 20000,
       "claim": 15000,
       "ready": 30000,
-      "opening": 7500,
-      "deal": 2200,
+      "look": 20000,
+      "opening": 8900,
+      "deal": 2500,
       "bot": [700, 1500],
       "pause": [400, 900],
       "hold": 30000,
+      "exit": 5000,
       "empty": 600000,
       // Browsers slow pings to one a minute in background tabs.
       "silent": 75000

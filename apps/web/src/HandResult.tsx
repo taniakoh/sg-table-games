@@ -1,16 +1,18 @@
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { kindOf, type HandResult as Result, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
+import { AllHands, useFlip, winningSets } from './AllHands.js';
 import { Avatar } from './Avatar.js';
-import { Clock } from './Countdown.js';
+import { NextHand } from './Countdown.js';
+import { IconButton } from './Icon.js';
 import { LeaveGame } from './LeaveGame.js';
-import { AgainButton, LeaveButton, ReadyButton } from './PaintedButton.js';
-import { Order } from './Order.js';
+import { AgainButton, ReadyButton, ShowButton } from './PaintedButton.js';
 import { Reaction, reactionTo } from './Reaction.js';
 import { Sets } from './Sets.js';
 import { TableTop } from './TableTop.js';
 import { SmallTile } from './Tile.js';
-import { playerName, shortLine } from './names.js';
+import { Why } from './Why.js';
+import { handsShown, playerName } from './names.js';
 import { pointsAt, startsAt, usePayout } from './points.js';
 import type { LobbyMessage } from './useTable.js';
 import './result.css';
@@ -42,9 +44,8 @@ export function bills(payments: number[], you: Seat | null, name: (seat: Seat) =
 
 function WinningHand({ winner, result }: { winner: SeatView; result: Win }) {
   const tile = (t: Tile) => <SmallTile key={t} tile={t} marked={t === result.tile} />;
-  const held = (winner.hand ?? []).filter((t) => t !== result.tile).sort((a, b) => a - b);
   // Eight flowers win whatever is in the hand, so the flowers are the hand.
-  const sets = result.tile === null ? [winner.bonus.slice(0, 4), winner.bonus.slice(4)] : result.sets ?? [held, [result.tile]];
+  const sets = result.tile === null ? [winner.bonus.slice(0, 4), winner.bonus.slice(4)] : winningSets(winner.hand ?? [], result);
   const melds = result.tile === null ? [] : winner.melds;
   const count = [...sets, ...melds.map((m) => m.tiles)].reduce((n, s) => n + s.length, 0);
   return (
@@ -63,7 +64,7 @@ function Tai({ winner, result }: { winner: SeatView; result: Win }) {
       <ul className="lines">
         {result.lines.map((l) => (
           <li key={l.name}>
-            <span>{l.name}</span>
+            <span><Why line={l.name} /></span>
             {l.kinds?.map((k) => all.find((t) => kindOf(t) === k)).map((t) => t !== undefined && <SmallTile key={t} tile={t} />)}
             <b>{l.tai}</b>
           </li>
@@ -87,12 +88,30 @@ function Paid({ points, change, ms }: { points: number; change: number; ms: numb
   );
 }
 
+/** The sign to agree, what it is for, and the people who have. It shakes once when somebody else is the first. Bots always agree, so they are left out. */
+function Agree({ table, lobby }: Pick<Props, 'table' | 'lobby'>) {
+  const on = table.you !== null && table.seats[table.you].agreed;
+  const who = ([0, 1, 2, 3] as Seat[]).filter((s) => table.seats[s].agreed && !table.seats[s].bot && !table.seats[s].away);
+  const names = who.map((s) => playerName(table, s)).join(', ');
+  return (
+    <div className={who.length > 0 && !on ? 'next-step asked' : 'next-step'}>
+      <ShowButton on={on} onClick={() => lobby({ type: 'lobby', op: 'show', on: !on })} />
+      <p>
+        <strong>Show hands</strong>
+        {who.length > 0 ? <span className="who" role="img" aria-label={`Want to show hands: ${names}`} title={names}>{who.map((s) => <Avatar key={s} seat={s} info={table.seats[s]} />)}</span> : 'If everyone agrees'}
+      </p>
+    </div>
+  );
+}
+
 export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
   const result = game.result!;
   const ms = usePayout(hold);
   const name = (seat: Seat) => playerName(table, seat);
   const over = game.phase === 'game-over';
   const { best } = game;
+  const shown = handsShown(game);
+  const flip = useFlip(game);
   const ready = table.you !== null && table.seats[table.you].ready;
   const win = result.type === 'win' ? result : null;
   const winner = win && game.seats[win.winner];
@@ -101,8 +120,10 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
   return (
     <section className="result">
       <div className="won">
-        {!over && <LeaveGame table={table} leave={() => lobby({ type: 'lobby', op: 'leave' })} />}
-        {table.you !== null && <Reaction word={reactionTo(game)} hold={hold} />}
+        {over
+          ? <IconButton icon="leave" label="Back to lobby" className="leave-game" onClick={() => lobby({ type: 'lobby', op: 'back' })} />
+          : <LeaveGame table={table} leave={() => lobby({ type: 'lobby', op: 'leave' })} />}
+        {table.you !== null && !shown && <Reaction word={reactionTo(game)} hold={hold} />}
         <header>
           {winner && <Avatar seat={winner.seat} info={table.seats[winner.seat]} />}
           <div>
@@ -112,21 +133,20 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
         </header>
         <div className="laid">
           <TableTop />
-          {win && winner && <WinningHand winner={winner} result={win} />}
+          {shown ? <AllHands table={table} game={game} flip={flip} /> : win && winner && <WinningHand winner={winner} result={win} />}
           <div className="actions">
             {over ? (
-              <>
+              <div className="next-step">
                 <AgainButton onClick={() => lobby({ type: 'lobby', op: 'start' })} />
-                <LeaveButton onClick={() => lobby({ type: 'lobby', op: 'back' })} />
-              </>
+                <p><strong>Play again</strong></p>
+              </div>
             ) : (
-              <>
+              <div className="next-step">
                 <ReadyButton ready={ready} onClick={() => lobby({ type: 'lobby', op: 'ready' })} />
-                <Clock endsAt={endsAt} total={null} />
-                {ready ? <p className="waiting"><strong>You're ready</strong>Waiting for the others</p> : <span>Next hand</span>}
-              </>
+                <p><strong>{ready ? "You're ready" : 'Ready'}</strong><NextHand endsAt={endsAt} /></p>
+              </div>
             )}
-            {table.you !== null && <Order seat={table.you} fresh={false} />}
+            {table.you !== null && !shown && <Agree table={table} lobby={lobby} />}
           </div>
         </div>
       </div>
@@ -149,7 +169,7 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
           ))}
         </ol>
         {over && best && (
-          <p className="best">Biggest hand: {name(best.seat)}, {best.tai} tai in hand {best.handNumber + 1} ({best.lines.map((l) => shortLine(l.name)).join(', ')})</p>
+          <p className="best">Biggest hand: {name(best.seat)}, {best.tai} tai in hand {best.handNumber + 1}: {best.lines.map((l, i) => <Fragment key={l.name}>{i > 0 && ', '}<Why line={l.name} short /></Fragment>)}</p>
         )}
       </div>
     </section>

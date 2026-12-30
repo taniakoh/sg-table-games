@@ -4,14 +4,14 @@ import { serve, type Dish } from './sound.js';
 
 /* What people have in front of them at a kopitiam, seen from slightly above like the stools. Drawn for this game. */
 
-const CHINA = '#f7f1e2', SHADE = '#d8cdb4', RIM = '#2f7a5c';
+const CHINA = '#f3f8f5', SHADE = '#bccdc3', RIM = '#2f7a5c';
 
 const Plate = () => (
   <>
     <ellipse cx={50} cy={55} rx={47} ry={42} fill={SHADE} />
     <ellipse cx={50} cy={51} rx={47} ry={42} fill={CHINA} />
     <ellipse cx={50} cy={51} rx={42.5} ry={37.5} fill="none" stroke={RIM} strokeWidth={2.5} />
-    <ellipse cx={50} cy={52} rx={32} ry={27} fill="#ebe2cd" />
+    <ellipse cx={50} cy={52} rx={32} ry={27} fill="#e0eae4" />
   </>
 );
 
@@ -33,7 +33,7 @@ const Kopi = () => (
     <path d="M31 37Q38 28 54 28" fill="none" stroke="#a8673a" strokeWidth={3} strokeLinecap="round" />
     </g>
     <g className="splash" fill="#4a2413"><circle cx={34} cy={30} r={4.5} /><circle cx={52} cy={26} r={3.5} /><circle cx={68} cy={31} r={4} /></g>
-    <g className="steam" fill="none" stroke="#fffaf0" strokeWidth={4} strokeLinecap="round">
+    <g className="steam" fill="none" stroke="#f8fbf9" strokeWidth={4} strokeLinecap="round">
       <path d="M42 26Q35 17 42 9T42 -8" /><path d="M58 26Q51 17 58 9T58 -8" />
     </g>
   </svg>
@@ -49,7 +49,7 @@ const TehPeng = () => (
     <path d="M62 87Q68 85 71 83L76 36H67Z" fill="#a55f30" />
     <ellipse cx={50} cy={29} rx={30} ry={15} fill="#f3f7f1" />
     <ellipse cx={50} cy={30} rx={26} ry={12} fill="#d59561" />
-    <g className="ice" fill="#f6e3cd" stroke="#fffaf0" strokeWidth={1.5} strokeLinejoin="round">
+    <g className="ice" fill="#f6e3cd" stroke="#f8fbf9" strokeWidth={1.5} strokeLinejoin="round">
       <path d="M32 27L43 22L50 29L39 35Z" /><path d="M52 33L61 26L70 31L62 38Z" />
     </g>
     <path className="straw" d="M56 31L69 -4" stroke="#c2412a" strokeWidth={6} strokeLinecap="round" />
