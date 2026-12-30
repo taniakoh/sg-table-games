@@ -1,2 +1,0 @@
-/* A tile on its way to the discards. It flies over the table, even while that is dimmed for a claim, but under the plate and the menu. */
-.thrown { position: fixed; z-index: 2; pointer-events: none; }

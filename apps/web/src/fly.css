@@ -1,0 +1,2 @@
+/* A tile on its way across the table. A thrown one flies over the table, even while that is dimmed for a claim, but under the plate and the menu. A set flies on top of its cut-in. */
+.flying { position: fixed; z-index: 2; pointer-events: none; }

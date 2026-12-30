@@ -1,11 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
 import { newCall, startOf, tileSpots, type Spots } from './Callout.js';
-import './throw.css';
+import { fly, hide } from './fly.js';
 
 /** Milliseconds. The discard sound starts with the flight, and its recordings all knock on the table 90 to 150 ms in, so the tile lands on the knock. */
 const FLY_TIME = 150;
-const SETTLE_TIME = 200;
 
 /** The tile that was just thrown, if any. `was` is null for someone who has only now joined or come back, and they see it already lying there. */
 export function newThrow(was: PlayerView | null, now: PlayerView): { seat: Seat; tile: Tile } | null {
@@ -38,53 +37,11 @@ export function useThrows(board: RefObject<HTMLElement | null>, game: PlayerView
     const el = board.current!.querySelector<HTMLElement>('.discards :is(.latest, .marked)');
     // The floating window shows no tiles.
     if (!el || !from?.width || !el.offsetWidth) return;
-    const land = fly(board.current!, el, from, () => { flying.current = null; });
+    const show = hide(el);
+    // Other players' tiles are seen edge on, so only one from your own hand sets off at the size it had.
+    const land = fly(board.current!, el, from, { time: FLY_TIME, easing: 'cubic-bezier(0.3, 0, 0.75, 0.85)', lift: 1.5 }, () => { show(); flying.current = null; });
     flying.current = { tile: thrown.tile, land };
   });
 
   useEffect(() => () => flying.current?.land(), []);
-}
-
-/**
- * Flies a copy of the tile, while the real one waits unseen in its place. Moving the real one would mislead `useFit`,
- * which measures the discards, and a cut-in, which starts from where the discard lies. Returns a way to land it early.
- */
-function fly(board: HTMLElement, el: HTMLElement, from: DOMRect, landed: () => void) {
-  const to = el.getBoundingClientRect();
-  const copy = el.cloneNode(true) as HTMLElement;
-  // The real tile gets its mark as it lands.
-  copy.className = 'tile thrown';
-  copy.removeAttribute('title');
-  copy.removeAttribute('role');
-  copy.removeAttribute('aria-label');
-  copy.setAttribute('aria-hidden', 'true');
-  copy.style.cssText = `left: ${to.x}px; top: ${to.y}px; --small: ${to.width}px`;
-  board.append(copy);
-
-  const x = from.x + from.width / 2 - to.x - to.width / 2;
-  const y = from.y + from.height / 2 - to.y - to.height / 2;
-  // Other players' tiles are seen edge on, so only one from your own hand starts at the size it had. All are nearer to you in the air.
-  const start = Math.max(1.5, from.width / to.width);
-  const flight = copy.animate(
-    [{ transform: `translate(${x}px, ${y}px) scale(${start})` }, { transform: 'scale(1.15)' }],
-    { duration: FLY_TIME, easing: 'cubic-bezier(0.3, 0, 0.75, 0.85)', fill: 'forwards' },
-  );
-  const hidden = el.animate({ opacity: [0, 0] }, { duration: FLY_TIME, fill: 'forwards' });
-  let over = false;
-  const land = () => {
-    if (over) return;
-    over = true;
-    flight.cancel();
-    hidden.cancel();
-    copy.remove();
-    landed();
-  };
-  flight.onfinish = () => {
-    land();
-    el.animate(
-      [{ transform: 'scale(1.15)', zIndex: 1 }, { transform: 'scale(0.96)', zIndex: 1, offset: 0.45 }, { transform: 'none', zIndex: 1 }],
-      { duration: SETTLE_TIME, easing: 'ease-out' },
-    );
-  };
-  return land;
 }

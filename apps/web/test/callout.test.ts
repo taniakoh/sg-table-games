@@ -15,23 +15,23 @@ const view = (melds: object[][], over: Partial<PlayerView> = {}) => ({
 }) as unknown as PlayerView;
 
 it('calls out a pong for whoever made it, with the taken tile in the middle', () => {
-  expect(newCall(view([], { latestDiscard: 125 }), view([[], [], [pong]]))).toEqual({ seat: 2, type: 'pong', tiles: [124, 125, 127], last: 1, claimed: true });
-  expect(newCall(view([[chi]], { latestDiscard: 127 }), view([[chi, pong]]))).toEqual({ seat: 0, type: 'pong', tiles: [124, 127, 125], last: 1, claimed: true });
+  expect(newCall(view([], { latestDiscard: 125 }), view([[], [], [pong]]))).toEqual({ seat: 2, type: 'pong', tiles: [124, 125, 127], last: 1, claimed: true, meld: 0 });
+  expect(newCall(view([[chi]], { latestDiscard: 127 }), view([[chi, pong]]))).toEqual({ seat: 0, type: 'pong', tiles: [124, 127, 125], last: 1, claimed: true, meld: 1 });
 });
 
 it('keeps a chi in order, wherever the taken tile goes', () => {
-  expect(newCall(view([], { latestDiscard: 12 }), view([[], [chi]]))).toEqual({ seat: 1, type: 'chi', tiles: [12, 16, 20], last: 0, claimed: true });
+  expect(newCall(view([], { latestDiscard: 12 }), view([[], [chi]]))).toEqual({ seat: 1, type: 'chi', tiles: [12, 16, 20], last: 0, claimed: true, meld: 0 });
   expect(newCall(view([], { latestDiscard: 20 }), view([[], [chi]]))).toMatchObject({ tiles: [12, 16, 20], last: 2 });
 });
 
 it('tells a claimed gang from one made out of your own hand', () => {
-  expect(newCall(view([], { latestDiscard: 125 }), view([[gang]]))).toEqual({ seat: 0, type: 'gang', tiles: [124, 126, 127, 125], last: 3, claimed: true });
-  expect(newCall(view([[chi, pong]]), view([[chi, added]]))).toEqual({ seat: 0, type: 'gang', tiles: [124, 125, 127, 126], last: 3, claimed: false });
-  expect(newCall(view([], { drawn: 124 }), view([[concealed]]))).toEqual({ seat: 0, type: 'gang', tiles: [125, 126, 127, 124], last: 3, claimed: false });
+  expect(newCall(view([], { latestDiscard: 125 }), view([[gang]]))).toEqual({ seat: 0, type: 'gang', tiles: [124, 126, 127, 125], last: 3, claimed: true, meld: 0 });
+  expect(newCall(view([[chi, pong]]), view([[chi, added]]))).toEqual({ seat: 0, type: 'gang', tiles: [124, 125, 127, 126], last: 3, claimed: false, meld: 1 });
+  expect(newCall(view([], { drawn: 124 }), view([[concealed]]))).toEqual({ seat: 0, type: 'gang', tiles: [125, 126, 127, 124], last: 3, claimed: false, meld: 0 });
 });
 
 it('shows only the backs of a gang that someone else keeps concealed', () => {
-  expect(newCall(view([]), view([[], [], [], [hidden]]))).toEqual({ seat: 3, type: 'gang', tiles: [null, null, null, null], last: 3, claimed: false });
+  expect(newCall(view([]), view([[], [], [], [hidden]]))).toEqual({ seat: 3, type: 'gang', tiles: [null, null, null, null], last: 3, claimed: false, meld: 0 });
 });
 
 it('says nothing for sets that were already there', () => {
@@ -94,6 +94,10 @@ it('fits every set made in real games, from all four seats', () => {
         }
         expect(!!call).toBe(melds(now) > melds(was));
         if (!call) continue;
+        // The set flies to its place tile by tile, so both must hold the same ones.
+        const set = now.seats[call.seat].melds[call.meld!];
+        if (set.tiles.length) expect([...set.tiles].sort()).toEqual([...call.tiles].sort());
+        else expect(call.tiles).toHaveLength(4);
         const kinds = call.tiles.map((t) => (t === null ? null : kindOf(t)));
         if (call.type === 'chi') expect(kinds).toEqual([kinds[0], kinds[0]! + 1, kinds[0]! + 2]);
         else expect(new Set(kinds).size).toBe(1);
