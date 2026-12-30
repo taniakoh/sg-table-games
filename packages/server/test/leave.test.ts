@@ -1,3 +1,5 @@
+import { once } from 'node:events';
+import { WebSocket as Browser } from 'ws';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Player } from '../scripts/player.js';
 import { checkAlone } from './secrets.js';
@@ -185,6 +187,69 @@ describe('leaving in the pause after a discard', () => {
     }
     expect(Math.max(...firsts.map((m) => m.at)) - Math.min(...firsts.map((m) => m.at))).toBeLessThan(100);
     expectNoGame(gone, counts[players.indexOf(gone)]);
+    closeAll(players);
+  }, 30_000);
+});
+
+describe('closing the game', () => {
+  const EXIT = 700;
+  let server: Server;
+  beforeAll(async () => { server = await startServer({ exit: EXIT }); }, 60_000);
+  afterAll(() => server?.close());
+
+  /** Joins as this player over a socket that can close the way a browser does when its page goes. */
+  async function browser(id: string, token: string) {
+    const ws = new Browser(`${server.url.href.replace(/^http/, 'ws')}ws/${id}`);
+    await once(ws, 'open');
+    ws.send(JSON.stringify({ type: 'join', token, instanceId: id }));
+    await once(ws, 'message');
+    return ws;
+  }
+  /** Four people in a game, with the second playing in a browser */
+  async function withBrowser() {
+    const { id, players } = await four(server);
+    const [here, gone] = players;
+    const ws = await browser(id, gone.token);
+    gone.close();
+    await wait(100);
+    expect(table(here).seats[1].connected).toBe(true);
+    return { id, players, here, gone, ws };
+  }
+
+  it('gives up the seat, like Leave', async () => {
+    const { id, players, here, gone, ws } = await withBrowser();
+    const { name } = table(here).seats[1];
+    ws.close(1001);
+    await here.until(() => !table(here).seats[1].connected, 'the exit');
+    expect(table(here).seats[1]).toMatchObject({ name, bot: false });
+    await here.until(() => table(here).seats[1].bot, 'the bot', EXIT + 1_000);
+    expect(table(here).seats[1]).toMatchObject({ name: null, left: name });
+    const back = await new Player(server.url.href, id, gone.token).join();
+    expect(back.latest).toMatchObject({ game: null, table: { you: null, playing: true } });
+    closeAll([...players, back]);
+  }, 30_000);
+
+  it('keeps the seat through a reload', async () => {
+    const { id, players, here, gone, ws } = await withBrowser();
+    ws.close(1001);
+    await here.until(() => !table(here).seats[1].connected, 'the exit');
+    const back = await new Player(server.url.href, id, gone.token).join();
+    await wait(EXIT + 300);
+    expect(table(here).seats[1]).toMatchObject({ bot: false, connected: true, left: null });
+    expect(table(back).you).toBe(1);
+    // Losing the connection afterwards gets the full hold again.
+    back.close();
+    await wait(EXIT + 300);
+    expect(table(here).seats[1]).toMatchObject({ bot: false, away: false, left: null });
+    closeAll(players);
+  }, 30_000);
+
+  it('holds the seat when the connection is lost instead', async () => {
+    const { players, here, ws } = await withBrowser();
+    ws.terminate();
+    await here.until(() => !table(here).seats[1].connected, 'the drop');
+    await wait(EXIT + 300);
+    expect(table(here).seats[1]).toMatchObject({ bot: false, left: null });
     closeAll(players);
   }, 30_000);
 });

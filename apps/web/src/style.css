@@ -344,7 +344,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .player.far .shown { flex-wrap: nowrap; }
 .player.far .bonus { --small: 24px; }
 /* Part of their name, because below it are their tiles */
-.player.far .status { margin: 1px 0 0; padding: 0; background: none; color: var(--dim); }
+.player.far .status { margin: 0; padding: 0; background: none; line-height: 1.35; color: var(--dim); }
 
 /* Tiles other players hold, standing up as one wall: a thin ivory edge on their owner's side, and jade backs towards the table */
 .rack { display: flex; flex: none; border-radius: 3px; box-shadow: 1px 4px 5px #06201b99; }
