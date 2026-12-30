@@ -11,7 +11,7 @@
   --ivory: #fbf7ea;
   --ink: #22262a;
   --accent: #f4c64e;
-  --small: 20px;
+  --small: 28px;
   /* Discord's phone app sets its own names for these. */
   --top: var(--discord-safe-area-inset-top, env(safe-area-inset-top));
   --right: var(--discord-safe-area-inset-right, env(safe-area-inset-right));
@@ -39,12 +39,14 @@ fieldset:disabled { opacity: 0.6; }
   padding: 4px 14px; border-radius: 14px; background: var(--accent); color: var(--ink); white-space: nowrap;
 }
 
+.announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 button {
   min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--felt-deep); color: var(--text); font: inherit; font-weight: 600;
   touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
-button:not(:disabled) { cursor: pointer; }
+button:not(:disabled, [aria-disabled='true']) { cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 button.main, button.hu { background: var(--accent); border-color: var(--accent); color: var(--ink); }
 button.main:disabled { opacity: 0.6; }
@@ -62,12 +64,15 @@ button.main:disabled { opacity: 0.6; }
 
 .tile {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: var(--small); height: calc(var(--small) * 1.3);
+  /* A long name such as Centipede makes its tile wider. */
+  min-width: var(--small); height: calc(var(--small) * 1.3);
   border-radius: 3px; background: var(--ivory); font-size: calc(var(--small) * 0.52);
 }
-.tile .face:not(:has(b)) { font-size: 1.45em; }
+.face small { font: 600 10px/1 system-ui, sans-serif; }
+.tile .face:has(small) { padding: 0 2px; font-size: 1.25em; }
 .tile.back { background: #4d8f7f; border: 2px solid var(--ivory); }
-.tile.marked { outline: 3px solid var(--accent); }
+.tile.latest { outline: 2px solid var(--text); outline-offset: 1px; }
+.tile.marked { outline: 3px solid var(--accent); box-shadow: 0 0 10px 3px var(--accent); }
 
 /* ---------------------------------------------------------------- table */
 
@@ -90,6 +95,7 @@ button.main:disabled { opacity: 0.6; }
 }
 /* Only a very crowded table on a small phone needs to scroll. */
 .tiles { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.tiles.crowded { --small: 22px; }
 .player.active { border-color: var(--accent); }
 .player header { display: flex; align-items: baseline; gap: 6px; }
 .player header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -97,7 +103,7 @@ button.main:disabled { opacity: 0.6; }
 .wind.dealer { color: var(--accent); }
 .points { font-variant-numeric: tabular-nums; }
 .count { font-size: 12px; color: var(--quiet); }
-.shown, .discards { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 4px 1px 3px; }
+.shown, .discards { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 4px 3px; }
 .discards { gap: 2px; margin-top: 4px; border-top: 1px solid var(--line); }
 .meld { display: inline-flex; flex-wrap: wrap; gap: 1px; }
 .meld.concealed { outline: 1px dashed var(--quiet); outline-offset: 1px; }
@@ -123,7 +129,8 @@ button.main:disabled { opacity: 0.6; }
 .hand button.drawn { margin-left: var(--drawn); }
 .hand button[aria-pressed='true'] { transform: translateY(-8px); outline: 3px solid var(--accent); }
 .hand .face { padding-bottom: 4px; }
-.hand .face:not(:has(b)) { font-size: 28px; }
+.hand .face:has(small) { font-size: 28px; }
+.hand .face small { font-size: 12px; }
 
 /* ---------------------------------------------------------------- lobby and results */
 
@@ -154,7 +161,7 @@ button.main:disabled { opacity: 0.6; }
 .joining { position: fixed; inset: 40vh 0 auto; text-align: center; }
 
 .result { height: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; }
-.details { --small: 26px; max-height: 100%; overflow-y: auto; }
+.details { --small: 30px; max-height: 100%; overflow-y: auto; }
 .details h2 { font-size: 20px; }
 .details .shown { padding: 8px 4px; gap: 5px 8px; }
 .tai { list-style: none; columns: 2; column-gap: 20px; }
@@ -169,17 +176,25 @@ button.main:disabled { opacity: 0.6; }
 /* ---------------------------------------------------------------- other sizes */
 
 @media (min-width: 1000px) and (min-height: 600px) {
-  :root { --small: 32px; }
+  :root, .tiles.crowded { --small: 36px; }
+  .face small { font-size: 12px; }
+  .hand .face small { font-size: 16px; }
   body { font-size: 16px; }
   .count { font-size: 14px; }
   .hand button { height: 92px; font-size: 28px; }
-  .hand .face:not(:has(b)) { font-size: 40px; }
+  .hand .face:has(small) { font-size: 40px; }
   .result { align-content: center; }
 }
 
 /* Tighter gaps keep 14 tiles in one row on small phones. */
 @media (max-width: 720px) {
   .hand { --gap: 2px; --drawn: 6px; }
+}
+
+/* The panels of a small phone held sideways have less room for tiles. */
+@media (max-width: 760px) and (max-height: 500px) {
+  :root { --small: 22px; }
+  .tiles.crowded { --small: 20px; }
 }
 
 /* Too narrow for one row: 14 x 44 px, the gaps and the page edges come to 664 px. */

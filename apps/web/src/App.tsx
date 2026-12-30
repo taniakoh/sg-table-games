@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ERRORS } from './names.js';
+import { ERRORS, announcement } from './names.js';
 import { HandResult } from './HandResult.js';
 import { Lobby } from './Lobby.js';
 import { browserSession, discordSession, inDiscord, type Session } from './session.js';
@@ -34,6 +34,10 @@ function Game({ session }: { session: Session }) {
     <main>
       <p role="status">
         {status === 'lost' ? 'Connection lost. Reconnecting…' : error && ERRORS[error]}
+      </p>
+      {/* Always on the page, because screen readers only announce changes to something already there. */}
+      <p className="announcement" aria-live="polite">
+        {status === 'live' && current?.game && announcement(current.table, current.game)}
       </p>
       {!current && status === 'joining' && !error && <p className="joining">Joining the table…</p>}
       {/* Shows the last known table while reconnecting, with every button off. */}

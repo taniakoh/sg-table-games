@@ -117,6 +117,8 @@ export interface GameState {
   result: HandResult | null;
   /** Missing from games saved before this was recorded */
   best?: BestHand | null;
+  /** The last tile discarded this hand, until somebody claims it. Missing from older saved games. */
+  latestDiscard?: Tile | null;
 }
 
 export type GameEvent =
