@@ -1,7 +1,7 @@
 import type { PlayerView } from '@sg-table-games/mahjong';
 
 /** Every sound is made here from noise and tones, so there are no recordings to license or load. */
-export type Cue = 'discard' | 'claim' | 'turn' | 'win' | 'draw';
+export type Cue = 'discard' | 'claim' | 'turn' | 'win' | 'draw' | 'dice';
 
 const tilesClaimed = (g: PlayerView) => g.seats.reduce((n, s) => n + s.melds.reduce((m, set) => m + (set.tiles.length || 4), 0), 0);
 
@@ -93,6 +93,8 @@ export function play(cue: Cue) {
     case 'win':
       [523, 659, 784, 1047].forEach((f, i) => tone(a, t + 0.15 + i * 0.11, f, 0.45, 0.5));
       return [0, 0.05, 0.09].forEach((d) => clack(a, t + d, 1900, 0.8));
+    // Two dice bouncing to a stop, in time with dice.css
+    case 'dice': return [0.3, 0.42, 0.52, 0.6, 0.72, 0.8, 0.98].forEach((d, i) => clack(a, t + d, 3000 + (i % 3) * 450, 0.7 - i * 0.07));
     case 'draw': return [[0, 392], [0.18, 330]].forEach(([d, f]) => tone(a, t + d, f, 0.4, 0.45));
   }
 }

@@ -350,9 +350,11 @@ export class Table extends DurableObject<Env> {
     const pause = by && before && game.needsPause(before, by.action) ? between(TIMINGS.pause) : 0;
     const shownAt = now + pause;
     const limit = this.timeLimit();
+    // Timers start after the opening, but a person who has seen enough may already move.
+    const from = shownAt + (game.hasOpening(step) ? TIMINGS.opening : 0);
     t.oldestVersion = game.versionOf(step.state);
-    t.deadline = limit === null ? null : shownAt + limit;
-    t.botAt = this.waiting('bot').length ? shownAt + between(TIMINGS.bot) : null;
+    t.deadline = limit === null ? null : from + limit;
+    t.botAt = this.waiting('bot').length ? from + between(TIMINGS.bot) : null;
     t.held = pause ? { at: shownAt, events: step.events } : null;
     for (const s of t.seats) s!.ready = false;
     this.save();

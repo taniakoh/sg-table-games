@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Dice, justStarted, rollText } from './Dice.js';
 import { ERRORS, announcement } from './names.js';
 import { HandResult } from './HandResult.js';
 import { Lobby } from './Lobby.js';
@@ -38,6 +39,16 @@ function Game({ session }: { session: Session }) {
     last.current = game;
   }, [game]);
 
+  // Before the screen is painted, so that the table does not flash up ahead of the dice
+  const seen = useRef(current);
+  const [rolling, setRolling] = useState(false);
+  useLayoutEffect(() => {
+    if (justStarted(seen.current, current)) setRolling(true);
+    // Somebody skipped the dice and has already moved.
+    else if (!game || game.version > 0) setRolling(false);
+    seen.current = current;
+  }, [current, game]);
+
   return (
     <main>
       <p role="status">
@@ -45,7 +56,7 @@ function Game({ session }: { session: Session }) {
       </p>
       {/* Always on the page, because screen readers only announce changes to something already there. */}
       <p className="announcement" aria-live="polite">
-        {status === 'live' && current?.game && announcement(current.table, current.game)}
+        {status === 'live' && current?.game && `${rolling ? `${rollText(current.table, current.game)} ` : ''}${announcement(current.table, current.game)}`}
       </p>
       {!current && status === 'joining' && !error && <p className="joining"><span>Joining the table…</span></p>}
       {/* Shows the last known table while reconnecting, with every button off. */}
@@ -57,6 +68,7 @@ function Game({ session }: { session: Session }) {
             : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} />
         )}
       </fieldset>
+      {rolling && current?.game?.dice && <Dice table={current.table} game={current.game} done={() => setRolling(false)} />}
     </main>
   );
 }

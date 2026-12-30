@@ -6,7 +6,7 @@ Fix what the first group game showed, then make the big moments easier to follow
 
 - [x] Everything a player reads uses Singapore terms, such as gang, zimo and shooter.
 - [x] Every chi, pong and gang you could make shows its tiles before you choose.
-- [ ] Dice pick the first dealer, and everyone sees the roll ([#11](https://github.com/taniakoh/sg-table-games/issues/11)).
+- [x] Dice pick the first dealer, and everyone sees the roll ([#11](https://github.com/taniakoh/sg-table-games/issues/11)).
 - [ ] Chi, pong, gang and hu are animated, and nobody has to wait for an animation ([#6](https://github.com/taniakoh/sg-table-games/issues/6), [#13](https://github.com/taniakoh/sg-table-games/issues/13)).
 - [ ] A how-to-play guide opens inside the game ([#10](https://github.com/taniakoh/sg-table-games/issues/10)).
 - [ ] The group plays another full game and can tell what they are claiming.
