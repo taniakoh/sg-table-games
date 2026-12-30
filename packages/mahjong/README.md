@@ -16,7 +16,7 @@ npm run build                  # writes dist/
 ## Using it
 
 ```ts
-import { apply, botAction, createGame, eventFor, newSeed, nextHand, viewFor } from '@void-deck-mahjong/engine';
+import { apply, botAction, createGame, eventFor, newSeed, nextHand, viewFor } from '@sg-table-games/mahjong';
 
 let { state, events } = createGame({ minTai: 1, taiLimit: 5 }, newSeed());
 

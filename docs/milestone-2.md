@@ -16,6 +16,7 @@ Four browser tabs play a full one-wind game through a real server. No Discord co
 - `GET /ws/:tableId` upgrades to a WebSocket and routes to that table.
 - Save `GameState` and the seats after every accepted action, before broadcasting.
 - Use Durable Object alarms for turn, claim and bot timers so they survive a restart. Timer lengths are in the spec's house rules.
+- Call mahjong through one small adapter file, so the rest of the server knows nothing about tiles. See `games.md`.
 - Messages follow the spec's table: `join`, `action`, `lobby` in; `view`, `events`, `error` out. Validate every incoming message.
 - `action` carries the last seen `version` and a unique action ID. Reject old versions and ignore repeated IDs. A claim answer is still valid if the version rose only because another player answered the same claim.
 - Hold every post-discard update for a short random pause, for all players alike, including when nobody can claim.

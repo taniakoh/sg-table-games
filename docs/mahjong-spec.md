@@ -1,4 +1,4 @@
-# Singapore mahjong for Discord: product spec
+# Mahjong: product spec
 
 Dec 30, 2026
 
@@ -254,7 +254,7 @@ The defaults above stand until these are answered.
 - [ ] Does the deal pass after a drawn hand that included a kong? Default: no. [singaporemahjong.com](https://www.singaporemahjong.com/rules) says it does.
 - [ ] Does feeding a third dragon pong or fourth wind pong make that player pay for a later self-draw (包)? Default: not in version 1.
 - [ ] Should Fei tiles move into version 1?
-- [x] What is the game called? Void Deck Mahjong.
+- [ ] What is the app called? Working title: SG Table Games.
 
 ## Sources
 

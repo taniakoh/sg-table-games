@@ -1,5 +1,5 @@
 {
-  "name": "void-deck-mahjong",
+  "name": "sg-table-games",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
   "scripts": {
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "demo": "npm run demo -w @void-deck-mahjong/engine",
-    "simulate": "npm run simulate -w @void-deck-mahjong/engine --"
+    "demo": "npm run demo -w @sg-table-games/mahjong",
+    "simulate": "npm run simulate -w @sg-table-games/mahjong --"
   }
 }
