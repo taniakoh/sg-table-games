@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
+import { fly, hide } from './fly.js';
 import { playerName } from './names.js';
 import { GREEN, INK, RED, line, reseed, star, word, type P } from './Print.js';
 import { HiddenTile, SmallTile } from './Tile.js';
@@ -11,6 +12,9 @@ import './callout.css';
 export const CALL_TIME = 1300;
 /** How long the last tile travels. callout.css waits for it. */
 const FLY_TIME = 260;
+/** When the finished set leaves for its place on the table, just as the cut-in starts to fade in callout.css, and how long it takes */
+const LEAVES = CALL_TIME * 0.88;
+const HOME_TIME = 300;
 
 export interface Call {
   seat: Seat;
@@ -21,6 +25,8 @@ export interface Call {
   last: number;
   /** True if that one was somebody else's. Otherwise it came from the caller's own hand. */
   claimed: boolean;
+  /** Which of the caller's sets it is. A hu makes none. */
+  meld?: number;
   /** Whose hand it came from, for a hu that robs a gang */
   robbed?: Seat;
 }
@@ -48,7 +54,7 @@ export function newCall(was: PlayerView | null, now: PlayerView | null): Call | 
     const { type, tiles, concealed } = melds[index];
     const pong = before[index];
     const claimed = !pong && !concealed;
-    const call = { seat, type: type === 'kong' ? 'gang' as const : type, claimed };
+    const call = { seat, type: type === 'kong' ? 'gang' as const : type, claimed, meld: index };
     if (!tiles.length) return { ...call, tiles: [null, null, null, null], last: 3 };
     const completes = pong ? tiles.find((t) => !pong.tiles.includes(t)) : tiles.find((t) => t === (claimed ? was.latestDiscard : was.drawn));
     const last = completes ?? tiles.at(-1)!;
@@ -74,8 +80,8 @@ export function tileSpots(): Spots {
   };
 }
 
-/** Where the last tile of a call comes from */
-export function startOf(call: Call, was: PlayerView, spots: Spots): DOMRect | null {
+/** Where the last tile of a call comes from. A thrown tile starts the same way, as one that nobody claimed. */
+export function startOf(call: Omit<Call, 'type'> & { type?: Call['type'] }, was: PlayerView, spots: Spots): DOMRect | null {
   if (call.claimed && call.robbed === undefined) return spots.discard;
   const place = PLACES[((call.robbed ?? call.seat) - was.you + 4) % 4];
   if (place !== 'near') return spots[place];
@@ -106,13 +112,53 @@ const WORDS = { ...SETS, hu: painted('HU', 208) };
 
 interface Props { call: Call; you: Seat; table: Snapshot['table']; /** Where the tile that completes it was */ from: DOMRect | null; done: () => void }
 
-/** Someone's chi, pong, gang or hu: their picture bursts in from their side of the table, the tile that completes the set flies in, and the word slams down. It never takes a tap, so nobody has to wait for it. */
+/** Where the set of a call lies on the table */
+function setOf(call: Call, you: Seat): HTMLElement | null {
+  if (call.meld === undefined) return null;
+  const place = PLACES[(call.seat - you + 4) % 4];
+  const sets = document.querySelector(place === 'near' ? '.hand > .shown' : `.player.${place} .shown`);
+  return (sets?.children[call.meld] as HTMLElement | undefined) ?? null;
+}
+
+/** Someone's chi, pong, gang or hu: their picture bursts in from their side of the table, the tile that completes the set flies in, and the word slams down. Then the set flies to its place on the table. It never takes a tap, so nobody has to wait for it. */
 export function Callout({ call, you, table, from, done }: Props) {
   const finish = useRef(done);
   finish.current = done;
-  useEffect(() => {
-    const timer = setTimeout(() => finish.current(), CALL_TIME);
-    return () => clearTimeout(timer);
+  const layer = useRef<HTMLDivElement>(null);
+  // Before the screen is painted, so that the set does not show in its place ahead of the cut-in
+  useLayoutEffect(() => {
+    const set = setOf(call, you);
+    if (!set?.offsetWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const timer = setTimeout(() => finish.current(), CALL_TIME);
+      return () => clearTimeout(timer);
+    }
+    // A pong that grows into a gang stays where it is, and only its fourth tile is missing.
+    const grown = call.type === 'gang' && !call.claimed && !set.classList.contains('concealed');
+    const show = hide(grown ? set.lastElementChild as HTMLElement : set);
+    let landing: (() => void)[] = [];
+    let landed = 0;
+    let gone = false;
+    const home = () => {
+      show();
+      if (++landed === landing.length && !gone) finish.current();
+    };
+    const leaving = setTimeout(() => {
+      // Shrunk to the floating window meanwhile, which shows no sets
+      if (!set.offsetWidth) return finish.current();
+      const called = layer.current!.querySelector<HTMLElement>('.called')!;
+      const from = [...called.children].map((tile) => tile.firstElementChild!.getBoundingClientRect());
+      hide(called);
+      landing = [...set.children].map((tile, i) => fly(layer.current!, tile as HTMLElement, from[i], { time: HOME_TIME, easing: 'cubic-bezier(0.45, 0, 0.6, 1)' }, home));
+    }, LEAVES);
+    // In case the tiles never land, such as while the page is hidden. By now the cut-in has faded, so waiting on a slow phone costs nothing.
+    const timer = setTimeout(() => finish.current(), LEAVES + HOME_TIME + 1000);
+    return () => {
+      gone = true;
+      clearTimeout(leaving);
+      clearTimeout(timer);
+      landing.forEach((land) => land());
+      show();
+    };
   }, []);
 
   const last = useRef<HTMLSpanElement>(null);
@@ -132,6 +178,7 @@ export function Callout({ call, you, table, from, done }: Props) {
   const art = WORDS[call.type];
   return (
     <div
+      ref={layer}
       className={`callout ${call.type} ${PLACES[(call.seat - you + 4) % 4]}`}
       style={{ '--call': `${CALL_TIME}ms`, '--fly': `${FLY_TIME}ms` } as CSSProperties}
       aria-hidden="true"
