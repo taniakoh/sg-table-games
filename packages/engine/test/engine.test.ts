@@ -1,0 +1,211 @@
+import { describe, expect, it } from 'vitest';
+import {
+  IllegalAction, apply, createGame, eventFor, kindOf, legalActions, nextHand, timeoutAction, viewFor,
+  type Action, type GameState, type Seat,
+} from '../src/index.js';
+import { kind, table, testSeed, tileIn } from './helpers.js';
+
+const types = (s: GameState, seat: Seat) => [...new Set(legalActions(s, seat).map((a) => a.type))].sort();
+const discard = (s: GameState, seat: Seat, t: string) => apply(s, seat, { type: 'discard', tile: tileIn(s, seat, t) }).state;
+const act = (s: GameState, seat: Seat, a: Action) => apply(s, seat, a).state;
+
+const JUNK = '147d 258b 369c ESWN'; // no claims on most tiles
+const JUNK2 = '258d 369b 147c ESWN';
+
+describe('claims', () => {
+  it('only the next player can chi, and pong beats chi', () => {
+    let s = table(['5c 147d 258b 369c ESWN', '46c 11d 22b 33b 99d 88d G', '55c 11b 44b 66b 77b 99b H', JUNK2]);
+    s = discard(s, 0, '5c');
+    expect(types(s, 1)).toEqual(['chi', 'pass']);
+    expect(types(s, 2)).toEqual(['pass', 'pong']);
+    expect(types(s, 3)).toEqual([]);
+    const chi = legalActions(s, 1).find((a) => a.type === 'chi')!;
+    s = act(s, 1, chi);
+    expect(s.phase).toBe('claim'); // waits for the pong
+    s = act(s, 2, { type: 'pong' });
+    expect(s.turn).toBe(2);
+    expect(s.players[2].melds[0]).toMatchObject({ type: 'pong', from: 0, kind: kind('5c') });
+    expect(s.players[0].discards).toEqual([]);
+    expect(types(s, 2)).toEqual(['discard']);
+  });
+
+  it('settles as soon as nobody can outrank the best claim', () => {
+    let s = table(['5c 147d 258b 369c ESWN', '46c 11d 22b 33b 99d 88d G', '55c 11b 44b 66b 77b 99b H', JUNK2]);
+    s = discard(s, 0, '5c');
+    s = act(s, 2, { type: 'pong' }); // seat 1 could only chi
+    expect(s.turn).toBe(2);
+  });
+
+  it('two players calling hu: the next in turn order wins, whoever answers first', () => {
+    const ready = '456b 678b 345c 99b'; // waits on 1d or 4d with 23d
+    let s = table(['4d 178d 258b 69c ESWN', '111b ESWN 111c 789c', `23d ${ready}`, '23d 234b 567c 345d 88c']);
+    s = discard(s, 0, '4d');
+    s = act(s, 3, { type: 'hu' });
+    expect(s.phase).toBe('claim');
+    s = act(s, 2, { type: 'hu' });
+    expect(s.result).toMatchObject({ type: 'win', winner: 2, from: 0, tai: 4 });
+    expect(s.players.map((p) => p.points)).toEqual([968, 1000, 1032, 1000]);
+  });
+
+  it('does not offer hu below the minimum tai', () => {
+    const hands = ['3d 147d 258b 69c ESWN', '12d 456b 777c 345c 99b', JUNK2, JUNK];
+    expect(legalActions(discard(table(hands), 0, '3d'), 1)).not.toContainEqual({ type: 'hu' });
+  });
+
+  it('a player who passes cannot claim that tile again until after their next turn', () => {
+    let s = table(['4d 178d 258b 69c ESWN', '4d 11b 22b ESWN 11c 88c', '23d 456b 678b 345c 99b', JUNK2], { next: '7c 1b' });
+    s = discard(s, 0, '4d');
+    s = act(s, 2, { type: 'pass' });
+    expect(s.turn).toBe(1);
+    s = discard(s, 1, '4d');
+    expect(types(s, 2)).not.toContain('hu');
+    expect(s.players[2].barred).toContain(kind('4d'));
+  });
+
+  it('a player cannot win on a tile they just discarded, but can self-draw it', () => {
+    let s = table(['23d 4d 456b 678b 345c 99b', '4d 11b 22b ESWN 11c 88c', JUNK, JUNK2], { next: '7c' });
+    s = discard(s, 0, '4d');
+    while (s.phase === 'claim') for (const x of [1, 2, 3] as Seat[]) if (legalActions(s, x).length) s = act(s, x, { type: 'pass' });
+    s = discard(s, 1, '4d');
+    expect(types(s, 0)).not.toContain('hu');
+  });
+});
+
+describe('kongs', () => {
+  it('a concealed kong pays 4 each and draws a replacement from the back', () => {
+    const s0 = table(['5555c 123d 456b 78b HH', JUNK, JUNK2, '147d 258b 369c ESW R'], { back: ['9b'] });
+    const { state: s, events } = apply(s0, 0, { type: 'kong', kind: kind('5c') });
+    expect(s.players.map((p) => p.points)).toEqual([1012, 996, 996, 996]);
+    expect(kindOf(s.drawn!)).toBe(kind('9b'));
+    const kong = events.find((e) => e.type === 'kong')!;
+    expect(eventFor(kong, 1)).toMatchObject({ meld: { kind: -1, tiles: [] } });
+    expect(eventFor(kong, 0)).toMatchObject({ meld: { kind: kind('5c') } });
+    // 9b completes 789b: the hand is worth only the replacement tai
+    expect(viewFor(s, 0).winning).toMatchObject({ tai: 1 });
+  });
+
+  it('a kong from a discard pays 2 each', () => {
+    let s = table(['5c 147d 258b 369c ESWN', '11d 22b 33b 99d 88d G RR 7b', '555c 11b 44b 66b 77b H N', JUNK2]);
+    s = discard(s, 0, '5c');
+    s = act(s, 2, { type: 'kong', kind: kind('5c') });
+    expect(s.players.map((p) => p.points)).toEqual([998, 998, 1006, 998]);
+    expect(s.players[2].melds[0].tiles).toHaveLength(4);
+  });
+
+  const robbery = () => {
+    const s = table(['4d 789d 258b 1c EE', '23d 456b 678b 345c 99b', JUNK2, '147c 258c 369c ESWN']);
+    const all = s.wall.filter((t) => kindOf(t) === kind('4d')); // the other three 4 dots
+    expect(all).toHaveLength(3);
+    s.wall = s.wall.filter((t) => !all.includes(t));
+    s.players[0].melds = [{ type: 'pong', kind: kind('4d'), tiles: all, concealed: false, from: 1 }];
+    return s;
+  };
+  it('an added kong can be robbed, and then pays nothing', () => {
+    let s = act(robbery(), 0, { type: 'kong', kind: kind('4d') });
+    expect(s.phase).toBe('claim');
+    expect(s.players[0].points).toBe(1000);
+    expect(types(s, 1)).toEqual(['hu', 'pass']);
+    s = act(s, 1, { type: 'hu' });
+    expect(s.result).toMatchObject({ winner: 1, from: 0, tai: 5 });
+    expect(s.players[0].points).toBe(1000 - 64);
+  });
+  it('an added kong pays 2 each once nobody robs it', () => {
+    let s = act(robbery(), 0, { type: 'kong', kind: kind('4d') });
+    s = act(s, 1, { type: 'pass' });
+    expect(s.players[0].points).toBe(1006);
+    expect(s.players[0].melds[0]).toMatchObject({ type: 'kong', concealed: false });
+  });
+  it('only thirteen wonders can rob a concealed kong', () => {
+    const wonders = table(['1111d 258b 369c 456c E', '9d 19b 19c ESWNRGHH', '23d 456b 678b 345c 99b', '258d 47b 47c 22d 33b 66b']);
+    const s = act(wonders, 0, { type: 'kong', kind: kind('1d') });
+    expect(types(s, 1)).toEqual(['hu', 'pass']);
+    expect(types(s, 2)).toEqual([]);
+    expect(viewFor(s, 2).claimable).toBeNull();
+  });
+});
+
+describe('end of the wall', () => {
+  it('the last tile can win but is not discarded', () => {
+    const win = table(['N 147d 258b 369c ESW', '23d 456b 678b 345c 99b', JUNK, '258d 369b 147c ESW R'], { next: '4d', wallLeft: 16 });
+    let s = discard(win, 0, 'N');
+    while (s.phase === 'claim') for (const x of [1, 2, 3] as Seat[]) if (legalActions(s, x).length) s = act(s, x, { type: 'pass' });
+    expect(types(s, 1)).toEqual(['hu', 'pass']);
+    expect(act(s, 1, { type: 'hu' }).result).toMatchObject({ tai: 5 }); // ping hu 4 + last tile 1
+    expect(act(s, 1, { type: 'pass' }).result).toEqual({ type: 'draw' });
+  });
+  it('ends in a draw automatically if the last tile does not win', () => {
+    const s = discard(table(['N 147d 258b 369c ESW', '23d 456b 678b 345c 99b', JUNK, '258d 369b 147c ESW R'], { next: '9d', wallLeft: 16 }), 0, 'N');
+    expect(s.result).toEqual({ type: 'draw' });
+    expect(s.phase).toBe('hand-over');
+  });
+});
+
+describe('special deals', () => {
+  it('heavenly and earthly hands score the limit', () => {
+    const hand = '123d 456b 777c 345c 99b';
+    const heavenly = { ...table([hand, JUNK, JUNK2, JUNK]), discardCount: 0, interrupted: false };
+    expect(viewFor(heavenly, 0).winning).toMatchObject({ tai: 5, lines: [{ name: 'Heavenly hand' }] });
+    let s: GameState = { ...table(['3d 147d 258b 69c ESWN', '12d 456b 777c 345c 99b', JUNK2, JUNK]), discardCount: 0, interrupted: false };
+    s = discard(s, 0, '3d');
+    expect(viewFor(s, 1).winning).toMatchObject({ tai: 5, lines: [{ name: 'Earthly hand' }] });
+  });
+  it('eight flowers win at once for the limit', () => {
+    const s = table(['N 147d 258b 369c ESW', '159d 159b 159c RGHR', JUNK, JUNK2], { back: [] });
+    const eighth = 143;
+    s.players[1].bonus = [136, 137, 138, 139, 140, 141, 142];
+    s.wall.unshift(eighth);
+    const r = discard(s, 0, 'N');
+    const done = r.phase === 'claim' ? act(r, r.claim!.options[2] ? 2 : 3, { type: 'pass' }) : r;
+    expect(done.result).toMatchObject({ type: 'win', winner: 1, from: null, tai: 5, lines: [{ name: 'Eight flowers' }] });
+  });
+});
+
+describe('dealer and rounds', () => {
+  const ended = (winner: Seat | null, extra: Partial<GameState> = {}): GameState => ({
+    ...createGame({}, testSeed(3)).state, phase: 'hand-over', claim: null,
+    result: winner === null ? { type: 'draw' } : { type: 'win', winner, tile: 0, from: null, tai: 1, lines: [], payments: [0, 0, 0, 0] },
+    ...extra,
+  });
+  it('the dealer stays after winning or a draw, and passes otherwise', () => {
+    expect(nextHand(ended(0)).state.dealer).toBe(0);
+    expect(nextHand(ended(null)).state.dealer).toBe(0);
+    expect(nextHand(ended(2)).state).toMatchObject({ dealer: 1, dealPasses: 1, prevailingWind: 0 });
+  });
+  it('the wind changes after four passes', () => {
+    expect(nextHand(ended(0, { dealer: 3, dealPasses: 3 })).state).toMatchObject({ dealer: 0, dealPasses: 0, prevailingWind: 1 });
+  });
+});
+
+describe('safety', () => {
+  it('rejects illegal actions and leaves the state untouched', () => {
+    const s = createGame({}, testSeed(5)).state;
+    const before = JSON.stringify(s);
+    expect(() => apply(s, 1, { type: 'discard', tile: s.players[1].hand[0] })).toThrow(IllegalAction);
+    expect(() => apply(s, 0, { type: 'discard', tile: s.players[1].hand[0] })).toThrow(IllegalAction);
+    expect(() => apply(s, 0, { type: 'chi' } as unknown as Action)).toThrow(IllegalAction);
+    expect(() => apply(s, 0, null as unknown as Action)).toThrow();
+    apply(s, 0, { type: 'discard', tile: s.players[0].hand[0] });
+    expect(JSON.stringify(s)).toBe(before);
+  });
+  it('a view does not change when hidden tiles change', () => {
+    const s = createGame({}, testSeed(6)).state;
+    const other = structuredClone(s);
+    const swap = other.players[1].hand;
+    other.players[1].hand = other.players[2].hand;
+    other.players[2].hand = swap;
+    other.wall.reverse();
+    other.seed = testSeed(7);
+    expect(viewFor(other, 0)).toEqual(viewFor(s, 0));
+    expect(JSON.stringify(viewFor(s, 0))).not.toContain(s.seed);
+  });
+  it('timeouts discard the drawn tile or pass', () => {
+    const s = createGame({}, testSeed(8)).state;
+    expect(timeoutAction(s, 0)).toEqual({ type: 'discard', tile: s.drawn });
+    expect(timeoutAction(s, 1)).toBeNull();
+  });
+  it('rejects bad rules and weak seeds', () => {
+    expect(() => createGame({ minTai: 0 }, testSeed(1))).toThrow();
+    expect(() => createGame({ minTai: 5, taiLimit: 3 }, testSeed(1))).toThrow();
+    expect(() => createGame({}, 'hello')).toThrow();
+  });
+});

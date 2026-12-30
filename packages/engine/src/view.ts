@@ -1,0 +1,86 @@
+import { DEAD_WALL, availableWin, legalActions, seatWind } from './engine.js';
+import type { Score } from './score.js';
+import type { Tile } from './tiles.js';
+import {
+  SEATS, type Action, type GameEvent, type GameState, type HandResult, type HouseRules, type Meld, type Seat,
+} from './types.js';
+
+export interface SeatView {
+  seat: Seat;
+  wind: number;
+  points: number;
+  handCount: number;
+  /** Your own tiles, or the winner's once the hand is over. Otherwise null. */
+  hand: Tile[] | null;
+  /** An opponent's concealed kong has kind -1 and no tiles */
+  melds: Meld[];
+  bonus: Tile[];
+  discards: Tile[];
+}
+
+export interface PlayerView {
+  you: Seat;
+  version: number;
+  rules: HouseRules;
+  handNumber: number;
+  prevailingWind: number;
+  dealer: Seat;
+  phase: GameState['phase'];
+  turn: Seat;
+  drawn: Tile | null;
+  /** Tiles still to be drawn before the hand is a draw */
+  tilesLeft: number;
+  /** The tile you may claim */
+  claimable: { tile: Tile; from: Seat } | null;
+  legal: Action[];
+  /** Tai you would score by choosing hu now */
+  winning: Score | null;
+  seats: SeatView[];
+  result: HandResult | null;
+}
+
+const hideKong = (m: Meld): Meld => ({ ...m, kind: -1, tiles: [] });
+
+/** Everything one player is allowed to know. Send this to clients, never GameState. */
+export function viewFor(state: GameState, seat: Seat): PlayerView {
+  const legal = legalActions(state, seat);
+  const over = state.phase === 'hand-over' || state.phase === 'game-over';
+  const winner = state.result?.type === 'win' ? state.result.winner : null;
+  return {
+    you: seat,
+    version: state.version,
+    rules: { ...state.rules },
+    handNumber: state.handNumber,
+    prevailingWind: state.prevailingWind,
+    dealer: state.dealer,
+    phase: state.phase,
+    turn: state.turn,
+    drawn: state.turn === seat && state.phase === 'turn' ? state.drawn : null,
+    tilesLeft: Math.max(0, state.wall.length - DEAD_WALL),
+    claimable: state.claim && legal.length ? { tile: state.claim.tile, from: state.claim.from } : null,
+    legal,
+    winning: availableWin(state, seat),
+    seats: SEATS.map((s) => {
+      const p = state.players[s];
+      const open = s === seat || (over && s === winner);
+      return {
+        seat: s,
+        wind: seatWind(state, s),
+        points: p.points,
+        handCount: p.hand.length,
+        hand: open ? p.hand.slice() : null,
+        melds: p.melds.map((m) => (m.concealed && !open ? hideKong(m) : { ...m, tiles: m.tiles.slice() })),
+        bonus: p.bonus.slice(),
+        discards: p.discards.slice(),
+      };
+    }),
+    result: state.result,
+  };
+}
+
+/** Removes hidden tiles from an event before it is sent to a player. */
+export function eventFor(event: GameEvent, seat: Seat): GameEvent {
+  if (event.type === 'drew' && event.seat !== seat) return { ...event, tile: null };
+  if (event.type === 'kong' && event.meld.concealed && event.seat !== seat) return { ...event, meld: hideKong(event.meld) };
+  return event;
+}

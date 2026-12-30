@@ -1,0 +1,117 @@
+import type { Kind, Tile } from './tiles.js';
+
+export type Seat = 0 | 1 | 2 | 3;
+export const SEATS: readonly Seat[] = [0, 1, 2, 3];
+
+export interface HouseRules {
+  minTai: number;
+  taiLimit: number;
+  /** true: the discarder pays for everyone */
+  shooterPaysAll: boolean;
+  instantPayouts: boolean;
+  /** Extra tai for a hand with no claimed sets: 0 or 1 */
+  concealedHandTai: number;
+  /** 1 = East only, 4 = full game */
+  winds: number;
+  startingPoints: number;
+}
+
+export const DEFAULT_RULES: HouseRules = {
+  minTai: 1,
+  taiLimit: 5,
+  shooterPaysAll: true,
+  instantPayouts: true,
+  concealedHandTai: 0,
+  winds: 1,
+  startingPoints: 1000,
+};
+
+export interface Meld {
+  type: 'chi' | 'pong' | 'kong';
+  /** Lowest kind in the set */
+  kind: Kind;
+  tiles: Tile[];
+  concealed: boolean;
+  from: Seat | null;
+}
+
+export interface PlayerState {
+  points: number;
+  hand: Tile[];
+  melds: Meld[];
+  bonus: Tile[];
+  discards: Tile[];
+  /** Kinds this player cannot claim for hu, pong or kong until after their next turn */
+  barred: Kind[];
+}
+
+export type Action =
+  | { type: 'discard'; tile: Tile }
+  | { type: 'hu' }
+  | { type: 'chi'; tiles: [Tile, Tile] }
+  | { type: 'pong' }
+  | { type: 'kong'; kind: Kind }
+  | { type: 'pass' };
+
+export interface TaiLine { name: string; tai: number }
+
+export interface PendingClaim {
+  type: 'discard' | 'added-kong' | 'concealed-kong';
+  tile: Tile;
+  from: Seat;
+  options: Partial<Record<Seat, Action[]>>;
+  responses: Partial<Record<Seat, Action>>;
+}
+
+export type HandResult =
+  | { type: 'draw' }
+  | {
+      type: 'win';
+      winner: Seat;
+      /** null for an eight-flowers win */
+      tile: Tile | null;
+      /** null for a self-draw */
+      from: Seat | null;
+      tai: number;
+      lines: TaiLine[];
+      /** Change in points for each seat */
+      payments: number[];
+    };
+
+export interface GameState {
+  rules: HouseRules;
+  seed: string;
+  /** Goes up by one with every accepted action */
+  version: number;
+  handNumber: number;
+  /** 0 East to 3 North */
+  prevailingWind: number;
+  dealer: Seat;
+  /** How many times the deal has passed in this wind */
+  dealPasses: number;
+  wall: Tile[];
+  phase: 'turn' | 'claim' | 'hand-over' | 'game-over';
+  turn: Seat;
+  /** Tile just drawn by the player in turn; null after a chi or pong */
+  drawn: Tile | null;
+  drawnAsReplacement: boolean;
+  discardCount: number;
+  /** Any chi, pong or kong so far this hand */
+  interrupted: boolean;
+  claim: PendingClaim | null;
+  players: PlayerState[];
+  result: HandResult | null;
+}
+
+export type GameEvent =
+  | { type: 'hand-started'; handNumber: number; dealer: Seat; prevailingWind: number }
+  | { type: 'drew'; seat: Seat; tile: Tile | null; replacement: boolean }
+  | { type: 'bonus'; seat: Seat; tile: Tile }
+  | { type: 'instant-payout'; seat: Seat; reason: string; each: number }
+  | { type: 'discarded'; seat: Seat; tile: Tile }
+  | { type: 'claimed'; seat: Seat; meld: Meld }
+  | { type: 'kong'; seat: Seat; meld: Meld }
+  | { type: 'hand-ended'; result: HandResult }
+  | { type: 'game-ended'; points: number[] };
+
+export class IllegalAction extends Error {}

@@ -1,0 +1,53 @@
+# Mahjong engine
+
+Rules engine for Singapore mahjong: dealing, turns, claims, tai scoring, payouts, bots and per-player views. It has no network, timer or Discord code and no runtime dependencies.
+
+## Commands
+
+Run `npm install` once at the repo root, then in this folder:
+
+```
+npm test                       # scoring, claims, kongs, hidden tiles, bot games
+npm run demo                   # prints one hand played by four bots
+npm run simulate -- 200 0.1 1  # games, share of random moves, first seed
+npm run build                  # writes dist/
+```
+
+## Using it
+
+```ts
+import { apply, botAction, createGame, eventFor, newSeed, nextHand, viewFor } from '@sg-mahjong/engine';
+
+let { state, events } = createGame({ minTai: 1, taiLimit: 5 }, newSeed());
+
+viewFor(state, 0);             // what seat 0 may see, including its legal moves
+({ state, events } = apply(state, 0, { type: 'discard', tile })); // throws IllegalAction if not allowed
+events.map((e) => eventFor(e, 2)); // events with hidden tiles removed for seat 2
+botAction(viewFor(state, 3));  // a bot's move, or null if it has nothing to do
+nextHand(state);               // when state.phase is 'hand-over'
+```
+
+`GameState` is plain JSON, so it can be saved after every action.
+
+## What the server must do
+
+- Send clients only `viewFor` and `eventFor` output. Never send `GameState`, which holds the wall and the seed.
+- Take the seat from the logged-in session, not from the message.
+- Pause briefly before sending the result of every discard. The view's `phase` becomes `claim` only when somebody can claim, so sending it at once reveals that.
+- Run the timers. When one runs out, play `timeoutAction(state, seat)`.
+
+## Rules the spec left open
+
+| Situation | What the engine does |
+| --- | --- |
+| Earthly hand | Winning on the dealer's first discard, before any claim or kong |
+| Heavenly hand | The dealer's opening 14 tiles, after flowers are replaced |
+| Eight flowers | Wins at once and is paid like a self-draw |
+| Kong with the last tile | Not allowed, as there is no replacement tile |
+| Kong right after a chi or pong | Not allowed; the player must discard |
+| Passed or own discards | Block kong as well as hu and pong |
+| Nine gates | Any 1112345678999 plus one of the same suit, fully concealed |
+| Fully concealed hand (off by default) | Counts for discard wins too; concealed kongs are allowed |
+| Limit hands | Replace all other tai, even at a higher limit |
+
+Not included yet: fei tiles, and pay-all penalties for feeding a third dragon or fourth wind pong.

@@ -1,0 +1,263 @@
+# Singapore mahjong for Discord: product spec
+
+Dec 30, 2026 · @Tania
+
+Four friends in a Discord call open the game and play Singapore mahjong within a minute, with bots filling empty seats and the server doing all the tai counting.
+
+## Scope
+
+Version 1 is one good four-player table for friends. The closest reference is [MahjongLeh](https://apps.apple.com/app/id1546705439), a mobile app with bots, custom house rules and online tables. This game does the same job inside a Discord call, with its own name, art and sounds.
+
+| In version 1 | Later | Not planned |
+| --- | --- | --- |
+| 4 players, bots fill empty seats | Fei (joker) tiles | Real-money play or cash-out |
+| Singapore tiles, tai and instant payouts | Matchmaking with strangers | Three-player tables |
+| House-rule settings per table | Match history and leaderboards | Riichi, Hong Kong or Taiwanese rules |
+| Reconnect and bot takeover | Spectator mode, tile themes |  |
+| Desktop and phone layouts | Hints and a tutorial |  |
+
+Scores are points only. They cannot be bought, sold or exchanged.
+
+## Game rules
+
+A hand is won with four sets and a pair worth at least the minimum tai. Thirteen Wonders and eight flowers are the exceptions to that shape.
+
+### Tiles
+
+| Group | Tiles | Count |
+| --- | --- | --- |
+| Suits | Dots, bamboo and characters, 1 to 9, four of each | 108 |
+| Winds | East, South, West, North, four of each | 16 |
+| Dragons | Red, green, white, four of each | 12 |
+| Flowers and seasons | Two sets numbered 1 to 4, one of each | 8 |
+| Animals | Cat, rat, rooster, centipede, one of each | 4 |
+| **Total** |  | **148** |
+
+### Hand flow
+
+1. The server shuffles and deals 13 tiles each. The dealer gets a 14th.
+2. Starting with the dealer, players reveal flowers and animals and draw replacements from the back of the wall. This repeats until no bonus tiles remain in hand.
+3. The dealer discards first. Play runs counterclockwise: draw, optionally win or kong, then discard.
+4. After each discard, eligible players may claim it.
+5. The hand ends on a win, or as a draw when 15 tiles are left in the wall. Whoever draws the last playable tile can win with it, but does not discard.
+
+### Claims
+
+| Claim | Who can claim | Priority |
+| --- | --- | --- |
+| Hu | Anyone with a valid hand at or above minimum tai | 1 |
+| Pong or kong | Anyone holding two or three matching tiles | 2 |
+| Chi | Only the next player in turn order | 3 |
+
+- **Two players call hu:** the one next in turn order after the discarder wins. There is only one winner per hand.
+- **Passed or own discards:** a player who discards or passes on a tile cannot claim that same tile for hu or pong until after their next turn. Winning by self-draw is always allowed.
+- **Robbing a kong:** when a player adds a fourth tile to an exposed pong, others may win on it. A concealed kong can be robbed only by Thirteen Wonders.
+
+### Dealer and rounds
+
+The dealer is East. The dealer stays after winning or after a drawn hand; otherwise the deal passes to the next player. The prevailing wind changes once all four players have lost the deal. A short game is one wind and a full game is four.
+
+## Scoring
+
+Tai add up, then stop at the table’s limit (5 by default). Published Singapore rules disagree on some values, so these are defaults based on [this scoring guide](https://cdn.tabletopia.com/games/singapore-mahjong/rules/singaporean-mahjong-scoring-rules/en) and [singaporemahjong.com](https://www.singaporemahjong.com/rules).
+
+### Tai values
+
+| Pattern | Tai |
+| --- | --- |
+| Dragon pong or kong | 1 each |
+| Seat wind pong or kong | 1 |
+| Prevailing wind pong or kong | 1 (2 in total if it is also the seat wind) |
+| Animal | 1 each, plus 1 for all four |
+| Flower or season matching the seat | 1 each |
+| Full set of four flowers or four seasons | 1 extra |
+| Win on a replacement tile, last tile or robbed kong | 1 each |
+| Lesser ping hu: ping hu with any bonus tile | 1 |
+| All triplets (碰碰胡) | 2 |
+| Half flush (混一色) | 2 |
+| Small three dragons (小三元) | 3 in total, including the two dragon pongs |
+| Ping hu (平胡) with no bonus tiles | 4 |
+| Full flush (清一色) | 4 |
+| Mixed terminals (混么九) | 4 in total, including all triplets |
+| Small four winds (小四喜) | 4 in total, including the wind pongs |
+
+**Limit hands:** big three dragons, big four winds, all honours, pure terminals, pure green, four concealed triplets, nine gates, Thirteen Wonders, eight flowers, and heavenly or earthly wins.
+
+**Ping hu** needs four sequences, a two-sided wait, and a pair that is not a dragon, the seat wind or the prevailing wind. A flower that does not match the seat adds no tai but still turns ping hu into lesser ping hu.
+
+### Win payouts
+
+The unit doubles with each tai: 1, 2, 4, 8, 16. Tables with a higher limit keep doubling.
+
+| Tai | Shooter on: discarder pays | Shooter off: discarder / others each | Self-draw: everyone pays |
+| --- | --- | --- | --- |
+| 1 | 4 | 2 / 1 | 2 |
+| 2 | 8 | 4 / 2 | 4 |
+| 3 | 16 | 8 / 4 | 8 |
+| 4 | 32 | 16 / 8 | 16 |
+| 5 | 64 | 32 / 16 | 32 |
+
+### Instant payouts
+
+These are paid at once by each of the other three players, whoever wins the hand.
+
+| Event | Each player pays |
+| --- | --- |
+| Cat and rat, or rooster and centipede | 2 (4 if both were dealt in the opening hand) |
+| Both flowers matching the seat | 2 (4 if both were dealt in the opening hand) |
+| All four animals | 4, on top of the two pairs |
+| Full set of flowers or seasons | 4 |
+| Exposed kong | 2 |
+| Concealed kong | 4 |
+
+A robbed kong pays nothing, so its payout waits until the claim window closes.
+
+### Scoring test cases
+
+| Hand | Tai | Result with shooter on |
+| --- | --- | --- |
+| Half flush with a red dragon pong, won on a discard | 2 + 1 = 3 | Discarder pays 16 |
+| Ping hu, no bonus tiles, self-drawn | 4 | Each player pays 16, winner gets 48 |
+| Lesser ping hu with the cat, won on a discard | 1 + 1 = 2 | Discarder pays 8 |
+| Full flush, all triplets, won on a discard | 4 + 2 = 6, capped at 5 | Discarder pays 64 |
+| Mixed sets, one flower that does not match the seat | 0 | Hu is not offered |
+
+## House rules
+
+The host picks these in the lobby. They lock when the first hand is dealt, and every player can view them during the game.
+
+| Setting | Default | Options |
+| --- | --- | --- |
+| Minimum tai | 1 | 1 to 3 |
+| Tai limit | 5 | 5, 8, 10 |
+| Shooter pays all | On | On, off |
+| Instant payouts | On | On, off |
+| Extra tai for a fully concealed hand (门清) | Off | Off, 1 |
+| Game length | One wind | One wind, four winds |
+| Starting points | 1,000 | 500, 1,000, 2,000 |
+| Turn timer | 20 seconds | 10, 20, 40, off |
+| Claim timer | 8 seconds | 5, 8, 12 |
+
+Points may go below zero, so nobody is knocked out mid-game. Limit hands always score the table’s limit.
+
+## Screens
+
+The game needs four screens, and nobody should have to type anything to start playing.
+
+| Screen | What it shows | Main actions |
+| --- | --- | --- |
+| Lobby | Four seats with Discord names and avatars, house rules | Sit, change rules (host), start |
+| Table | Own hand, exposed sets, bonus tiles, discards, tiles left, winds, scores | Discard, chi, pong, kong, hu, pass |
+| Hand result | Winning hand, tai listed line by line, who pays whom | Ready for next hand |
+| Final result | Ranking, points won and lost, biggest hand | Play again, back to lobby |
+
+### Table behaviour
+
+- **Discarding:** tap once to lift a tile and again to discard. Desktop also supports double-click.
+- **Claim buttons:** only legal claims appear, with the tiles they would use. Hu shows its tai first.
+- **Timeouts:** a missed claim counts as a pass. A missed turn discards the tile just drawn, or the rightmost tile after a claim.
+- **Bonus tiles:** revealed and replaced automatically, with a short animation.
+
+### Phone layout
+
+Landscape is the main phone layout. The hand sits in one row of up to 14 tiles, each at least 44 px wide, with claim buttons above it. Portrait splits the hand into two rows of seven and shrinks opponents to a strip.
+
+### Joining and leaving
+
+| Situation | What happens |
+| --- | --- |
+| Fewer than four players at start | Bots take the empty seats |
+| A player disconnects | The seat is held for 30 seconds, then a bot plays it |
+| That player returns | They take the seat back immediately, with the current state |
+| Someone joins mid-game | They wait in the lobby and may take over a bot’s seat at the next hand |
+| Everyone leaves | The game is saved for 10 minutes, then closed |
+| The host leaves | The longest-present player becomes host |
+
+## Architecture
+
+One Discord session maps to one table, and the server decides everything. The client only draws what it is sent and asks to make moves.
+
+*Diagram: The server holds every tile; players only see their own hand (architecture · client, proxy, server)*
+
+Cloudflare\
+Game client, inside Discord · React app in the Activity iframe, desktop and phone · Embedded App SDK gives the instance ID and login · Draws the table and sends player actions\
+Discord proxy · All web traffic passes through its URL mappings\
+Worker · Serves the app and exchanges the login code · Routes each player to the right table\
+Table (Durable Object) · Seats, timers, bots and saved game state · Sends each player a filtered view\
+Rules engine · Pure TypeScript: legal moves, claims, tai · The only code that decides the game\
+Discord API · Login token and user · Who is in the session\
+HTTPS and WebSocket\
+one table per instance\
+check player
+
+### Rules engine
+
+The engine is a separate package with no network, timer or Discord code. The same seed and actions must always give the same game.
+
+```typescript
+createGame(rules: HouseRules, seed: string): GameState
+legalActions(state: GameState, seat: Seat): Action[]
+apply(state: GameState, seat: Seat, action: Action): { state: GameState; events: GameEvent[] }
+scoreHand(state: GameState, seat: Seat, winningTile: Tile): { tai: number; lines: TaiLine[] }
+viewFor(state: GameState, seat: Seat): PlayerView
+```
+
+### Messages
+
+| Direction | Message | Contents |
+| --- | --- | --- |
+| Client to server | `join` | Session token, instance ID |
+| Client to server | `action` | Action, last seen version, unique action ID |
+| Client to server | `lobby` | Sit, leave, change rules, start |
+| Server to client | `view` | Full filtered view, sent on join and reconnect |
+| Server to client | `events` | What changed, new version, legal actions, deadline |
+| Server to client | `error` | Reason the action was rejected |
+
+### Server rules
+
+- **Hidden tiles:** opponents’ hands, concealed kongs and the wall never leave the server. Clients get tile counts only.
+- **Validation:** every action is checked against `legalActions`. Old versions and repeated action IDs are rejected.
+- **Claims:** the server waits for every eligible player or the deadline, then resolves by priority. It ends early once no remaining player could outrank the best claim.
+- **Fair timing:** a short random pause follows every discard, so the wait does not reveal that someone could claim it.
+- **Randomness:** the shuffle seed comes from the server’s secure random source and is never sent during a game.
+- **Recovery:** state is saved after every action, so a server restart resumes the hand.
+- **Player check:** the server gets the user’s identity from Discord, never from the client’s message.
+
+### Bots
+
+A bot uses the same `PlayerView` a person gets, so it cannot cheat. In version 1 it wins when it can, claims only when that moves it closer to a hand worth the minimum tai, and otherwise discards its least useful tile.
+
+## Build plan
+
+Each milestone must pass its test before the next begins. The first two need no Discord setup.
+
+1. **Rules engine.** Dealing, turns, claims, scoring and payouts.
+   - Done when every scoring test case passes and 10,000 random bot games finish with all 148 tiles accounted for and total points unchanged.
+2. **Browser table.** Server, WebSocket sync and a plain table screen.
+   - Done when four browser tabs finish a one-wind game, and network messages contain no hidden tiles.
+3. **Discord Activity.** Login, seats from the session, proxy mappings.
+   - Done when four real accounts play a full game from a voice channel, on both desktop and phone.
+4. **Playtest version.** Reconnect, bot takeover, timers, house rules, phone layout.
+   - Done when a player can close Discord mid-hand, return and continue, and a group finishes a game without help.
+5. **Public release.** Final art and sound, privacy policy and terms, Discord verification and discovery.
+   - Done when the app is verified and can be launched in a server with 25 or more members.
+
+Milestones 1 to 4 can run unverified. Discord limits [unverified Activities](https://support-dev.discord.com/hc/articles/26576097154199) to the team and testers, in servers with fewer than 25 members.
+
+## Open questions
+
+The defaults above stand until these are answered.
+
+- [ ] Does the discarder pay for everyone? Default: yes.
+- [ ] Is the limit 5 tai or 10? Default: 5.
+- [ ] Can ping hu win on a single-tile wait if self-drawn? Default: no.
+- [ ] Does the deal pass after a drawn hand that included a kong? Default: no. [singaporemahjong.com](https://www.singaporemahjong.com/rules) says it does.
+- [ ] Does feeding a third dragon pong or fourth wind pong make that player pay for a later self-draw (包)? Default: not in version 1.
+- [ ] Should Fei tiles move into version 1?
+- [ ] What is the game called?
+
+## Sources
+
+- [Singaporean Mahjong scoring rules, Tabletopia](https://cdn.tabletopia.com/games/singapore-mahjong/rules/singaporean-mahjong-scoring-rules/en): tai values and payout charts
+- [Rules for Singapore Mahjong](https://www.singaporemahjong.com/rules): hand flow, 15-tile ending, instant payouts
+- [MahjongLeh on the App Store](https://apps.apple.com/app/id1546705439): reference features
