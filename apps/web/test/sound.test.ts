@@ -5,7 +5,7 @@ import { cuesFor, pick } from '../src/sound.js';
 const view = (over: Partial<PlayerView>): PlayerView => ({
   version: 1, result: null, latestDiscard: null, legal: [], seats: [{ melds: [] }], ...over,
 } as unknown as PlayerView);
-const meld = (tiles: number[]) => [{ melds: [{ type: 'pong', tiles }] }] as unknown as PlayerView['seats'];
+const meld = (type: string) => [{ melds: [{ type, tiles: [] }] }] as unknown as PlayerView['seats'];
 
 describe('sounds', () => {
   it('stays quiet on joining, on a repeat of the same view and when a new hand is dealt', () => {
@@ -27,17 +27,21 @@ describe('sounds', () => {
 
   it('stays quiet when you take a tile, or gang on your own turn', () => {
     const mine = { phase: 'turn', turn: 0, you: 0, legal: [{ type: 'discard', tile: 1 }] } as unknown as Partial<PlayerView>;
-    expect(cuesFor(view({ phase: 'claim', legal: [{ type: 'pass' }] }), view({ version: 2, ...mine, seats: meld([4, 5, 6]) }))).toEqual(['claim']);
-    expect(cuesFor(view(mine), view({ version: 2, ...mine, seats: meld([4, 5, 6, 7]) }))).toEqual(['claim']);
+    expect(cuesFor(view({ phase: 'claim', legal: [{ type: 'pass' }] }), view({ version: 2, ...mine, seats: meld('pong') }))).toEqual(['pong']);
+    expect(cuesFor(view(mine), view({ version: 2, ...mine, seats: meld('kong') }))).toEqual(['gang']);
   });
 
-  it('plays a claim instead of a discard', () => {
-    expect(cuesFor(view({ latestDiscard: 5 }), view({ version: 2, seats: meld([4, 5, 6]) }))).toEqual(['claim']);
+  it('has its own sound for each kind of set, also a pong that grows into a gang', () => {
+    for (const [type, cue] of [['chi', 'chi'], ['pong', 'pong'], ['kong', 'gang']]) {
+      expect(cuesFor(view({ latestDiscard: 5 }), view({ version: 2, seats: meld(type) }))).toEqual([cue]);
+    }
+    expect(cuesFor(view({ seats: meld('pong') }), view({ version: 2, seats: meld('kong') }))).toEqual(['gang']);
+    expect(cuesFor(view({ seats: meld('pong') }), view({ version: 2, seats: meld('pong'), latestDiscard: 5 }))).toEqual(['discard']);
   });
 
   it('plays the end of a hand once', () => {
     const won = view({ version: 2, latestDiscard: 5, result: { type: 'win' } as never });
-    expect(cuesFor(view({}), won)).toEqual(['win']);
+    expect(cuesFor(view({}), won)).toEqual(['hu']);
     expect(cuesFor(won, { ...won, version: 3 })).toEqual([]);
   });
 

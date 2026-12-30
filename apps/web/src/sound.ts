@@ -1,22 +1,31 @@
 import type { PlayerView } from '@sg-table-games/mahjong';
 
 /** Discards and claims play recordings of real tiles, credited in public/sounds-licence.txt. The rest is made here from noise and tones. */
-export type Cue = 'discard' | 'claim' | 'choice' | 'turn' | 'win' | 'draw' | 'dice' | 'touch';
+export type Shout = 'chi' | 'pong' | 'gang' | 'hu';
+export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'touch';
 
-const tilesClaimed = (g: PlayerView) => g.seats.reduce((n, s) => n + s.melds.reduce((m, set) => m + (set.tiles.length || 4), 0), 0);
+/** The set someone has just made. A gang can also grow out of a pong that was already there. */
+function setMade(was: PlayerView, now: PlayerView): Shout | null {
+  for (const [i, { melds }] of now.seats.entries()) {
+    const made = melds.find((m, j) => m.type !== was.seats[i].melds[j]?.type);
+    if (made) return made.type === 'kong' ? 'gang' : made.type;
+  }
+  return null;
+}
 
 /** What to play when the view changes. Everything here can also be seen on the table. */
 export function cuesFor(was: PlayerView | null, now: PlayerView | null): Cue[] {
   if (!was || !now || was.version === now.version) return [];
-  if (now.result) return was.result ? [] : [now.result.type === 'win' ? 'win' : 'draw'];
+  if (now.result) return was.result ? [] : [now.result.type === 'win' ? 'hu' : 'draw'];
   if (was.result) return [];
   const cues: Cue[] = [];
-  if (tilesClaimed(now) > tilesClaimed(was)) cues.push('claim');
+  const made = setMade(was, now);
+  if (made) cues.push(made);
   else if (now.latestDiscard !== null && now.latestDiscard !== was.latestDiscard) cues.push('discard');
   const yours = (g: PlayerView) => g.phase === 'turn' && g.turn === g.you;
   // Your turn also starts straight after you pass. After you take a tile it needs no chime, because you just moved.
   if (now.legal.length && yours(now)) {
-    if (!was.legal.length || (!yours(was) && !cues.includes('claim'))) cues.push('turn');
+    if (!was.legal.length || (!yours(was) && !made)) cues.push('turn');
   } else if (now.legal.length && !was.legal.length) cues.push('choice');
   return cues;
 }
@@ -94,24 +103,67 @@ function recorded(a: AudioContext, at: number, kind: keyof typeof recordings, le
 
 /** One hard tile hitting a stone table: a burst of filtered noise and a short knock. */
 function clack(a: AudioContext, at: number, pitch: number, level = 1) {
-  const noise = a.createBuffer(1, Math.ceil(a.sampleRate * 0.05), a.sampleRate);
-  const data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 6;
-  const source = a.createBufferSource();
-  source.buffer = noise;
-  const filter = a.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.value = pitch;
-  filter.Q.value = 1.4;
-  source.connect(filter).connect(fade(a, at, 0.05, 2.2 * level));
-  source.start(at);
+  noise(a, at, 0.05, pitch, 2.2 * level);
   tone(a, at, pitch * 0.42, 0.04, 0.5 * level);
 }
 
-function tone(a: AudioContext, at: number, frequency: number, length: number, level: number) {
+/** A burst of noise around one pitch, which can slide to another. It dies away quickly, or swells up to its end. */
+function noise(a: AudioContext, at: number, length: number, pitch: number, level: number, { to = pitch, swell = false } = {}) {
+  const buffer = a.createBuffer(1, Math.ceil(a.sampleRate * length), a.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const x = i / data.length;
+    data[i] = (Math.random() * 2 - 1) * (swell ? x * x * Math.min(1, (1 - x) * 8) : (1 - x) ** 6);
+  }
+  const source = a.createBufferSource();
+  source.buffer = buffer;
+  const filter = a.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 1.4;
+  filter.frequency.setValueAtTime(pitch, at);
+  filter.frequency.exponentialRampToValueAtTime(to, at + length);
+  const gain = a.createGain();
+  gain.gain.value = level * VOLUME;
+  source.connect(filter).connect(swell ? gain : fade(a, at, length, level));
+  if (swell) gain.connect(a.destination);
+  source.start(at);
+}
+
+/** Seconds until the tile of a call lands, and until its word does. Both follow callout.css. */
+const LANDS = 0.26;
+const SLAMS = 0.4;
+/** What each call plays as its word lands, so that you know it without looking: notes in hertz, and how far apart. Chi climbs like its tiles, and pong and gang repeat one note for each tile. */
+const TUNES: Record<Shout, { notes: number[]; apart: number; gong: number }> = {
+  chi: { notes: [523, 587, 659], apart: 0.08, gong: 0 },
+  pong: { notes: [392, 392, 392], apart: 0.1, gong: 0 },
+  gang: { notes: [330, 330, 330, 330], apart: 0.09, gong: 0.6 },
+  hu: { notes: [523, 659, 784, 1047], apart: 0.11, gong: 1 },
+};
+
+/** A call, in time with its cut-in: a rush of air, the tile landing, then the word slamming down with its tune. */
+function shout(a: AudioContext, at: number, type: Shout) {
+  noise(a, at, LANDS, 500, 1.6, { to: 2600, swell: true });
+  if (!recorded(a, at + LANDS, 'set', 2.2)) [0, 0.05, 0.09].forEach((d, i) => clack(a, at + LANDS + d, 2000 + i * 350, 0.8));
+  const slam = at + SLAMS;
+  // The high knock carries on phones, whose speakers leave out the low thump.
+  tone(a, slam, 190, 0.3, 1.7, 48);
+  noise(a, slam, 0.16, 700, 3);
+  const { notes, apart, gong } = TUNES[type];
+  notes.forEach((f, i) => {
+    const end = i === notes.length - 1;
+    tone(a, slam + 0.04 + i * apart, f, end ? 0.5 : 0.2, end ? 0.8 : 0.6);
+    tone(a, slam + 0.04 + i * apart, f * 2, end ? 0.3 : 0.12, 0.25);
+  });
+  // A struck gong rings at several pitches that do not quite agree, and the high ones die first.
+  if (gong) [1, 1.48, 2.09, 2.74, 3.6].forEach((k, i) => tone(a, slam + 0.03, 165 * k, (3.2 - i * 0.5) * (0.5 + gong / 2), gong * (0.4 - i * 0.06)));
+}
+
+/** A plain note, which can fall to another pitch */
+function tone(a: AudioContext, at: number, frequency: number, length: number, level: number, to = frequency) {
   const o = a.createOscillator();
   o.type = 'triangle';
-  o.frequency.value = frequency;
+  o.frequency.setValueAtTime(frequency, at);
+  if (to !== frequency) o.frequency.exponentialRampToValueAtTime(to, at + length);
   o.connect(fade(a, at, length, level));
   o.start(at);
   o.stop(at + length);
@@ -135,20 +187,17 @@ export function play(cue: Cue) {
   if (!on || !a || a.state !== 'running') return;
   const t = a.currentTime + 0.01;
   if (cue === 'touch' && t < touchFrom) return;
-  touchFrom = t + (cue === 'touch' ? TOUCH_GAP : TOUCH_WAIT);
+  touchFrom = t + (cue === 'touch' ? TOUCH_GAP : cue in TUNES ? SLAMS + TOUCH_WAIT : TOUCH_WAIT);
   switch (cue) {
     case 'discard': return recorded(a, t, 'tile', 2.2) || clack(a, t, 2400 + Math.random() * 500);
     // The mouse over a tile in your hand: the same tiles, but soft and a little higher
     case 'touch': return recorded(a, t, 'tile', 0.45, 1.25) || clack(a, t, 3200, 0.2);
-    case 'claim': return recorded(a, t, 'set', 2.5) || [0, 0.07, 0.13].forEach((d, i) => clack(a, t + d, 2000 + i * 350, 0.8));
+    case 'chi': case 'pong': case 'gang': case 'hu': return shout(a, t, cue);
     // Quick and light, because a claim runs out soon
     case 'choice': return [[0.12, 660], [0.24, 880]].forEach(([d, f]) => tone(a, t + d, f, 0.22, 0.7));
     // The bell on a kopitiam counter: struck twice, louder than the tiles, and slow to fade
     case 'turn':
       return [0.14, 0.36].forEach((d) => [[1047, 1], [2093, 0.45], [3140, 0.2]].forEach(([f, level]) => tone(a, t + d, f, 0.7, level)));
-    case 'win':
-      [523, 659, 784, 1047].forEach((f, i) => tone(a, t + 0.15 + i * 0.11, f, 0.45, 0.5));
-      return [0, 0.05, 0.09].forEach((d) => clack(a, t + d, 1900, 0.8));
     // Two dice bouncing to a stop, in time with dice.css
     case 'dice': return [0.3, 0.42, 0.52, 0.6, 0.72, 0.8, 0.98].forEach((d, i) => clack(a, t + d, 3000 + (i % 3) * 450, 0.7 - i * 0.07));
     case 'draw': return [[0, 392], [0.18, 330]].forEach(([d, f]) => tone(a, t + d, f, 0.4, 0.45));
