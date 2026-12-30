@@ -1,5 +1,6 @@
 import type { PlayerView, Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
+import { Avatar } from './Avatar.js';
 import { Countdown } from './Countdown.js';
 import { Sets } from './Sets.js';
 import { SmallTile } from './Tile.js';
@@ -32,12 +33,12 @@ export function HandResult({ table, game, endsAt, lobby }: Props) {
             <h2>{name(winner.seat)} won with {result.tai} tai</h2>
             <p>{result.from === null ? 'Self-draw' : `Discarded by ${name(result.from)}`}</p>
             <div className="shown">
-              <Sets melds={winner.melds} />
+              <Sets melds={winner.melds} named />
               <span className="meld">
-                {[...(winner.hand ?? [])].filter((t) => t !== result.tile).sort((a, b) => a - b).map((t) => <SmallTile key={t} tile={t} />)}
+                {[...(winner.hand ?? [])].filter((t) => t !== result.tile).sort((a, b) => a - b).map((t) => <SmallTile key={t} tile={t} named />)}
               </span>
-              {result.tile !== null && <span className="meld"><SmallTile tile={result.tile} marked /></span>}
-              {winner.bonus.length > 0 && <span className="meld">{winner.bonus.map((t) => <SmallTile key={t} tile={t} />)}</span>}
+              {result.tile !== null && <span className="meld"><SmallTile tile={result.tile} marked named /></span>}
+              {winner.bonus.length > 0 && <span className="meld">{winner.bonus.map((t) => <SmallTile key={t} tile={t} named />)}</span>}
             </div>
             <ul className="tai">{result.lines.map((l) => <li key={l.name}><span>{l.name}</span> <span>{l.tai} tai</span></li>)}</ul>
           </>
@@ -50,7 +51,7 @@ export function HandResult({ table, game, endsAt, lobby }: Props) {
           <tbody>
             {seats.map((s) => (
               <tr key={s.seat}>
-                <th scope="row">{name(s.seat)}</th>
+                <th scope="row"><span className="person"><Avatar seat={s.seat} info={table.seats[s.seat]} /> {name(s.seat)}</span></th>
                 <td>{over ? signed(s.points - game.rules.startingPoints) : result.type === 'win' ? signed(result.payments[s.seat]) : '0'}</td>
                 <td>{s.points}</td>
               </tr>

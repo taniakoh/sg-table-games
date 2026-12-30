@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
+import { Avatar } from './Avatar.js';
 import { Rules } from './Rules.js';
 import { SoundButton } from './SoundButton.js';
+import { TableTop } from './TableTop.js';
 import type { LobbyMessage } from './useTable.js';
 
 interface Props { title: string; table: Snapshot['table']; lobby: (m: LobbyMessage) => void }
@@ -34,21 +36,22 @@ export function Lobby({ title, table, lobby }: Props) {
         </>
       ) : (
         <>
-          <ol className="seats">
-            {seats.map((s, i) => (
-              <li key={i} className={i === you || i === waitingFor ? 'yours' : undefined}>
-                {s.avatar
-                  ? <img className="avatar" src={s.avatar} alt="" />
-                  : <span className="avatar" aria-hidden="true">{s.bot ? 'B' : s.name && [...s.name][0]}</span>}
-                <span className="who">{s.bot ? `Bot ${i + 1}` : s.name ?? 'Empty'}</span>
-                {s.name && <small>{i === you ? 'You' : s.away ? 'Away, bot playing' : s.connected ? 'Here' : 'Away'}</small>}
-                {s.next && <small className="who">{i === waitingFor ? 'You are next' : `${s.next} is next`}</small>}
-                {canSit(i) && (
-                  <button onClick={() => lobby({ type: 'lobby', op: 'sit', seat: i as Seat })}>{playing ? 'Take over' : 'Sit'}</button>
-                )}
-              </li>
-            ))}
-          </ol>
+          <div className="seating">
+            <TableTop />
+            <ol className="seats">
+              {seats.map((s, i) => (
+                <li key={i} className={i === you || i === waitingFor ? 'yours' : undefined}>
+                  <Avatar seat={i as Seat} info={s} />
+                  <span className="who">{s.bot ? `Bot ${i + 1}` : s.name ?? 'Empty'}</span>
+                  {s.name && <small>{i === you ? 'You' : s.away ? 'Away, bot playing' : s.connected ? 'Here' : 'Away'}</small>}
+                  {s.next && <small className="who">{i === waitingFor ? 'You are next' : `${s.next} is next`}</small>}
+                  {canSit(i) && (
+                    <button onClick={() => lobby({ type: 'lobby', op: 'sit', seat: i as Seat })}>{playing ? 'Take over' : 'Sit'}</button>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
           <div className="actions">
             {you !== null && !playing && <button className="main" onClick={() => lobby({ type: 'lobby', op: 'start' })}>Start</button>}
             {you !== null && !playing && <button onClick={() => lobby({ type: 'lobby', op: 'leave' })}>Leave seat</button>}
