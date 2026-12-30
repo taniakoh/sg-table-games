@@ -6,6 +6,8 @@
 }
 /* Over the table but under the claim buttons, which must always be in reach. Your hand stays in sight below. */
 .top > .guide { position: absolute; z-index: 0; inset: 0; width: min(100%, 900px); margin: 0 auto; }
+/* During a hand, get to the point: the topic list already names the page. */
+.top > .guide h3, .top > .guide .beginner { display: none; }
 .lobby > .guide { flex: 0 1 620px; align-self: center; width: min(100%, 900px); }
 .guide button { box-shadow: none; }
 
@@ -23,7 +25,7 @@
 .guide .bar button::after { content: ''; position: absolute; inset: -5px -8px; }
 
 .guide .topics { grid-area: topics; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--stone); overflow-y: auto; }
-.guide .topics button { flex: 0 1 44px; min-height: 30px; padding: 0 10px; border-radius: 10px; background: none; color: var(--text); font-weight: 600; text-align: left; }
+.guide .topics button { flex: 0 1 44px; min-height: 26px; padding: 0 10px; white-space: nowrap; line-height: 1.2; border-radius: 10px; background: none; color: var(--text); font-weight: 600; text-align: left; }
 .guide .topics button[aria-selected='true'] { background: var(--pill); color: var(--light); }
 .guide .topics button:focus-visible, .guide .page:focus-visible { outline: 3px solid var(--paint); outline-offset: -3px; }
 
@@ -58,6 +60,14 @@
 .guide .patterns .shown { grid-column: 2 / -1; }
 .guide .patterns .worth { padding: 0; color: var(--text); font-size: 15px; }
 
+/* The cheat sheet: a hand on every line */
+.guide .page > .combinations { margin: 4px 0; }
+.guide .combinations li { align-items: center; padding: 3px 0; }
+.guide .combinations div { line-height: 1.25; }
+.guide .combinations small { display: block; color: var(--quiet); font-size: 13px; }
+.guide .combinations .shown { grid-area: 1 / 2; margin: 0; }
+.guide .combinations .worth { align-self: center; white-space: nowrap; }
+
 .guide table { width: 100%; margin: 8px 0; border-collapse: collapse; }
 .guide th, .guide td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .guide thead th { color: var(--quiet); font-size: 13px; }
@@ -78,6 +88,7 @@
 @media (min-width: 1000px) and (min-height: 600px) {
   .guide { --small: 30px; grid-template-columns: 140px minmax(0, 1fr); }
   .guide .page { padding: 12px 24px 20px; font-size: 16px; }
+  .guide .combinations { --small: 26px; }
 }
 
 /* Too narrow for topics at the side */
@@ -90,6 +101,8 @@
   .guide .patterns li { grid-template-columns: minmax(0, 1fr) auto; }
   .guide .patterns .worth { grid-area: 1 / 2; }
   .guide .patterns p, .guide .patterns .shown { grid-area: auto / 1 / auto / -1; }
+  /* Small enough for a whole hand to fit on one line of a phone held upright */
+  .guide .combinations .shown { --small: 21px; grid-area: 2 / 1 / auto / -1; gap: 5px; }
   .guide .keys th { white-space: normal; }
   .lobby > header { flex-wrap: wrap; gap: 10px; }
 }

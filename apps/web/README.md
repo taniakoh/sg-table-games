@@ -46,7 +46,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 - Your sets lie beside your hand. All table tiles are one size, but `useFit` in `src/Table.tsx` shrinks those in a full part of the table until they fit.
 - Narrower screens, such as a phone held upright, put the side players' discards below their sets and split the hand into two rows of seven.
 - Discord's small floating window, under 260 px high, shows only the plate.
-- The guide opens from the lobby and from Menu. Over the table it repeats the plate at its top and leaves your hand and the claim buttons in reach. It shows this table's settings, `test/guide.test.ts` scores its example hands with the engine, and a new house rule will not compile until the guide explains it.
+- The guide opens from the lobby and from Menu. Over the table it repeats the plate at its top and leaves your hand and the claim buttons in reach. It starts on a cheat sheet of the scoring hands. It shows this table's settings, `test/guide.test.ts` scores its example hands with the engine, and a new house rule will not compile until the guide explains it.
 
 ## Reconnecting
 
