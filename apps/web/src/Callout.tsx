@@ -74,8 +74,8 @@ export function tileSpots(): Spots {
   };
 }
 
-/** Where the last tile of a call comes from */
-export function startOf(call: Call, was: PlayerView, spots: Spots): DOMRect | null {
+/** Where the last tile of a call comes from. A thrown tile starts the same way, as one that nobody claimed. */
+export function startOf(call: Omit<Call, 'type'> & { type?: Call['type'] }, was: PlayerView, spots: Spots): DOMRect | null {
   if (call.claimed && call.robbed === undefined) return spots.discard;
   const place = PLACES[((call.robbed ?? call.seat) - was.you + 4) % 4];
   if (place !== 'near') return spots[place];
