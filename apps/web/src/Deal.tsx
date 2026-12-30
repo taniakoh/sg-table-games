@@ -128,9 +128,11 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
       }
     });
     // What is left of the wall shrinks into the little one on the plate, which counts it.
+    const count = document.querySelector('.table .plate')?.getBoundingClientRect() ?? top;
+    const rest = `translate(${count.x + count.width / 2 - middle.x}px, ${count.y + count.height / 2 - middle.y}px) rotate(0deg) scale(0.4, 0.4)`;
     while (used < HEAP) {
       const { back, straight } = shuffled(used++);
-      animate(back, [{ transform: straight, opacity: 1 }, { transform: `translate(0, ${-small * 0.4}px) rotate(0deg) scale(0.4, 0.4)`, opacity: 0 }], { delay: landed, duration: times.turn, easing: 'ease-in', fill: 'forwards' });
+      animate(back, [{ transform: straight, opacity: 1 }, { transform: rest, opacity: 0 }], { delay: landed, duration: times.turn, easing: 'ease-in', fill: 'forwards' });
     }
     for (const t of rattles) timers.push(setTimeout(() => play('shuffle'), t));
     // Ends with the last tile, which on a slow phone can be a little later than planned. The timer is for a hidden page, where nothing moves.
