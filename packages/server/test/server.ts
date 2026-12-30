@@ -1,0 +1,42 @@
+import { fileURLToPath } from 'node:url';
+import { createTestHarness } from 'wrangler';
+import type { Timings } from '../src/timings.js';
+import { Player } from '../scripts/player.js';
+
+const FAST: Timings = { turn: 60_000, claim: 60_000, ready: 60_000, bot: [1, 5], pause: [1, 5] };
+
+/** Runs the real Worker locally. Timers are short unless a test changes them. */
+export async function startServer(timings: Partial<Timings> = {}) {
+  const harness = createTestHarness({
+    workers: [{
+      configPath: fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)),
+      vars: { TIMINGS: { ...FAST, ...timings } },
+    }],
+  });
+  const { url } = await harness.listen();
+  let tables = 0;
+  return {
+    url,
+    close: () => harness.close(),
+    newTable: () => `test-${++tables}`,
+    /** Drops every socket and everything in memory, as a server restart does. */
+    restart: (tableId: string) =>
+      harness.getWorker().evictDurableObject('Table', { name: tableId, webSockets: 'close' }),
+    /** People in seats 0 upwards. Nobody has pressed start. */
+    async seated(tableId: string, people: number): Promise<Player[]> {
+      const players: Player[] = [];
+      for (let i = 0; i < people; i++) {
+        const p = await new Player(url.href, tableId).join();
+        await p.sit(i as 0 | 1 | 2 | 3);
+        players.push(p);
+      }
+      return players;
+    },
+  };
+}
+export type Server = Awaited<ReturnType<typeof startServer>>;
+
+export async function begin(players: Player[]) {
+  players[0].send({ type: 'lobby', op: 'start' });
+  await Promise.all(players.map((p) => p.until(() => !!p.latest?.game, 'the deal')));
+}

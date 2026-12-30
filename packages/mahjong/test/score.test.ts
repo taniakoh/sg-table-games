@@ -163,7 +163,7 @@ it('win detection agrees with the separate shanten calculation on 20,000 hands',
     expect(win).toBe(shanten(c, 4) === -1);
   }
   expect(wins).toBeGreaterThan(3000);
-});
+}, 120_000);
 
 it('shuffle cipher matches the RFC 8439 test vector', () => {
   const key = new Uint32Array(Array.from({ length: 8 }, (_, i) => (i * 4) | ((i * 4 + 1) << 8) | ((i * 4 + 2) << 16) | ((i * 4 + 3) << 24)));

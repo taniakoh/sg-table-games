@@ -1,0 +1,70 @@
+/**
+ * The only file that knows which game is being played. Everything else in the
+ * server treats states, actions, events and views as opaque values.
+ */
+import {
+  IllegalAction, SEATS, apply, botAction, createGame, eventFor, legalActions, newSeed, nextHand, timeoutAction, viewFor,
+  type Action, type GameEvent, type GameState, type PlayerView, type Seat, type Step,
+} from '@sg-table-games/mahjong';
+
+export type { Action, GameEvent, GameState, PlayerView, Seat, Step };
+
+export const PLAYERS = SEATS.length;
+
+export const start = (): Step => createGame({}, newSeed());
+export const nextRound = (state: GameState): Step => nextHand(state);
+export const versionOf = (state: GameState): number => state.version;
+
+/** Returns null if the action is not allowed. */
+export function act(state: GameState, seat: Seat, action: Action): Step | null {
+  try {
+    return apply(state, seat, action);
+  } catch (e) {
+    if (e instanceof IllegalAction) return null;
+    throw e;
+  }
+}
+
+export const canAct = (state: GameState, seat: Seat): boolean => legalActions(state, seat).length > 0;
+export const timeout = (state: GameState, seat: Seat): Action | null => timeoutAction(state, seat);
+/** A bot sees only what a person in its seat would see. */
+export const bot = (state: GameState, seat: Seat): Action | null => botAction(viewFor(state, seat));
+
+/** Which timer applies now. */
+export function stage(state: GameState): 'turn' | 'claim' | 'round-over' | 'game-over' {
+  return state.phase === 'hand-over' ? 'round-over' : state.phase;
+}
+
+/** True if the only change is that one player answered a claim others are still answering. */
+export const samePrompt = (before: GameState, after: GameState): boolean =>
+  before.phase === 'claim' && after.phase === 'claim';
+
+/** True if how soon the result arrives could reveal that somebody is able to claim. */
+export const needsPause = (before: GameState, action: Action): boolean =>
+  before.phase === 'turn' && (action.type === 'discard' || action.type === 'kong');
+
+export const view = (state: GameState, seat: Seat): PlayerView => viewFor(state, seat);
+export const filterEvent = (event: GameEvent, seat: Seat): GameEvent => eventFor(event, seat);
+
+/** Checks the shape only. Whether the move is allowed is for `act`. */
+export function parseAction(value: unknown): Action | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const a = value as Record<string, unknown>;
+  const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
+  switch (a.type) {
+    case 'hu':
+    case 'pong':
+    case 'pass':
+      return { type: a.type };
+    case 'discard':
+      return whole(a.tile) ? { type: 'discard', tile: a.tile } : null;
+    case 'kong':
+      return whole(a.kind) ? { type: 'kong', kind: a.kind } : null;
+    case 'chi':
+      return Array.isArray(a.tiles) && a.tiles.length === 2 && a.tiles.every(whole)
+        ? { type: 'chi', tiles: [a.tiles[0], a.tiles[1]] }
+        : null;
+    default:
+      return null;
+  }
+}

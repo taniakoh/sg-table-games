@@ -5,17 +5,22 @@ Singapore table games for friends, played inside a Discord call. Mahjong comes f
 | Path | What it is | Status |
 | --- | --- | --- |
 | `packages/mahjong` | Singapore mahjong rules, scoring, bots, per-player views | Done |
-| `packages/server` | Cloudflare Worker and one Durable Object per table | Milestone 2 |
-| `apps/web` | React client | Milestone 2 |
+| `packages/server` | Cloudflare Worker and one Durable Object per table | Built |
+| `apps/web` | React client | Playable |
 | `packages/chui-niu` | Liar's dice (吹牛) | After mahjong's playtest |
 
 ```
 npm install
 npm test
 npm run demo      # prints one hand of mahjong played by four bots
+npm run dev       # runs the server on http://localhost:8790
+npm run web       # in a second terminal: the client on http://localhost:5173
+npm run play      # or watch four automated players finish a hand
 ```
 
 - [Games and order](docs/games.md)
 - [Mahjong spec](docs/mahjong-spec.md)
 - [Milestone 2 brief](docs/milestone-2.md)
 - [Mahjong engine guide](packages/mahjong/README.md)
+- [Server guide](packages/server/README.md)
+- [Client guide](apps/web/README.md)

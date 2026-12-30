@@ -1,0 +1,19 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "sg-table-games",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "TABLES", "class_name": "Table" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Table"] }],
+  "vars": {
+    // Milliseconds. Turn and claim are the spec's defaults.
+    "TIMINGS": {
+      "turn": 20000,
+      "claim": 8000,
+      "ready": 30000,
+      "bot": [700, 1500],
+      "pause": [400, 900]
+    }
+  },
+  "dev": { "port": 8790 }
+}

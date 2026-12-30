@@ -1,0 +1,165 @@
+/*
+ * Built for a phone held sideways (844 x 390): nothing scrolls and all 14 tiles are at least 44 px wide.
+ * Larger screens stretch it. Narrow ones split the hand into two rows of seven.
+ */
+:root {
+  --felt: #17453b;
+  --felt-deep: #10332c;
+  --line: #3a6b5f;
+  --text: #f1f5ef;
+  --quiet: #b9cfc7;
+  --ivory: #fbf7ea;
+  --ink: #22262a;
+  --accent: #f4c64e;
+  --small: 20px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--felt); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--text); font: 14px/1.3 system-ui, sans-serif; overscroll-behavior: none; }
+h1, h2, p, ul, ol { margin: 0; padding: 0; }
+main {
+  height: 100vh;
+  height: 100dvh;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; height: 100%; }
+fieldset:disabled { opacity: 0.6; }
+
+[role='status']:not(:empty) {
+  position: fixed; z-index: 1; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  padding: 4px 14px; border-radius: 14px; background: var(--accent); color: var(--ink); white-space: nowrap;
+}
+
+button {
+  min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--felt-deep); color: var(--text); font: inherit; font-weight: 600;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled) { cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+button.main, button.hu { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+button.main:disabled { opacity: 0.6; }
+.actions { display: flex; align-items: center; gap: 6px; }
+
+/* ---------------------------------------------------------------- tiles */
+
+.face { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; color: var(--ink); }
+.face b { font-size: 1.15em; }
+.dots { color: #1d4fa3; }
+.bamboo, .green { color: #14713c; }
+.characters, .red { color: #b3261e; }
+.white { color: #1d4fa3; }
+.bonus { color: #8a4b08; }
+
+.tile {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: var(--small); height: calc(var(--small) * 1.3);
+  border-radius: 3px; background: var(--ivory); font-size: calc(var(--small) * 0.52);
+}
+.tile .face:not(:has(b)) { font-size: 1.45em; }
+.tile.back { background: #4d8f7f; border: 2px solid var(--ivory); }
+.tile.marked { outline: 3px solid var(--accent); }
+
+/* ---------------------------------------------------------------- table */
+
+.table { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 5px; }
+.round { display: flex; justify-content: space-between; color: var(--quiet); }
+
+.players { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.player {
+  min-height: 0; display: flex; flex-direction: column;
+  padding: 4px; border: 2px solid transparent; border-radius: 8px; background: var(--felt-deep);
+}
+/* Only a very crowded table on a small phone needs to scroll. */
+.tiles { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.player.active { border-color: var(--accent); }
+.player header { display: flex; align-items: baseline; gap: 6px; }
+.player header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wind { color: var(--quiet); }
+.wind.dealer { color: var(--accent); }
+.points { font-variant-numeric: tabular-nums; }
+.count { font-size: 12px; color: var(--quiet); }
+.shown, .discards { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 4px 1px 3px; }
+.discards { gap: 2px; margin-top: 4px; border-top: 1px solid var(--line); }
+.meld { display: inline-flex; flex-wrap: wrap; gap: 1px; }
+.meld.concealed { outline: 1px dashed var(--quiet); outline-offset: 1px; }
+
+.moves { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.prompt { flex: 1 1 0; min-width: 0; font-weight: 600; }
+.moves .actions { flex: none; max-width: 78%; overflow-x: auto; padding: 1px; }
+.moves button { display: inline-flex; align-items: center; gap: 4px; padding: 0 11px; white-space: nowrap; }
+.countdown {
+  display: inline-block; min-width: 3em; padding: 1px 6px; border-radius: 10px; background: var(--felt-deep);
+  text-align: center; font-variant-numeric: tabular-nums;
+}
+.countdown.soon { background: var(--accent); color: var(--ink); }
+
+.hand { --gap: 3px; --drawn: 9px; display: flex; justify-content: center; gap: var(--gap); padding-top: 8px; }
+.hand button {
+  /* An equal share of the row, for 14 tiles and the space before the drawn one. */
+  flex: 0 0 clamp(44px, calc((100% - 13 * var(--gap) - var(--drawn)) / 14), 72px);
+  height: 62px; min-width: 0; padding: 0; border: 0; border-radius: 6px;
+  background: var(--ivory); box-shadow: inset 0 -4px 0 #d9d0b4; font-size: 20px;
+  transition: transform 0.1s;
+}
+.hand button.drawn { margin-left: var(--drawn); }
+.hand button[aria-pressed='true'] { transform: translateY(-8px); outline: 3px solid var(--accent); }
+.hand .face { padding-bottom: 4px; }
+.hand .face:not(:has(b)) { font-size: 28px; }
+
+/* ---------------------------------------------------------------- lobby and results */
+
+.lobby { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
+.lobby h1 { font-size: 22px; }
+.lobby .actions { justify-content: center; }
+.seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; }
+.seats li {
+  min-height: 110px; padding: 10px; border-radius: 8px; background: var(--felt-deep);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+.joining { padding-top: 40vh; text-align: center; }
+
+.result { height: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; }
+.details { --small: 26px; max-height: 100%; overflow-y: auto; }
+.details h2 { font-size: 20px; }
+.details .shown { padding: 8px 4px; gap: 5px 8px; }
+.tai { list-style: none; columns: 2; column-gap: 20px; }
+.tai li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 2px 0; break-inside: avoid; }
+.scores { display: grid; gap: 12px; }
+.scores table { width: 100%; border-collapse: collapse; }
+.scores caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
+.scores th, .scores td { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.scores th:first-child { text-align: left; }
+.scores thead th { color: var(--quiet); font-weight: 400; }
+
+/* ---------------------------------------------------------------- other sizes */
+
+@media (min-width: 1000px) and (min-height: 600px) {
+  :root { --small: 32px; }
+  body { font-size: 16px; }
+  .count { font-size: 14px; }
+  .hand button { height: 92px; font-size: 28px; }
+  .hand .face:not(:has(b)) { font-size: 40px; }
+  .result { align-content: center; }
+}
+
+/* Tighter gaps keep 14 tiles in one row on small phones. */
+@media (max-width: 720px) {
+  .hand { --gap: 2px; --drawn: 6px; }
+}
+
+/* Too narrow for one row: 14 x 44 px, the gaps and the page edges come to 664 px. */
+@media (max-width: 663px) {
+  .players { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .moves { flex-direction: column; align-items: stretch; }
+  .prompt { flex: none; }
+  .moves .actions { min-height: 46px; max-width: 100%; flex-wrap: wrap; }
+  .hand { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); }
+  .hand button.drawn { margin-left: 0; box-shadow: inset 0 -4px 0 var(--accent); }
+  .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result { grid-template-columns: minmax(0, 1fr); align-content: center; }
+}
