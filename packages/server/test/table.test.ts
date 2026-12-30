@@ -124,7 +124,11 @@ describe('messages and seats', () => {
     const before = me.latest!;
     me.close();
     const tab = await new Player(server.url.href, id, me.token).join();
-    expect(tab.latest).toMatchObject({ table: { you: 0 }, game: before.game!, deadline: before.deadline });
+    expect(tab.latest).toMatchObject({ table: { you: 0 }, game: before.game! });
+    // The clock stopped while nobody was there, so there is as much time left as before, not less.
+    const left = (s: typeof before) => s.deadline! - s.now;
+    expect(left(tab.latest!)).toBeGreaterThan(left(before) - 1_000);
+    expect(left(tab.latest!)).toBeLessThanOrEqual(left(before));
     tab.close();
   }, 30_000);
 

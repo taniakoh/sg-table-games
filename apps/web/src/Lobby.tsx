@@ -1,35 +1,58 @@
+import { useState } from 'react';
 import type { Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
+import { Rules } from './Rules.js';
 import type { LobbyMessage } from './useTable.js';
 
 interface Props { title: string; table: Snapshot['table']; lobby: (m: LobbyMessage) => void }
 
+/** Before a game, and for anyone who arrives during one. */
 export function Lobby({ title, table, lobby }: Props) {
-  const full = table.seats.every((s) => s.name || s.bot);
+  const [showRules, setShowRules] = useState(false);
+  const { you, seats, playing, waitingFor, youHost, host } = table;
+  const canSit = (i: number) => (playing ? you === null && seats[i].bot && !seats[i].next : !seats[i].name && !seats[i].bot);
+  const anyFree = seats.some((_, i) => canSit(i));
+
+  let hint = 'Take a seat to play.';
+  if (waitingFor !== null) hint = 'You take over that seat when the next hand starts.';
+  else if (playing) hint = anyFree ? 'A game is under way. Take a bot’s seat from the next hand.' : 'A game is under way and every seat is taken.';
+  else if (you !== null) hint = 'Bots take any empty seats.';
+  else if (!anyFree) hint = 'This table is full.';
+
   return (
     <section className="lobby">
-      <h1>{title}</h1>
-      <ol className="seats">
-        {table.seats.map((s, i) => (
-          <li key={i}>
-            {s.avatar
-              ? <img className="avatar" src={s.avatar} alt="" />
-              : <span className="avatar" aria-hidden="true">{s.bot ? 'B' : s.name && [...s.name][0]}</span>}
-            <span className="who">{s.bot ? `Bot ${i + 1}` : s.name ?? 'Empty'}</span>
-            {s.name && <small>{i === table.you ? 'You' : s.connected ? 'Here' : 'Away'}</small>}
-            {!s.name && !s.bot && <button onClick={() => lobby({ type: 'lobby', op: 'sit', seat: i as Seat })}>Sit</button>}
-          </li>
-        ))}
-      </ol>
-      {table.you === null ? (
-        <p>{full ? 'This table is full.' : 'Take a seat to play.'}</p>
+      <header>
+        <h1>{title}</h1>
+        <button aria-expanded={showRules} onClick={() => setShowRules(!showRules)}>{showRules ? 'Back to seats' : 'House rules'}</button>
+      </header>
+      {showRules ? (
+        <>
+          <Rules settings={table.settings} change={youHost && !playing ? (settings) => lobby({ type: 'lobby', op: 'rules', settings }) : undefined} />
+          <p>{playing ? 'Rules are locked during a game.' : youHost ? 'You are the host. Rules lock when the game starts.' : `${host} is the host and picks the rules.`}</p>
+        </>
       ) : (
         <>
+          <ol className="seats">
+            {seats.map((s, i) => (
+              <li key={i} className={i === you || i === waitingFor ? 'yours' : undefined}>
+                {s.avatar
+                  ? <img className="avatar" src={s.avatar} alt="" />
+                  : <span className="avatar" aria-hidden="true">{s.bot ? 'B' : s.name && [...s.name][0]}</span>}
+                <span className="who">{s.bot ? `Bot ${i + 1}` : s.name ?? 'Empty'}</span>
+                {s.name && <small>{i === you ? 'You' : s.away ? 'Away, bot playing' : s.connected ? 'Here' : 'Away'}</small>}
+                {s.next && <small className="who">{i === waitingFor ? 'You are next' : `${s.next} is next`}</small>}
+                {canSit(i) && (
+                  <button onClick={() => lobby({ type: 'lobby', op: 'sit', seat: i as Seat })}>{playing ? 'Take over' : 'Sit'}</button>
+                )}
+              </li>
+            ))}
+          </ol>
           <div className="actions">
-            <button className="main" onClick={() => lobby({ type: 'lobby', op: 'start' })}>Start</button>
-            <button onClick={() => lobby({ type: 'lobby', op: 'leave' })}>Leave seat</button>
+            {you !== null && !playing && <button className="main" onClick={() => lobby({ type: 'lobby', op: 'start' })}>Start</button>}
+            {you !== null && !playing && <button onClick={() => lobby({ type: 'lobby', op: 'leave' })}>Leave seat</button>}
+            {waitingFor !== null && <button onClick={() => lobby({ type: 'lobby', op: 'leave' })}>Stop waiting</button>}
           </div>
-          <p>Bots take any empty seats.</p>
+          <p>{hint}</p>
         </>
       )}
     </section>

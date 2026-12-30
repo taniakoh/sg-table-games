@@ -29,6 +29,8 @@ nextHand(state);               // when state.phase is 'hand-over'
 
 `GameState` is plain JSON, so it can be saved after every action.
 
+`RULE_OPTIONS` lists the choices for each house rule. `best` in the state and view is the highest-scoring win so far; the first keeps the title if another equals it.
+
 ## What the server must do
 
 - Send clients only `viewFor` and `eventFor` output. Never send `GameState`, which holds the wall and the seed.

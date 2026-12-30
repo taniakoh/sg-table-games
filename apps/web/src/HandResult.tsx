@@ -19,6 +19,7 @@ export function HandResult({ table, game, endsAt, lobby }: Props) {
   const result = game.result!;
   const name = (seat: Seat) => playerName(table, seat);
   const over = game.phase === 'game-over';
+  const { best } = game;
   const ready = table.you !== null && table.seats[table.you].ready;
   const seats = over ? [...game.seats].sort((a, b) => b.points - a.points) : game.seats;
   const winner = result.type === 'win' ? game.seats[result.winner] : null;
@@ -45,21 +46,24 @@ export function HandResult({ table, game, endsAt, lobby }: Props) {
       <div className="scores">
         <table>
           <caption>{over ? 'Final ranking' : 'Payments'}</caption>
-          <thead><tr><th scope="col">Player</th><th scope="col">This win</th><th scope="col">Points</th></tr></thead>
+          <thead><tr><th scope="col">Player</th><th scope="col">{over ? 'Won or lost' : 'This win'}</th><th scope="col">Points</th></tr></thead>
           <tbody>
             {seats.map((s) => (
               <tr key={s.seat}>
                 <th scope="row">{name(s.seat)}</th>
-                <td>{result.type === 'win' ? signed(result.payments[s.seat]) : '0'}</td>
+                <td>{over ? signed(s.points - game.rules.startingPoints) : result.type === 'win' ? signed(result.payments[s.seat]) : '0'}</td>
                 <td>{s.points}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        {over && best && (
+          <p>Biggest hand: {name(best.seat)}, {best.tai} tai in hand {best.handNumber + 1} ({best.lines.map((l) => l.name).join(', ')})</p>
+        )}
         {over ? (
           <div className="actions">
             <button className="main" onClick={() => lobby({ type: 'lobby', op: 'start' })}>Play again</button>
-            <button onClick={() => lobby({ type: 'lobby', op: 'leave' })}>Leave seat</button>
+            <button onClick={() => lobby({ type: 'lobby', op: 'back' })}>Back to lobby</button>
           </div>
         ) : (
           <div className="actions">

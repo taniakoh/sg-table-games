@@ -4,6 +4,7 @@ import type { Action, GameEvent, GameState, Seat, Step } from './game.js';
 import { inSession, type DiscordEnv } from './discord.js';
 import { identify, isGuest, type Identity } from './identity.js';
 import { parseMessage, type ClientMessage, type ErrorCode, type ServerMessage, type Snapshot } from './messages.js';
+import type { Settings } from './settings.js';
 import { between, resumeDeadline, type Timings } from './timings.js';
 
 export interface Env extends DiscordEnv {
@@ -17,11 +18,26 @@ interface SeatRecord {
   ready: boolean;
   /** IDs of this player's latest accepted actions */
   recent: string[];
+  /** Who takes this bot's seat when the next hand starts */
+  next?: Identity | null;
+}
+
+/** Someone at the table, seated or not. */
+interface Person {
+  player: Identity;
+  /** When their last connection dropped, or null while connected. They stay listed until the hold runs out. */
+  leftAt: number | null;
 }
 
 /** Everything that must survive a restart. */
 interface Saved {
   seats: (SeatRecord | null)[];
+  /** Longest here first, so the first is the host */
+  people: Person[];
+  /** null until the host changes something */
+  settings: Settings | null;
+  /** When the last person dropped. The clock stops until somebody returns. */
+  emptySince: number | null;
   state: GameState | null;
   /** Oldest version an action may name. Older than the current one only while a claim is being answered. */
   oldestVersion: number;
@@ -32,30 +48,43 @@ interface Saved {
 }
 
 /** Kept on each socket, so it survives hibernation. */
-interface Attachment { tableId: string; player: Identity | null }
+interface Attachment {
+  tableId: string;
+  player: Identity | null;
+  /** When this socket last sent a message. Pings are timed by the runtime. */
+  heard: number;
+}
 
 const RECENT_IDS = 20;
 const KEY = 'table';
+
+const emptyTable = (): Saved => ({
+  seats: Array.from({ length: game.PLAYERS }, () => null),
+  people: [], settings: null, emptySince: null,
+  state: null, oldestVersion: 0, held: null, deadline: null, botAt: null,
+});
 
 export class Table extends DurableObject<Env> {
   private t: Saved;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.t = ctx.storage.kv.get<Saved>(KEY) ?? {
-      seats: Array.from({ length: game.PLAYERS }, () => null),
-      state: null, oldestVersion: 0, held: null, deadline: null, botAt: null,
-    };
+    this.t = { ...emptyTable(), ...ctx.storage.kv.get<Saved>(KEY) };
     // Lets clients check the connection without waking a sleeping table.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
 
-    const { deadline } = this.t;
-    if (deadline === null) return;
-    const resumed = resumeDeadline(deadline, this.timeLimit()!, Date.now());
-    if (resumed !== deadline) {
-      this.t.deadline = resumed;
-      this.save();
+    const { deadline, emptySince } = this.t;
+    const now = Date.now();
+    // While the table was empty its clock was stopped, so nothing can be late.
+    if (deadline !== null && emptySince === null) {
+      const limit = this.timeLimit();
+      this.t.deadline = limit === null ? null : resumeDeadline(deadline, limit, now);
     }
+    // A restart drops sockets without a word. Waking from hibernation keeps them.
+    const changed = this.notePresence(now);
+    // A game saved before people were recorded waits for them like any other.
+    if (this.t.state && !this.t.people.length) this.t.emptySince ??= now;
+    if (changed || this.t.deadline !== deadline) this.save();
   }
 
   // -------------------------------------------------------------- connections
@@ -64,11 +93,12 @@ export class Table extends DurableObject<Env> {
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     const tableId = new URL(request.url).pathname.split('/').at(-1)!;
-    server.serializeAttachment({ tableId, player: null } satisfies Attachment);
+    server.serializeAttachment({ tableId, player: null, heard: Date.now() } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    ws.serializeAttachment({ ...attachment(ws), heard: Date.now() });
     const message = parseMessage(raw);
     if (!message) return this.reject(ws, 'bad-message');
     if (message.type === 'join') return this.join(ws, message);
@@ -90,7 +120,78 @@ export class Table extends DurableObject<Env> {
   private dropped(ws: WebSocket) {
     if (!attachment(ws).player) return;
     ws.serializeAttachment({ ...attachment(ws), player: null });
+    if (!this.notePresence(Date.now())) return;
+    this.save();
     this.sendViews();
+  }
+
+  /** When a socket last showed signs of life. */
+  private heard(ws: WebSocket): number {
+    return Math.max(attachment(ws).heard ?? 0, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0);
+  }
+
+  /** Marks people whose last connection has gone. Returns true if anybody's was. */
+  private notePresence(now: number, leftAt = now): boolean {
+    const { t } = this;
+    const online = this.online();
+    let changed = false;
+    for (const p of t.people) {
+      if (p.leftAt !== null || online.has(p.player.playerId)) continue;
+      p.leftAt = leftAt;
+      changed = true;
+    }
+    if (changed && t.people.every((p) => p.leftAt !== null)) t.emptySince ??= now;
+    return changed;
+  }
+
+  private online(): Set<string | undefined> {
+    return new Set(this.ctx.getWebSockets().map((ws) => attachment(ws).player?.playerId));
+  }
+
+  /** Drops connections that died without closing, then gives up on people whose hold has run out. */
+  private checkPeople(now: number) {
+    const { t } = this;
+    const { hold, silent } = this.env.TIMINGS;
+    let changed = false;
+    for (const ws of this.ctx.getWebSockets()) {
+      const heard = this.heard(ws);
+      if (!attachment(ws).player || now - heard < silent) continue;
+      ws.serializeAttachment({ ...attachment(ws), player: null });
+      ws.close(1001, 'No answer');
+      changed = this.notePresence(now, heard) || changed;
+    }
+    // With nobody left, holds stop along with everything else.
+    if (t.emptySince === null) {
+      const here = t.people.filter((p) => p.leftAt === null || now - p.leftAt < hold);
+      if (here.length < t.people.length) {
+        changed = true;
+        t.people = here;
+        if (!t.state) t.seats = t.seats.map((s) => (s?.player && this.isHere(s.player) ? s : null));
+        for (const s of t.seats) if (s?.next && !this.isHere(s.next)) s.next = null;
+      }
+    }
+    if (changed) this.sendViews();
+  }
+
+  /** True until their hold runs out. */
+  private isHere(player: Identity): boolean {
+    return this.t.people.some((p) => p.player.playerId === player.playerId);
+  }
+
+  private arrived(player: Identity) {
+    const { t } = this;
+    const now = Date.now();
+    const known = t.people.find((p) => p.player.playerId === player.playerId);
+    if (known) Object.assign(known, { player, leftAt: null });
+    else t.people.push({ player, leftAt: null });
+    if (t.emptySince === null) return;
+    // Start the clock again where it stopped.
+    const stopped = now - t.emptySince;
+    t.emptySince = null;
+    if (t.deadline !== null) t.deadline += stopped;
+    if (t.botAt !== null) t.botAt += stopped;
+    if (t.held) t.held.at += stopped;
+    for (const p of t.people) if (p.leftAt !== null) p.leftAt += stopped;
   }
 
   private async join(ws: WebSocket, message: ClientMessage & { type: 'join' }) {
@@ -106,7 +207,9 @@ export class Table extends DurableObject<Env> {
       if (!found) return this.reject(ws, 'not-in-session');
       if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
     }
-    ws.serializeAttachment({ tableId, player } satisfies Attachment);
+    ws.serializeAttachment({ tableId, player, heard: Date.now() } satisfies Attachment);
+    this.arrived(player);
+    this.save();
     this.sendViews();
   }
 
@@ -117,40 +220,95 @@ export class Table extends DurableObject<Env> {
     const stage = t.state && game.stage(t.state);
     const playing = stage !== null && stage !== 'game-over';
     const seat = this.seatOf(player);
-    // Players have not been shown the result yet, so nothing may depend on it.
-    if (t.held) return this.reject(ws, 'not-now');
+    if (t.held) {
+      // Players have not been shown the result yet, so nothing may depend on it. Asking for a seat does not.
+      if (message.op === 'sit' || message.op === 'leave') return this.askForSeat(ws, player, message);
+      return this.reject(ws, 'not-now');
+    }
 
     if (message.op === 'ready') {
       if (seat === null) return this.reject(ws, 'not-seated');
       if (stage !== 'round-over') return this.reject(ws, 'not-now');
       t.seats[seat]!.ready = true;
-      if (t.seats.every((s) => !s!.player || s!.ready)) return this.commit(game.nextRound(t.state!));
+      if (this.allReady()) return this.nextRound();
       this.save();
       return this.sendViews();
     }
 
-    if (playing) return this.reject(ws, 'not-now');
+    if (message.op === 'rules') {
+      if (player.playerId !== t.people[0]?.player.playerId) return this.reject(ws, 'not-host');
+      if (t.state) return this.reject(ws, 'not-now');
+      t.settings = message.settings;
+      this.save();
+      return this.sendViews();
+    }
+
+    if (playing) return this.askForSeat(ws, player, message);
 
     if (message.op === 'start') {
       if (seat === null) return this.reject(ws, 'not-seated');
-      t.seats = t.seats.map((s) => ({ player: s?.player ?? null, ready: false, recent: [] }));
-      return this.commit(game.start());
+      this.swapSeats();
+      t.seats = t.seats.map((s) => ({ player: s?.player && this.isHere(s.player) ? s.player : null, ready: false, recent: [] }));
+      return this.commit(game.start(this.settings().rules));
     }
 
+    if (message.op === 'back' && stage !== 'game-over') return this.reject(ws, 'not-now');
+    if (message.op === 'back' && seat === null) return this.reject(ws, 'not-seated');
+
     // Changing seats after a game closes it, so nobody is shown another seat's final hand.
-    const seats = t.seats.map((s) => (s?.player ? s : null));
+    this.swapSeats();
+    const seats = t.seats.map((s) => (s?.player && this.isHere(s.player) ? s : null));
     if (message.op === 'sit') {
       const there = seats[message.seat];
       if (there && there.player!.playerId !== player.playerId) return this.reject(ws, 'seat-taken');
       if (seat !== null) seats[seat] = null;
       seats[message.seat] = { player, ready: false, recent: [] };
-    } else {
+    } else if (message.op === 'leave') {
       if (seat === null) return this.reject(ws, 'not-seated');
       seats[seat] = null;
     }
     Object.assign(t, { seats, state: null, deadline: null, botAt: null });
     this.save();
     this.sendViews();
+  }
+
+  /** During a game, someone without a seat may ask for a bot's from the next hand, or change their mind. */
+  private askForSeat(ws: WebSocket, player: Identity, message: ClientMessage & { type: 'lobby' }) {
+    const { seats } = this.t;
+    const asked = seats.find((s) => s!.next?.playerId === player.playerId);
+    if (message.op === 'sit' && this.seatOf(player) === null) {
+      const there = seats[message.seat]!;
+      if (there.player || (there.next && there !== asked)) return this.reject(ws, 'seat-taken');
+      if (asked) asked.next = null;
+      there.next = player;
+    } else if (message.op === 'leave' && asked) {
+      asked.next = null;
+    } else {
+      return this.reject(ws, 'not-now');
+    }
+    this.save();
+    this.sendViews();
+  }
+
+  /** Gives bots' seats to the people who asked for them. */
+  private swapSeats() {
+    this.t.seats = this.t.seats.map((s) =>
+      s?.next && this.isHere(s.next) ? { player: s.next, ready: false, recent: [] } : s && { ...s, next: null });
+  }
+
+  /** Nobody waits for bots, or for people whose seat a bot is playing. */
+  private allReady(): boolean {
+    return this.t.seats.every((s) => !s!.player || s!.ready || !this.isHere(s!.player));
+  }
+
+  private nextRound() {
+    this.swapSeats();
+    this.commit(game.nextRound(this.t.state!));
+  }
+
+  private settings(): Settings {
+    const { turn, claim } = this.env.TIMINGS;
+    return this.t.settings ?? { rules: game.DEFAULT_RULES, turn, claim };
   }
 
   // -------------------------------------------------------------- playing
@@ -183,7 +341,7 @@ export class Table extends DurableObject<Env> {
       this.save();
       for (const ws of this.ctx.getWebSockets()) {
         const player = attachment(ws).player;
-        if (player && this.seatOf(player) === by.seat) this.send(ws, { type: 'events', events: [], ...this.snapshot(by.seat) });
+        if (player && this.seatOf(player) === by.seat) this.send(ws, { type: 'events', events: [], ...this.snapshot(player) });
       }
       return;
     }
@@ -203,16 +361,23 @@ export class Table extends DurableObject<Env> {
 
   /** How long players have at this point in the game, or null if nothing is timed. */
   private timeLimit(): number | null {
-    const { TIMINGS } = this.env;
     const stage = this.t.state && game.stage(this.t.state);
     if (stage === null || stage === 'game-over') return null;
-    return stage === 'round-over' ? TIMINGS.ready : TIMINGS[stage];
+    return stage === 'round-over' ? this.env.TIMINGS.ready : this.settings()[stage];
   }
 
   /** Runs whichever timers are due. An alarm that arrives twice does nothing the second time. */
   override async alarm() {
     const { t } = this;
     const now = Date.now();
+    if (t.emptySince !== null) {
+      if (now - t.emptySince < this.env.TIMINGS.empty) return this.save();
+      this.t = emptyTable();
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    this.checkPeople(now);
+    if (t.emptySince !== null) return this.save();
     if (t.held && t.held.at <= now) {
       const { events } = t.held;
       t.held = null;
@@ -223,8 +388,13 @@ export class Table extends DurableObject<Env> {
       t.botAt = null;
       this.playFor('bot', game.bot);
     } else if (!t.held && t.deadline !== null && t.deadline <= now) {
-      if (game.stage(t.state!) === 'round-over') this.commit(game.nextRound(t.state!));
+      if (game.stage(t.state!) === 'round-over') this.nextRound();
       else this.playFor('anyone', game.timeout);
+    }
+    if (!t.held && t.state) {
+      if (game.stage(t.state) === 'round-over' && this.allReady()) this.nextRound();
+      // Somebody's hold may have run out on their own turn.
+      if (t.botAt === null && this.waiting('bot').length) t.botAt = now + between(this.env.TIMINGS.bot);
     }
     this.save();
   }
@@ -245,7 +415,12 @@ export class Table extends DurableObject<Env> {
     const { seats, state } = this.t;
     return seats
       .map((_, i) => i as Seat)
-      .filter((i) => state && game.canAct(state, i) && (who === 'anyone' || !seats[i]!.player));
+      .filter((i) => state && game.canAct(state, i) && (who === 'anyone' || !this.isPlaying(seats[i]!)));
+  }
+
+  /** False for bots, and for people who have been gone so long that a bot plays for them. */
+  private isPlaying(seat: SeatRecord): boolean {
+    return seat.player !== null && this.isHere(seat.player);
   }
 
   private seatOf(player: Identity): Seat | null {
@@ -259,14 +434,27 @@ export class Table extends DurableObject<Env> {
   private save() {
     const { t } = this;
     this.ctx.storage.kv.put(KEY, t);
-    const next = t.held ? t.held.at : Math.min(t.botAt ?? Infinity, t.deadline ?? Infinity);
+    const next = this.nextAlarm();
     if (next === Infinity) this.ctx.storage.deleteAlarm();
     else this.ctx.storage.setAlarm(next);
   }
 
-  private snapshot(seat: Seat | null): Snapshot {
+  private nextAlarm(): number {
     const { t } = this;
-    const online = new Set(this.ctx.getWebSockets().map((ws) => attachment(ws).player?.playerId));
+    const { hold, empty, silent } = this.env.TIMINGS;
+    if (t.emptySince !== null) return t.emptySince + empty;
+    const holds = t.people.map((p) => (p.leftAt === null ? Infinity : p.leftAt + hold));
+    // Looks for dead connections only during a game, so an idle lobby can sleep.
+    const look = t.state && game.stage(t.state) !== 'game-over' ? Date.now() + silent / 3 : Infinity;
+    const play = t.held ? t.held.at : Math.min(t.botAt ?? Infinity, t.deadline ?? Infinity);
+    return Math.min(play, look, ...holds);
+  }
+
+  private snapshot(player: Identity): Snapshot {
+    const { t } = this;
+    const seat = this.seatOf(player);
+    const waitingFor = t.seats.findIndex((s) => s?.next?.playerId === player.playerId);
+    const online = this.online();
     return {
       table: {
         you: seat,
@@ -276,7 +464,14 @@ export class Table extends DurableObject<Env> {
           bot: !!s && !s.player,
           connected: !!s?.player && online.has(s.player.playerId),
           ready: !!s?.ready,
+          away: !!s?.player && !!t.state && !this.isHere(s.player),
+          next: s?.next?.name ?? null,
         })),
+        host: t.people[0]?.player.name ?? null,
+        youHost: t.people[0]?.player.playerId === player.playerId,
+        waitingFor: waitingFor < 0 ? null : (waitingFor as Seat),
+        playing: !!t.state && game.stage(t.state) !== 'game-over',
+        settings: this.settings(),
       },
       game: t.state && seat !== null ? game.view(t.state, seat) : null,
       deadline: t.deadline,
@@ -287,21 +482,24 @@ export class Table extends DurableObject<Env> {
   /** For joins and lobby changes. During a pause this waits: the held update carries the same information. */
   private sendViews() {
     if (this.t.held) return;
-    this.broadcast((seat) => ({ type: 'view', ...this.snapshot(seat) }));
+    this.broadcast((player) => ({ type: 'view', ...this.snapshot(player) }));
   }
 
   private sendEvents(events: GameEvent[]) {
-    this.broadcast((seat) => ({
-      type: 'events',
-      events: seat === null ? [] : events.map((e) => game.filterEvent(e, seat)),
-      ...this.snapshot(seat),
-    }));
+    this.broadcast((player) => {
+      const seat = this.seatOf(player);
+      return {
+        type: 'events',
+        events: seat === null ? [] : events.map((e) => game.filterEvent(e, seat)),
+        ...this.snapshot(player),
+      };
+    });
   }
 
-  private broadcast(messageFor: (seat: Seat | null) => ServerMessage) {
+  private broadcast(messageFor: (player: Identity) => ServerMessage) {
     for (const ws of this.ctx.getWebSockets()) {
       const player = attachment(ws).player;
-      if (player) this.send(ws, messageFor(this.seatOf(player)));
+      if (player) this.send(ws, messageFor(player));
     }
   }
 

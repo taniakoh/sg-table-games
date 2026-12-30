@@ -26,6 +26,17 @@ export const DEFAULT_RULES: HouseRules = {
   startingPoints: 1000,
 };
 
+/** What a table may choose from. */
+export const RULE_OPTIONS: { [K in keyof HouseRules]: readonly HouseRules[K][] } = {
+  minTai: [1, 2, 3],
+  taiLimit: [5, 8, 10],
+  shooterPaysAll: [true, false],
+  instantPayouts: [true, false],
+  concealedHandTai: [0, 1],
+  winds: [1, 4],
+  startingPoints: [500, 1000, 2000],
+};
+
 export interface Meld {
   type: 'chi' | 'pong' | 'kong';
   /** Lowest kind in the set */
@@ -78,6 +89,9 @@ export type HandResult =
       payments: number[];
     };
 
+/** The highest-scoring win so far. The first one keeps the title if another equals it. */
+export interface BestHand { seat: Seat; handNumber: number; tai: number; lines: TaiLine[] }
+
 export interface GameState {
   rules: HouseRules;
   seed: string;
@@ -101,6 +115,8 @@ export interface GameState {
   claim: PendingClaim | null;
   players: PlayerState[];
   result: HandResult | null;
+  /** Missing from games saved before this was recorded */
+  best?: BestHand | null;
 }
 
 export type GameEvent =

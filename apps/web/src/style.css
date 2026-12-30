@@ -72,7 +72,16 @@ button.main:disabled { opacity: 0.6; }
 /* ---------------------------------------------------------------- table */
 
 .table { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 5px; }
-.round { display: flex; justify-content: space-between; color: var(--quiet); }
+.table { position: relative; }
+.round { display: flex; align-items: center; gap: 16px; color: var(--quiet); }
+.round span:nth-child(2) { margin-left: auto; }
+/* Small to look at, but the area that takes a tap reaches past it. */
+.round button { position: relative; min-height: 22px; padding: 0 10px; font-size: 12px; }
+.round button::after { content: ''; position: absolute; inset: -11px -8px; }
+.overlay {
+  position: absolute; z-index: 1; inset: 30px 0 auto; max-height: calc(100% - 30px); overflow-y: auto;
+  padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--felt-deep);
+}
 
 .players { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .player {
@@ -120,7 +129,8 @@ button.main:disabled { opacity: 0.6; }
 
 .lobby { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
 .lobby h1 { font-size: 22px; }
-.lobby .actions { justify-content: center; }
+.lobby header { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.lobby .actions { justify-content: center; min-height: 46px; }
 .seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; }
 .seats li {
   min-height: 110px; padding: 10px; border-radius: 8px; background: var(--felt-deep);
@@ -132,8 +142,16 @@ button.main:disabled { opacity: 0.6; }
 }
 .who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lobby small { color: var(--quiet); }
+.seats li.yours { outline: 2px solid var(--accent); }
+.rules { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 28px; text-align: left; }
+.rules div { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); min-height: 26px; }
+.rules dd { margin: 0; font-weight: 600; }
+.rules select {
+  min-height: 44px; min-width: 124px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--felt-deep); color: var(--text); font: inherit; /* 16px stops iPhones from zooming in */ font-size: 16px;
+}
 .notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-.joining { padding-top: 40vh; text-align: center; }
+.joining { position: fixed; inset: 40vh 0 auto; text-align: center; }
 
 .result { height: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; }
 .details { --small: 26px; max-height: 100%; overflow-y: auto; }
@@ -166,7 +184,11 @@ button.main:disabled { opacity: 0.6; }
 
 /* Too narrow for one row: 14 x 44 px, the gaps and the page edges come to 664 px. */
 @media (max-width: 663px) {
-  .players { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  /* The other three in a strip, with your own sets and discards in the room below. */
+  .players { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .player:first-child { grid-area: 2 / 1 / 3 / 4; }
+  .player:not(:first-child) header { flex-wrap: wrap; justify-content: space-between; row-gap: 0; }
+  .player:not(:first-child) header strong { order: -1; flex: 0 0 100%; }
   .moves { flex-direction: column; align-items: stretch; }
   .prompt { flex: none; }
   .moves .actions { min-height: 46px; max-width: 100%; flex-wrap: wrap; }
@@ -174,4 +196,16 @@ button.main:disabled { opacity: 0.6; }
   .hand button.drawn { margin-left: 0; box-shadow: inset 0 -4px 0 var(--accent); }
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .result { grid-template-columns: minmax(0, 1fr); align-content: center; }
+}
+
+/* Discord's small floating window is too small to play in, so it only shows whose turn it is. */
+@media (max-height: 260px) {
+  .table { grid-template-rows: auto 1fr; align-items: center; }
+  .players, .hand, .round button, .moves .actions, .overlay { display: none; }
+  .moves { justify-content: center; }
+  .prompt { flex: none; max-width: 100%; text-align: center; }
+  .lobby .actions, .lobby header button, .avatar { display: none; }
+  .seats { gap: 4px; }
+  .seats li { min-height: 0; padding: 4px; gap: 2px; }
+  .seats button { display: none; }
 }

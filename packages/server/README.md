@@ -22,7 +22,7 @@ Connect to `/ws/:tableId`. The exact types are in `src/messages.ts`.
 | To the server | Contents |
 | --- | --- |
 | `join` | `token` (from `POST /api/login`, or a random UUID with guests on) and `instanceId`, which must match the table ID |
-| `lobby` | `op`: `sit` with a `seat`, `leave`, `start`, or `ready` for the next hand |
+| `lobby` | `op`: `sit` with a `seat`, `leave`, `start`, `ready` for the next hand, `back` from a finished game to the lobby, or `rules` with `settings` (host only) |
 | `action` | `action` from `game.legal`, the `version` it was chosen at, and a unique `id` |
 
 | From the server | Contents |
@@ -42,9 +42,18 @@ The text `ping` is answered with `pong`, so clients can check the connection.
 
 If Discord does not answer that check, the server closes the connection and the client tries again. Setup is in `docs/discord-setup.md`.
 
+## Coming and going
+
+- The host is whoever has been here longest, and is the only one who can change the rules.
+- A dropped player's seat is held for 30 seconds, then a bot plays it until they return. In the lobby the seat is freed instead.
+- Nothing from a connection for 75 seconds counts as a drop. Clients send `ping` every 10 seconds, but browsers slow that to one a minute in background tabs.
+- When everyone is gone the clock stops. After 10 minutes the table is deleted.
+- During a game, `sit` asks for a bot's seat. The swap happens when the next hand starts, and `leave` cancels it.
+
 ## Choices the spec left open
 
-- Anyone with a seat can press Start. Hosts arrive with house rules in milestone 4.
+- Anyone with a seat can press Start, not only the host.
+- Nobody waits for a player to press Ready while a bot is playing for them.
 - The next hand starts when every person is ready, or after 30 seconds.
 - Kongs on your own turn get the same pause as discards, since a delay there would also reveal that somebody can claim.
 - While a claim is open, only the player who answered is sent an update.

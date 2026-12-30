@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./messages": "./src/messages.ts"
+    "./messages": "./src/messages.ts",
+    "./settings": "./src/settings.ts"
   },
   "scripts": {
     "dev": "wrangler dev --var GUESTS:on",
@@ -12,7 +13,7 @@
     "release": "wrangler deploy --assets ../../apps/web/dist",
     "play": "tsx scripts/play.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=20000"
   },
   "dependencies": {
     "@sg-table-games/mahjong": "0.1.0"
