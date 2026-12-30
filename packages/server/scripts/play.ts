@@ -25,6 +25,7 @@ const who = (seat: number) => (seat < people ? `Player ${seat}` : `Bot ${seat}`)
 
 function describe(e: GameEvent): string | null {
   switch (e.type) {
+    case 'rolled': return `The dice show ${e.dice.join(' and ')}, so ${who(e.dealer)} deals first.`;
     case 'hand-started': return `\nHand ${e.handNumber + 1}. ${who(e.dealer)} deals.`;
     case 'bonus': return `${who(e.seat)} reveals ${tile(e.tile)}`;
     case 'discarded': return `${who(e.seat)} discards ${tile(e.tile)}`;

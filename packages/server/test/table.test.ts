@@ -117,14 +117,14 @@ describe('messages and seats', () => {
 
   it('gives a player their seat and hand back after a reload', async () => {
     const id = server.newTable();
-    const [me] = await server.seated(id, 1);
-    await begin([me]);
-    // The first dealer, so nothing else moves until this player does.
-    expect(me.latest!.game!.turn).toBe(0);
+    const players = await server.seated(id, 4);
+    await begin(players);
+    // The dice picked this player to go first, so nothing else moves until they do.
+    const me = inTurn(players);
     const before = me.latest!;
-    me.close();
+    for (const p of players) p.close();
     const tab = await new Player(server.url.href, id, me.token).join();
-    expect(tab.latest).toMatchObject({ table: { you: 0 }, game: before.game! });
+    expect(tab.latest).toMatchObject({ table: { you: before.table.you }, game: before.game! });
     // The clock stopped while nobody was there, so there is as much time left as before, not less.
     const left = (s: typeof before) => s.deadline! - s.now;
     expect(left(tab.latest!)).toBeGreaterThan(left(before) - 1_000);
@@ -147,6 +147,48 @@ describe('messages and seats', () => {
     await Promise.all(players.map((p) => p.until(() => p.latest!.game!.phase === 'game-over', 'the end of the game', 60_000)));
     for (const p of players) p.close();
   }, 90_000);
+});
+
+describe('the dice at the start', () => {
+  const OPENING = 1_500;
+  let server: Server;
+  beforeAll(async () => { server = await startServer({ opening: OPENING }); }, 60_000);
+  afterAll(() => server?.close());
+
+  it('give everyone the same roll and cost the dealer no time, but do not hold them up', async () => {
+    const players = await server.seated(server.newTable(), 4);
+    await begin(players);
+    const { game, deadline, now } = players[0].latest!;
+    expect(game!.dice).toHaveLength(2);
+    expect(game!.dealer).toBe((game!.dice![0] + game!.dice![1] - 1) % 4);
+    for (const p of players) expect(p.latest!.game).toMatchObject({ dice: game!.dice, dealer: game!.dealer });
+    expect(deadline! - now).toBeGreaterThan(60_000 + OPENING - 500);
+
+    const mover = inTurn(players);
+    const before = version(mover);
+    mover.act(discardOf(mover));
+    await mover.until(() => version(mover) > before, 'the discard', 1_000);
+    // Only the first move gets the extra time.
+    expect(mover.latest!.deadline! - mover.latest!.now).toBeLessThanOrEqual(60_000);
+    for (const p of players) p.close();
+  }, 30_000);
+
+  it('are over before a bot moves', async () => {
+    // Bots hold three seats, so a bot deals first at most tables.
+    for (let i = 0; i < 12; i++) {
+      const [me] = await server.seated(server.newTable(), 1);
+      await begin([me]);
+      const { game } = me.latest!;
+      if (game!.dealer === 0) { me.close(); continue; }
+      const began = performance.now();
+      const before = version(me);
+      await me.until(() => version(me) > before, 'the bot');
+      expect(performance.now() - began).toBeGreaterThan(OPENING - 300);
+      me.close();
+      return;
+    }
+    throw new Error('No bot dealt first in 12 games');
+  }, 60_000);
 });
 
 describe('the pause after a discard', () => {

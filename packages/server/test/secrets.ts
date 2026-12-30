@@ -7,7 +7,7 @@ const TILES = new Set(['tile', 'tiles', 'hand', 'drawn', 'bonus', 'discards']);
 const OTHER = new Set([
   'type', 'events', 'table', 'game', 'deadline', 'now', 'code', 'id', 'at',
   'you', 'seats', 'name', 'avatar', 'bot', 'connected', 'ready', 'away', 'next', 'host', 'youHost', 'waitingFor', 'playing', 'settings', 'claim', 'best',
-  'version', 'rules', 'handNumber', 'prevailingWind', 'dealer', 'phase', 'turn', 'tilesLeft', 'claimable', 'latestDiscard', 'legal',
+  'version', 'rules', 'handNumber', 'prevailingWind', 'dealer', 'dice', 'phase', 'turn', 'tilesLeft', 'claimable', 'latestDiscard', 'legal',
   'winning', 'result', 'seat', 'wind', 'points', 'handCount', 'melds', 'meld', 'from', 'kind', 'concealed',
   'tai', 'lines', 'winner', 'payments', 'replacement', 'reason', 'each',
   'minTai', 'taiLimit', 'shooterPaysAll', 'instantPayouts', 'concealedHandTai', 'winds', 'startingPoints',

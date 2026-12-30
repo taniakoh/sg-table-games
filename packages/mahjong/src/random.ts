@@ -1,4 +1,5 @@
 import { TILE_COUNT, type Tile } from './tiles.js';
+import type { Dice } from './types.js';
 
 /** ChaCha20 block (RFC 8439). A cryptographic stream, so seen tiles cannot be used to predict the wall. */
 export function chachaBlock(key: Uint32Array, counter: number, nonce: [number, number, number]): Uint32Array {
@@ -32,25 +33,36 @@ export function newSeed(): string {
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** The same seed and hand number always give the same wall. */
-export function shuffledWall(seed: string, handNumber: number): Tile[] {
+/** Fair whole numbers below n. Each nonce is a separate stream, so using one never changes or reveals another. */
+function picker(seed: string, nonce: [number, number, number]): (n: number) => number {
   const key = parseSeed(seed);
   let counter = 0;
   let block = new Uint32Array(0);
   let used = 0;
   const next = () => {
     if (used >= block.length) {
-      block = chachaBlock(key, counter++, [handNumber, 0, 0]) as Uint32Array<ArrayBuffer>;
+      block = chachaBlock(key, counter++, nonce) as Uint32Array<ArrayBuffer>;
       used = 0;
     }
     return block[used++];
   };
-  const below = (n: number) => {
+  return (n) => {
     const max = Math.floor(0x100000000 / n) * n;
     let x = next();
     while (x >= max) x = next();
     return x % n;
   };
+}
+
+/** The same seed always gives the same two dice. */
+export function rollDice(seed: string): Dice {
+  const below = picker(seed, [0, 1, 0]);
+  return [below(6) + 1, below(6) + 1];
+}
+
+/** The same seed and hand number always give the same wall. */
+export function shuffledWall(seed: string, handNumber: number): Tile[] {
+  const below = picker(seed, [handNumber, 0, 0]);
   const wall = Array.from({ length: TILE_COUNT }, (_, i) => i);
   for (let i = wall.length - 1; i > 0; i--) {
     const j = below(i + 1);

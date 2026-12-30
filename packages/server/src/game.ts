@@ -57,6 +57,9 @@ export const samePrompt = (before: GameState, after: GameState): boolean =>
 export const needsPause = (before: GameState, action: Action): boolean =>
   before.phase === 'turn' && (action.type === 'discard' || action.type === 'kong');
 
+/** True if everyone is shown something before the first move: the dice that pick the dealer. */
+export const hasOpening = (step: Step): boolean => step.events.some((e) => e.type === 'rolled');
+
 export const view = (state: GameState, seat: Seat): PlayerView => viewFor(state, seat);
 export const filterEvent = (event: GameEvent, seat: Seat): GameEvent => eventFor(event, seat);
 

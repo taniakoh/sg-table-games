@@ -1,6 +1,6 @@
 # SG Table Games
 
-![SG Table Games: Mahjong. Six mahjong tiles on a terrazzo table.](docs/listing/cover.png)
+![SG Table Games. A hand slams a mahjong tile onto a table as dice spill from a cup.](docs/listing/cover.png)
 
 Singapore mahjong for four, played in your Discord call. Draw flowers and animals, build your hand and race your friends to call hu. Play by your own house rules, and let bots take any empty seats.
 
@@ -26,7 +26,12 @@ npm run play      # or watch four automated players finish a hand
 - [Milestone 3 brief](docs/milestone-3.md)
 - [Milestone 4 brief](docs/milestone-4.md)
 - [Milestone 5 brief](docs/milestone-5.md)
+- [Milestone 6 brief](docs/milestone-6.md)
 - [Discord setup](docs/discord-setup.md)
 - [Mahjong engine guide](packages/mahjong/README.md)
 - [Server guide](packages/server/README.md)
 - [Client guide](apps/web/README.md)
+
+## Credits
+
+The sounds of tiles being discarded and claimed are edited from the [Free Sound Mahjong Sound Pack](https://t-studio-tst.itch.io/free-sound-mahjong-sound-pack) by **みんなの創作支援サイトTスタ/T-STUDIO**, who keeps the copyright. Thank you! [Terms and changes made](apps/web/public/sounds-licence.txt).

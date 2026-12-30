@@ -2,7 +2,7 @@ import { DEAD_WALL, availableWin, legalActions, seatWind } from './engine.js';
 import type { Score } from './score.js';
 import type { Tile } from './tiles.js';
 import {
-  SEATS, type Action, type BestHand, type GameEvent, type GameState, type HandResult, type HouseRules, type Meld, type Seat,
+  SEATS, type Action, type BestHand, type Dice, type GameEvent, type GameState, type HandResult, type HouseRules, type Meld, type Seat,
 } from './types.js';
 
 export interface SeatView {
@@ -25,6 +25,8 @@ export interface PlayerView {
   handNumber: number;
   prevailingWind: number;
   dealer: Seat;
+  /** The roll that picked the first dealer, or null in a game saved before there were dice */
+  dice: Dice | null;
   phase: GameState['phase'];
   turn: Seat;
   drawn: Tile | null;
@@ -57,6 +59,7 @@ export function viewFor(state: GameState, seat: Seat): PlayerView {
     handNumber: state.handNumber,
     prevailingWind: state.prevailingWind,
     dealer: state.dealer,
+    dice: state.dice ?? null,
     phase: state.phase,
     turn: state.turn,
     drawn: state.turn === seat && state.phase === 'turn' ? state.drawn : null,

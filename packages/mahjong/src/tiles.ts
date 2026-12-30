@@ -41,10 +41,10 @@ export function countKinds(tiles: Tile[]): number[] {
   return c;
 }
 
-const HONOURS = ['East', 'South', 'West', 'North', 'Red', 'Green', 'White'];
+const HONOURS = ['East', 'South', 'West', 'North', 'Hong Zhong', 'Fa Cai', 'Bai Ban'];
 const ANIMALS = ['Cat', 'Rat', 'Rooster', 'Centipede'];
 export function kindName(k: Kind): string {
-  if (k < EAST) return `${rankOf(k)} ${['dots', 'bamboo', 'characters'][suitOf(k)]}`;
+  if (k < EAST) return `${rankOf(k)} ${['circle', 'bamboo', 'character'][suitOf(k)]}${rankOf(k) > 1 && suitOf(k) !== 1 ? 's' : ''}`;
   if (k < FLOWER) return HONOURS[k - EAST];
   if (k < SEASON) return `Flower ${k - FLOWER + 1}`;
   if (k < CAT) return `Season ${k - SEASON + 1}`;

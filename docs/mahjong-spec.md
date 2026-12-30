@@ -26,32 +26,33 @@ A hand is won with four sets and a pair worth at least the minimum tai. Thirteen
 
 | Group | Tiles | Count |
 | --- | --- | --- |
-| Suits | Dots, bamboo and characters, 1 to 9, four of each | 108 |
+| Suits | Circles, bamboo and characters, 1 to 9, four of each | 108 |
 | Winds | East, South, West, North, four of each | 16 |
-| Dragons | Red, green, white, four of each | 12 |
+| Dragons | Hong Zhong, Fa Cai, Bai Ban, four of each | 12 |
 | Flowers and seasons | Two sets numbered 1 to 4, one of each | 8 |
 | Animals | Cat, rat, rooster, centipede, one of each | 4 |
 | **Total** |  | **148** |
 
 ### Hand flow
 
-1. The server shuffles and deals 13 tiles each. The dealer gets a 14th.
-2. Starting with the dealer, players reveal flowers and animals and draw replacements from the back of the wall. This repeats until no bonus tiles remain in hand.
-3. The dealer discards first. Play runs counterclockwise: draw, optionally win or kong, then discard.
-4. After each discard, eligible players may claim it.
-5. The hand ends on a win, or as a draw when 15 tiles are left in the wall. Whoever draws the last playable tile can win with it, but does not discard.
+1. When a game starts, the server rolls two dice to pick the first dealer. Add them and count round the table in playing order, with the first seat as 1: 5 and 9 pick the first seat, 2, 6 and 10 the second, 3, 7 and 11 the third, and 4, 8 and 12 the fourth. They are not rolled again in that game, and do not affect the wall.
+2. The server shuffles and deals 13 tiles each. The dealer gets a 14th.
+3. Starting with the dealer, players reveal flowers and animals and draw replacements from the back of the wall. This repeats until no bonus tiles remain in hand.
+4. The dealer discards first. Play runs counterclockwise: draw, optionally win or gang, then discard.
+5. After each discard, eligible players may claim it.
+6. The hand ends on a win, or as a draw when 15 tiles are left in the wall. Whoever draws the last playable tile can win with it, but does not discard.
 
 ### Claims
 
 | Claim | Who can claim | Priority |
 | --- | --- | --- |
 | Hu | Anyone with a valid hand at or above minimum tai | 1 |
-| Pong or kong | Anyone holding two or three matching tiles | 2 |
+| Pong or gang | Anyone holding two or three matching tiles | 2 |
 | Chi | Only the next player in turn order | 3 |
 
 - **Two players call hu:** the one next in turn order after the discarder wins. There is only one winner per hand.
 - **Passed or own discards:** a player who discards or passes on a tile cannot claim that same tile for hu or pong until after their next turn. Winning by self-draw is always allowed.
-- **Robbing a kong:** when a player adds a fourth tile to an exposed pong, others may win on it. A concealed kong can be robbed only by Thirteen Wonders.
+- **Robbing a gang:** when a player adds a fourth tile to an exposed pong, others may win on it. A concealed gang can be robbed only by Thirteen Wonders.
 
 ### Dealer and rounds
 
@@ -65,31 +66,31 @@ Tai add up, then stop at the table’s limit (5 by default). Published Singapore
 
 | Pattern | Tai |
 | --- | --- |
-| Dragon pong or kong | 1 each |
-| Seat wind pong or kong | 1 |
-| Prevailing wind pong or kong | 1 (2 in total if it is also the seat wind) |
+| Dragon pong or gang | 1 each |
+| Seat wind pong or gang | 1 |
+| Prevailing wind pong or gang | 1 (2 in total if it is also the seat wind) |
 | Animal | 1 each, plus 1 for all four |
 | Flower or season matching the seat | 1 each |
 | Full set of four flowers or four seasons | 1 extra |
-| Win on a replacement tile, last tile or robbed kong | 1 each |
-| Lesser ping hu: ping hu with any bonus tile | 1 |
-| All triplets (碰碰胡) | 2 |
-| Half flush (混一色) | 2 |
+| Win on a replacement tile, last tile or robbed gang | 1 each |
+| Chou ping hu (臭平胡): ping hu with any bonus tile | 1 |
+| Pong pong hu (碰碰胡) | 2 |
+| Mixed suit (混一色) | 2 |
 | Small three dragons (小三元) | 3 in total, including the two dragon pongs |
 | Ping hu (平胡) with no bonus tiles | 4 |
-| Full flush (清一色) | 4 |
-| Mixed terminals (混么九) | 4 in total, including all triplets |
+| Pure suit (清一色) | 4 |
+| Mixed terminals (混么九) | 4 in total, including pong pong hu |
 | Small four winds (小四喜) | 4 in total, including the wind pongs |
 
 **Limit hands:** big three dragons, big four winds, all honours, pure terminals, pure green, four concealed triplets, nine gates, Thirteen Wonders, eight flowers, and heavenly or earthly wins.
 
-**Ping hu** needs four sequences, a two-sided wait, and a pair that is not a dragon, the seat wind or the prevailing wind. A flower that does not match the seat adds no tai but still turns ping hu into lesser ping hu.
+**Ping hu** needs four sequences, a two-sided wait, and a pair that is not a dragon, the seat wind or the prevailing wind. A flower that does not match the seat adds no tai but still turns ping hu into chou ping hu.
 
 ### Win payouts
 
 The unit doubles with each tai: 1, 2, 4, 8, 16. Tables with a higher limit keep doubling.
 
-| Tai | Shooter on: discarder pays | Shooter off: discarder / others each | Self-draw: everyone pays |
+| Tai | Shooter on: discarder pays | Shooter off: discarder / others each | Zimo (自摸): everyone pays |
 | --- | --- | --- | --- |
 | 1 | 4 | 2 / 1 | 2 |
 | 2 | 8 | 4 / 2 | 4 |
@@ -107,19 +108,19 @@ These are paid at once by each of the other three players, whoever wins the hand
 | Both flowers matching the seat | 2 (4 if both were dealt in the opening hand) |
 | All four animals | 4, on top of the two pairs |
 | Full set of flowers or seasons | 4 |
-| Exposed kong | 2 |
-| Concealed kong | 4 |
+| Exposed gang | 2 |
+| Concealed gang | 4 |
 
-A robbed kong pays nothing, so its payout waits until the claim window closes.
+A robbed gang pays nothing, so its payout waits until the claim window closes.
 
 ### Scoring test cases
 
 | Hand | Tai | Result with shooter on |
 | --- | --- | --- |
-| Half flush with a red dragon pong, won on a discard | 2 + 1 = 3 | Discarder pays 16 |
+| Mixed suit with a Hong Zhong pong, won on a discard | 2 + 1 = 3 | Discarder pays 16 |
 | Ping hu, no bonus tiles, self-drawn | 4 | Each player pays 16, winner gets 48 |
-| Lesser ping hu with the cat, won on a discard | 1 + 1 = 2 | Discarder pays 8 |
-| Full flush, all triplets, won on a discard | 4 + 2 = 6, capped at 5 | Discarder pays 64 |
+| Chou ping hu with the cat, won on a discard | 1 + 1 = 2 | Discarder pays 8 |
+| Pure suit, pong pong hu, won on a discard | 4 + 2 = 6, capped at 5 | Discarder pays 64 |
 | Mixed sets, one flower that does not match the seat | 0 | Hu is not offered |
 
 ## House rules
@@ -129,14 +130,14 @@ The host picks these in the lobby. They lock when the first hand is dealt, and e
 | Setting | Default | Options |
 | --- | --- | --- |
 | Minimum tai | 1 | 1 to 3 |
-| Tai limit | 5 | 5, 8, 10 |
+| Maximum tai | 5 | 5, 8, 10 |
 | Shooter pays all | On | On, off |
 | Instant payouts | On | On, off |
-| Extra tai for a fully concealed hand (门清) | Off | Off, 1 |
+| Extra tai for men qing (门清), a fully concealed hand | Off | Off, 1 |
 | Game length | One wind | One wind, four winds |
 | Starting points | 1,000 | 500, 1,000, 2,000 |
-| Turn timer | 20 seconds | 10, 20, 40, off |
-| Claim timer | 8 seconds | 5, 8, 12 |
+| Your turn (time to discard) | 20 seconds | 10, 20, 40, off |
+| Take tile (time to pong, chi or hu) | 15 seconds | 5, 8, 12, 15 |
 
 Points may go below zero, so nobody is knocked out mid-game. Limit hands always score the table’s limit.
 
@@ -147,7 +148,7 @@ The game needs four screens, and nobody should have to type anything to start pl
 | Screen | What it shows | Main actions |
 | --- | --- | --- |
 | Lobby | Four seats with Discord names and avatars, house rules | Sit, change rules (host), start |
-| Table | Own hand, exposed sets, bonus tiles, discards, tiles left, winds, scores | Discard, chi, pong, kong, hu, pass |
+| Table | Own hand, exposed sets, bonus tiles, discards, tiles left, winds, scores | Discard, chi, pong, gang, hu, pass |
 | Hand result | Winning hand, tai listed line by line, who pays whom | Ready for next hand |
 | Final result | Ranking, points won and lost, biggest hand | Play again, back to lobby |
 
@@ -215,7 +216,7 @@ viewFor(state: GameState, seat: Seat): PlayerView
 
 ### Server rules
 
-- **Hidden tiles:** opponents’ hands, concealed kongs and the wall never leave the server. Clients get tile counts only.
+- **Hidden tiles:** opponents’ hands, concealed gangs and the wall never leave the server. Clients get tile counts only.
 - **Validation:** every action is checked against `legalActions`. Old versions and repeated action IDs are rejected.
 - **Claims:** the server waits for every eligible player or the deadline, then resolves by priority. It ends early once no remaining player could outrank the best claim.
 - **Fair timing:** a short random pause follows every discard, so the wait does not reveal that someone could claim it.
@@ -251,7 +252,7 @@ The defaults above stand until these are answered.
 - [ ] Does the discarder pay for everyone? Default: yes.
 - [ ] Is the limit 5 tai or 10? Default: 5.
 - [ ] Can ping hu win on a single-tile wait if self-drawn? Default: no.
-- [ ] Does the deal pass after a drawn hand that included a kong? Default: no. [singaporemahjong.com](https://www.singaporemahjong.com/rules) says it does.
+- [ ] Does the deal pass after a drawn hand that included a gang? Default: no. [singaporemahjong.com](https://www.singaporemahjong.com/rules) says it does.
 - [ ] Does feeding a third dragon pong or fourth wind pong make that player pay for a later self-draw (包)? Default: not in version 1.
 - [ ] Should Fei tiles move into version 1?
 - [x] What is the app called? SG Table Games.

@@ -1,9 +1,9 @@
-import { shuffledWall } from './random.js';
+import { rollDice, shuffledWall } from './random.js';
 import { bonusPayouts, scoreWin, winPayments, type Score } from './score.js';
 import { CAT, EAST, countKinds, isBonus, kindOf, type Kind, type Tile } from './tiles.js';
 import {
   DEFAULT_RULES, IllegalAction, SEATS,
-  type Action, type GameEvent, type GameState, type HandResult, type HouseRules, type Meld,
+  type Action, type Dice, type GameEvent, type GameState, type HandResult, type HouseRules, type Meld,
   type PendingClaim, type Seat,
 } from './types.js';
 
@@ -13,18 +13,23 @@ export const DEAD_WALL = 15;
 export const nextSeat = (s: Seat): Seat => ((s + 1) % 4) as Seat;
 export const seatWind = (state: Pick<GameState, 'dealer'>, seat: Seat) => (seat - state.dealer + 4) % 4;
 
+/** Counts the total round the table in playing order, with seat 0 as 1. */
+export const firstDealer = ([a, b]: Dice): Seat => ((a + b - 1) % 4) as Seat;
+
 export interface Step { state: GameState; events: GameEvent[] }
 
 export function createGame(rules: Partial<HouseRules>, seed: string): Step {
   const full = { ...DEFAULT_RULES, ...rules };
   checkRules(full);
+  const dice = rollDice(seed);
+  const dealer = firstDealer(dice);
   const state: GameState = {
-    rules: full, seed, version: 0, handNumber: 0, prevailingWind: 0, dealer: 0, dealPasses: 0,
+    rules: full, seed, version: 0, handNumber: 0, prevailingWind: 0, dealer, dice, dealPasses: 0,
     wall: [], phase: 'turn', turn: 0, drawn: null, drawnAsReplacement: false, discardCount: 0,
     interrupted: false, claim: null, result: null, best: null,
     players: SEATS.map(() => ({ points: full.startingPoints, hand: [], melds: [], bonus: [], discards: [], barred: [] })),
   };
-  const events: GameEvent[] = [];
+  const events: GameEvent[] = [{ type: 'rolled', dice, dealer }];
   deal(state, events);
   return { state, events };
 }
@@ -234,7 +239,7 @@ function finishOwnKong(state: GameState, claim: PendingClaim, events: GameEvent[
   }
   state.interrupted = true;
   events.push({ type: 'kong', seat, meld: copyMeld(meld) });
-  instantPay(state, seat, meld.concealed ? 'Concealed kong' : 'Exposed kong', meld.concealed ? 4 : 2, events);
+  instantPay(state, seat, meld.concealed ? 'Concealed gang' : 'Exposed gang', meld.concealed ? 4 : 2, events);
   draw(state, seat, true, events);
 }
 
@@ -342,7 +347,7 @@ function resolveClaim(state: GameState, events: GameEvent[]) {
   events.push({ type: 'claimed', seat: winner, meld: copyMeld(meld) });
   state.claim = null;
   if (action.type === 'kong') {
-    instantPay(state, winner, 'Exposed kong', 2, events);
+    instantPay(state, winner, 'Exposed gang', 2, events);
     draw(state, winner, true, events);
   } else {
     state.phase = 'turn';

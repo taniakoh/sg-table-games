@@ -7,10 +7,10 @@ const seconds = (ms: number | null) => (ms === null ? 'Off' : `${ms / 1000} seco
 /** The order they are shown in, with a label for each choice. */
 const RULES: { [K in keyof HouseRules]: { name: string; label: (value: HouseRules[K]) => string } } = {
   minTai: { name: 'Minimum tai', label: String },
-  taiLimit: { name: 'Tai limit', label: String },
+  taiLimit: { name: 'Maximum tai', label: String },
   shooterPaysAll: { name: 'Shooter pays all', label: onOff },
   instantPayouts: { name: 'Instant payouts', label: onOff },
-  concealedHandTai: { name: 'Fully concealed hand (门清)', label: (n) => (n ? `${n} extra tai` : 'Off') },
+  concealedHandTai: { name: 'Men qing (门清), concealed hand', label: (n) => (n ? `${n} extra tai` : 'Off') },
   winds: { name: 'Game length', label: (n) => (n === 1 ? 'One wind' : `${n} winds`) },
   startingPoints: { name: 'Starting points', label: (n) => n.toLocaleString('en') },
 };
@@ -23,12 +23,12 @@ function rowsFor(s: Settings): Row[] {
   }));
   return [
     ...rules,
-    { name: 'Turn timer', value: s.turn, options: TURN_OPTIONS, label: seconds, change: (turn: never) => ({ ...s, turn }) },
-    { name: 'Claim timer', value: s.claim, options: CLAIM_OPTIONS, label: seconds, change: (claim: never) => ({ ...s, claim }) },
+    { name: 'Your turn', value: s.turn, options: TURN_OPTIONS, label: seconds, change: (turn: never) => ({ ...s, turn }) },
+    { name: 'Take tile', value: s.claim, options: CLAIM_OPTIONS, label: seconds, change: (claim: never) => ({ ...s, claim }) },
   ];
 }
 
-/** The house rules. Without `change` they can only be read. */
+/** The house rules, and who made the tile sounds. Without `change` the rules can only be read. */
 export function Rules({ settings, change }: { settings: Settings; change?: (s: Settings) => void }) {
   return (
     <dl className="rules">
@@ -53,6 +53,10 @@ export function Rules({ settings, change }: { settings: Settings; change?: (s: S
           </div>
         );
       })}
+      <div className="credit">
+        <dt>Tile sounds</dt>
+        <dd lang="ja">みんなの創作支援サイトTスタ/T-STUDIO</dd>
+      </div>
     </dl>
   );
 }

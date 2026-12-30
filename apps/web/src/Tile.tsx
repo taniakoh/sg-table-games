@@ -1,30 +1,29 @@
 import { CAT, EAST, FLOWER, SEASON, kindOf, rankOf, type Tile } from '@sg-table-games/mahjong';
-import { SuitPicture, Symbol } from './Art.js';
+import { Figure, Picture, Symbol } from './Art.js';
 import { tileName } from './names.js';
 
-/** The printed side only. Give the element around it a name. Big tiles show the whole picture. `named` adds the English name to tiles without a number. */
-export function TileFace({ tile, big = false, named = big }: { tile: Tile; big?: boolean; named?: boolean }) {
+/** The printed side only. Give the element around it a name. Tiles in your hand are `big`. */
+export function TileFace({ tile, big = false }: { tile: Tile; big?: boolean }) {
   const k = kindOf(tile);
-  if (big && k < EAST) return <span className="face" aria-hidden="true"><SuitPicture kind={k} /></span>;
+  if (big) return <span className="face" aria-hidden="true"><Picture kind={k} /></span>;
   const number = k < EAST ? rankOf(k) : k < FLOWER || k >= CAT ? null : k < SEASON ? k - FLOWER + 1 : k - SEASON + 1;
   const look = k < EAST ? ['dots', 'bamboo', 'characters'][Math.floor(k / 9)] : k < SEASON ? 'flower' : 'season';
   return (
     <span className={`face ${look}`} aria-hidden="true">
-      {number !== null && <b>{number}</b>}
+      {number !== null && <Figure name={number} />}
       <Symbol kind={k} />
-      {number === null && named && <small>{tileName(tile)}</small>}
     </span>
   );
 }
 
-interface SmallTileProps { tile: Tile; marked?: boolean; latest?: boolean; named?: boolean }
+interface SmallTileProps { tile: Tile; marked?: boolean; latest?: boolean }
 
 /** A small tile on the table. `marked` stands out more than `latest`. */
-export function SmallTile({ tile, marked = false, latest = false, named = false }: SmallTileProps) {
+export function SmallTile({ tile, marked = false, latest = false }: SmallTileProps) {
   const name = latest ? `${tileName(tile)}, latest discard` : tileName(tile);
   return (
     <span className={marked ? 'tile marked' : latest ? 'tile latest' : 'tile'} role="img" aria-label={name} title={name}>
-      <TileFace tile={tile} named={named} />
+      <TileFace tile={tile} />
     </span>
   );
 }

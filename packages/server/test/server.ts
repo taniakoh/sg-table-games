@@ -4,7 +4,7 @@ import type { Timings } from '../src/timings.js';
 import { Player } from '../scripts/player.js';
 
 const FAST: Timings = {
-  turn: 60_000, claim: 60_000, ready: 60_000, bot: [1, 5], pause: [1, 5],
+  turn: 60_000, claim: 60_000, ready: 60_000, opening: 0, bot: [1, 5], pause: [1, 5],
   hold: 60_000, empty: 600_000, silent: 600_000,
 };
 

@@ -9,8 +9,9 @@
     // Milliseconds. Turn and claim are the spec's defaults.
     "TIMINGS": {
       "turn": 20000,
-      "claim": 8000,
+      "claim": 15000,
       "ready": 30000,
+      "opening": 4500,
       "bot": [700, 1500],
       "pause": [400, 900],
       "hold": 30000,

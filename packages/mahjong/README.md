@@ -7,7 +7,7 @@ Rules engine for Singapore mahjong: dealing, turns, claims, tai scoring, payouts
 Run `npm install` once at the repo root, then in this folder:
 
 ```
-npm test                       # scoring, claims, kongs, hidden tiles, bot games
+npm test                       # scoring, claims, gangs, hidden tiles, bot games
 npm run demo                   # prints one hand played by four bots
 npm run simulate -- 200 0.1 1  # games, share of random moves, first seed
 npm run build                  # writes dist/
@@ -29,7 +29,7 @@ nextHand(state);               // when state.phase is 'hand-over'
 
 `GameState` is plain JSON, so it can be saved after every action.
 
-`RULE_OPTIONS` lists the choices for each house rule. `best` in the state and view is the highest-scoring win so far; the first keeps the title if another equals it. `latestDiscard` is the last tile discarded this hand, or null once somebody claims it.
+`RULE_OPTIONS` lists the choices for each house rule. `best` in the state and view is the highest-scoring win so far; the first keeps the title if another equals it. `dice` is the roll that picked the first dealer, or null in a game saved before there were dice. `latestDiscard` is the last tile discarded this hand, or null once somebody claims it.
 
 ## What the server must do
 
@@ -42,14 +42,14 @@ nextHand(state);               // when state.phase is 'hand-over'
 
 | Situation | What the engine does |
 | --- | --- |
-| Earthly hand | Winning on the dealer's first discard, before any claim or kong |
+| Earthly hand | Winning on the dealer's first discard, before any claim or gang |
 | Heavenly hand | The dealer's opening 14 tiles, after flowers are replaced |
-| Eight flowers | Wins at once and is paid like a self-draw |
-| Kong with the last tile | Not allowed, as there is no replacement tile |
-| Kong right after a chi or pong | Not allowed; the player must discard |
-| Passed or own discards | Block kong as well as hu and pong |
+| Eight flowers | Wins at once and is paid like a zimo |
+| Gang with the last tile | Not allowed, as there is no replacement tile |
+| Gang right after a chi or pong | Not allowed; the player must discard |
+| Passed or own discards | Block gang as well as hu and pong |
 | Nine gates | Any 1112345678999 plus one of the same suit, fully concealed |
-| Fully concealed hand (off by default) | Counts for discard wins too; concealed kongs are allowed |
+| Men qing, a fully concealed hand (off by default) | Counts for discard wins too; concealed gangs are allowed |
 | Limit hands | Replace all other tai, even at a higher limit |
 
 Not included yet: fei tiles, and pay-all penalties for feeding a third dragon or fourth wind pong.
