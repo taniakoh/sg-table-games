@@ -13,6 +13,7 @@ import { SoundButton } from './SoundButton.js';
 import { TableTop } from './TableTop.js';
 import { play } from './sound.js';
 import { useDraws } from './Draw.js';
+import { inOrder, useSorting } from './Sort.js';
 import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
 import { Zoom } from './Zoom.js';
@@ -36,6 +37,7 @@ export function Table({ table, game, endsAt, waiting, act, rolling = false }: Pr
   usePlacing(board, game, rolling);
   useThrows(board, game);
   useDraws(board, game);
+  useSorting(board, game);
   useEffect(markGuideSeen, []);
   /** The name of the table tile that was just tapped, because those only show a picture */
   const [named, setNamed] = useState<{ name: string } | null>(null);
@@ -313,8 +315,6 @@ function Hand({ version, tiles, drawn, discards, waiting, act }: HandProps) {
   const row = useRef<HTMLDivElement>(null);
   /** Where the keyboard last was in the hand */
   const focused = useRef<{ tile: Tile; index: number } | null>(null);
-  const sorted = tiles.filter((t) => t !== drawn).sort((a, b) => a - b);
-  if (drawn !== null) sorted.push(drawn);
 
   // When the focused tile leaves the hand, focus the one that took its place.
   useLayoutEffect(() => {
@@ -328,7 +328,7 @@ function Hand({ version, tiles, drawn, discards, waiting, act }: HandProps) {
 
   return (
     <div className="hand" ref={row} role="group" aria-label="Your hand">
-      {sorted.map((t, index) => {
+      {inOrder(tiles, drawn).map((t, index) => {
         const discard = discards.find((a) => a.tile === t);
         return (
           <button
