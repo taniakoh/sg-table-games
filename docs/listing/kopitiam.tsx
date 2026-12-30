@@ -2,7 +2,7 @@
 /** The kopitiam behind the cover, in flat layers that fade as they go back. `art.tsx` draws the rest. */
 // From far to near
 const HAZE = '#a9d8c0', FAR = '#84c2a9', MID = '#4f9d86', NEAR = '#267060', DARK = '#124b41', INK = '#0a2c28';
-const CREAM = '#fff4dc', RED = '#d6321f', DEEP = '#8f1a14';
+const WHITE = '#eef6f1', RED = '#d6321f', DEEP = '#8f1a14';
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 const Lamp = ({ x, y, size, fill, light }: { x: number; y: number; size: number; fill: string; light: string }) => (
@@ -40,7 +40,7 @@ export function Kopitiam({ blur = 0, shade = 0 }: { blur?: number; shade?: numbe
       {[1, -1].map((s) => (
         <g key={s} transform={s < 0 ? 'translate(1920 0) scale(-1 1)' : undefined}>
           <path d="M0 0H250L330 150V730L0 900z" fill={MID} />
-          <path d="M0 150L310 236V330L0 270z" fill={CREAM} /><path d="M0 150L310 236V256L0 172zM0 250L310 312V330L0 270z" fill={RED} />
+          <path d="M0 150L310 236V330L0 270z" fill={WHITE} /><path d="M0 150L310 236V256L0 172zM0 250L310 312V330L0 270z" fill={RED} />
           <path d="M0 300L310 352V560L0 580z" fill="#c9e6d2" /><path d="M0 420L310 446V456L0 434z" fill={MID} />
           <g fill={NEAR}>{range(5).map((i) => <path key={i} d={`M${24 + i * 58} ${352 + i * 9}h30v${70 - i * 5}h-30z`} />)}{range(4).map((i) => <path key={i} d={`M${40 + i * 68} ${500 + i * 2}q16 -18 32 0v${72 - i * 8}h-32z`} />)}</g>
           <path d="M0 580L330 556V730L0 900z" fill={NEAR} />
@@ -50,14 +50,14 @@ export function Kopitiam({ blur = 0, shade = 0 }: { blur?: number; shade?: numbe
       {[[420, 0.66], [650, 0.56], [1270, 0.56], [1500, 0.66]].map(([x, n]) => <Chair key={x} x={x} y={690} size={n} fill="#c96a55" shade="#a04c3e" />)}
       {/* Nearer: pillars, lamps and chairs */}
       {[[60, 1], [1700, -1]].map(([x, s]) => <g key={x}><path d={`M${x} 0h160v900h-160z`} fill={DARK} /><path d={`M${s > 0 ? x + 118 : x} 0h42v900h-42z`} fill={NEAR} /><path d={`M${x} 560h160v340h-160z`} fill={INK} /><path d={`M${s > 0 ? x + 118 : x} 560h42v340h-42z`} fill={DARK} /><path d={`M${x} 548h160v12h-160z`} fill={MID} /></g>)}
-      <Lamp x={1130} y={92} size={0.8} fill={NEAR} light={CREAM} /><Lamp x={800} y={146} size={1.05} fill={DARK} light={CREAM} />
+      <Lamp x={1130} y={92} size={0.8} fill={NEAR} light={WHITE} /><Lamp x={800} y={146} size={1.05} fill={DARK} light={WHITE} />
       <Chair x={300} y={690} size={1.25} fill={RED} shade={DEEP} /><Chair x={1620} y={690} size={1.25} fill={RED} shade={DEEP} />
       </g>
       {shade > 0 && <rect width="1920" height="1080" fill="url(#shade)" />}
       {/* The table */}
-      <ellipse cx="960" cy="1210" rx="1190" ry="440" fill={INK} /><ellipse cx="960" cy="1196" rx="1180" ry="432" fill="#6e2f1d" /><ellipse cx="960" cy="1170" rx="1170" ry="420" fill="#efe6d0" />
-      <path d="M960 750C1500 750 2000 900 2110 1080H-190C-80 900 420 750 960 750z" fill="#dccfb4" opacity=".55" transform="translate(0 40)" />
-      <g stroke="#b9b09d" strokeWidth="5" fill="none" strokeLinecap="round"><path d="M70 1010q120 -60 250 -40t190 -60" /><path d="M1450 900q90 40 210 20t200 70" /><path d="M820 1040q120 -30 190 10" /></g>
+      <ellipse cx="960" cy="1210" rx="1190" ry="440" fill={INK} /><ellipse cx="960" cy="1196" rx="1180" ry="432" fill="#6e2f1d" /><ellipse cx="960" cy="1170" rx="1170" ry="420" fill="#e6eeea" />
+      <path d="M960 750C1500 750 2000 900 2110 1080H-190C-80 900 420 750 960 750z" fill="#c6d5ce" opacity=".55" transform="translate(0 40)" />
+      <g stroke="#97aca3" strokeWidth="5" fill="none" strokeLinecap="round"><path d="M70 1010q120 -60 250 -40t190 -60" /><path d="M1450 900q90 40 210 20t200 70" /><path d="M820 1040q120 -30 190 10" /></g>
     </>
   );
 }

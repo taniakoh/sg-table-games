@@ -36,7 +36,7 @@ No clip from the maker was found. These come from stepping through two players' 
 ## What we take
 
 - **Drawing a tile:** slide it in with a fast start and a soft stop. Try `cubic-bezier(0.25, 1, 0.5, 1)`, which is our rough fit and not the game's own value. Mahjong has many more draws than blackjack, so start at 0.3 s, not 0.8 s.
-- **Your hand:** the other tiles make room, or close the gap, during the same movement.
+- **Your hand:** the other tiles make room, or close the gap, during the same movement. It takes 0.3 s. The tile you drew rises a little and crosses the others to its sorted place, and nothing makes a sound.
 - **Choices:** show claim buttons, counts and points as soon as the view arrives. The one exception is the bill after a win, where the points are counted out once the Hu cut-in has gone. Who pays and how much still shows at once.
 - **A drifting floor:** our own green floor tiles move the same way, at about the same speed for the width of a phone.
 - **Floating:** only the Start tiles in the lobby, about 5 px over 1.6 s each way, one after another. Nothing on the table floats during play. The timing is our own.
@@ -44,7 +44,20 @@ No clip from the maker was found. These come from stepping through two players' 
 - **Two kinds of movement:** calm slides for ordinary play, and hits that speed up for throws and claims. Do not add a third. The drift and the float are background, not a response to a move.
 - **Pauses:** only for a reveal, such as a winning hand.
 
-Do better than it does by turning tiles over properly and clearing the table with movement between hands.
+Do better than it does by turning tiles over properly. We do not clear the table with movement between hands: the results replace the table, and the shuffle already looks like clearing up.
+
+## Review of our own animations
+
+Decided on 31 December 2026 for [#22](https://github.com/taniakoh/sg-table-games/issues/22).
+
+| Animation | Decision |
+| --- | --- |
+| Your drawn tile squashing as it lands | Removed. Only throws and claims land with weight. Its sound stays |
+| Start of your turn: tiles hop in a wave, the sign pops, the edge glows | Kept, because your turn must be hard to miss |
+| Throws, with their sparks and jumping tiles | Kept |
+| Cut-ins, bonus tiles, dice, deal, countdown, results | Kept. They are rare, or carry a message |
+| Lift under the mouse, large tile, claim buttons | Kept |
+| Drifting floor, lobby food and Start tiles | Kept. They are background or in the lobby |
 
 ## Skills to use
 

@@ -1,14 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { PlayerView, Seat } from '@sg-table-games/mahjong';
-import { hide } from './fly.js';
-import { press } from './land.js';
+import { SLIDE, hide } from './fly.js';
 import { play } from './sound.js';
 
 /** Milliseconds. Yours comes from the middle of the table and turns over on the way. Everyone else's slides in from nearby. */
 const YOURS = 380;
 const THEIRS = 260;
-/** Fast at first and then a soft stop, as in docs/motion-research.md */
-const SLIDE = 'cubic-bezier(0.25, 1, 0.5, 1)';
 
 /** Who has just taken a tile from the wall, if anyone. `was` is null for someone who has only now joined or come back. */
 export function newDraw(was: PlayerView | null, now: PlayerView): Seat | null {
@@ -54,7 +51,6 @@ function deliver(board: HTMLElement, tile: HTMLElement): () => void {
   };
   flight.onfinish = () => {
     end();
-    press(tile, 0.4);
     play('deal');
   };
   return end;

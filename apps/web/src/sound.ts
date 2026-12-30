@@ -2,7 +2,7 @@ import type { PlayerView } from '@sg-table-games/mahjong';
 
 /** Tiles, and the food in the lobby, play recordings listed in public/sounds-licence.txt. The rest is made here from noise and tones. */
 export type Shout = 'chi' | 'pong' | 'gang' | 'hu';
-export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'shuffle' | 'deal' | 'touch';
+export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'count' | 'dealer' | 'shuffle' | 'deal' | 'touch';
 
 /** The set someone has just made. A gang can also grow out of a pong that was already there. */
 function setMade(was: PlayerView, now: PlayerView): Shout | null {
@@ -208,14 +208,38 @@ const BELL_GAP = 2.5;
 const LATE = 0.5;
 let bellFrom = 0;
 
-/** Order up: the bell on the counter, then each dish as it slides over and lands. Sitting down can be your first tap, and sound only starts then. */
-export async function serve(dishes: Dish[]) {
+/** Sitting down can be your first tap, and sound only starts then. Gives the sound, and how many seconds that took, or null if it is off or too late. */
+async function ready(): Promise<{ a: AudioContext; late: number } | null> {
   const a = audio;
-  if (!on || !a) return;
+  if (!on || !a) return null;
   const asked = performance.now();
   await Promise.all([a.resume(), loaded]).catch(() => {});
   const late = (performance.now() - asked) / 1000;
-  if (!on || a.state !== 'running' || late > LATE) return;
+  return !on || a.state !== 'running' || late > LATE ? null : { a, late };
+}
+
+/** Seconds until the first START tile lands face down, and until the first has turned over, then the time between tiles. They follow the START animations in style.css. */
+const DROPS = { first: 0.26, apart: 0.05 }, TURNS = { first: 0.72, apart: 0.09 };
+
+/** The START tiles: a quick rattle as they drop, then a clack as each is turned over. */
+export async function layStart() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const sound = await ready();
+  if (!sound) return;
+  const { a, late } = sound;
+  for (let i = 0; i < 5; i++) {
+    for (const [{ first, apart }, level, speed] of [[DROPS, 0.6, 1.2], [TURNS, 1.3, 1]] as const) {
+      const wait = first + i * apart - late;
+      if (wait >= 0) recorded(a, a.currentTime + wait, 'tile', level, speed);
+    }
+  }
+}
+
+/** Order up: the bell on the counter, then each dish as it slides over and lands. */
+export async function serve(dishes: Dish[]) {
+  const sound = await ready();
+  if (!sound) return;
+  const { a, late } = sound;
   const t = a.currentTime + 0.01;
   if (t >= bellFrom) { [0, 0.17].forEach((d, i) => recorded(a, t + d, 'bell', 1.5 - i * 0.4)); bellFrom = t + BELL_GAP; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -243,6 +267,9 @@ export function play(cue: Cue) {
       return [0.14, 0.36].forEach((d) => [[1047, 1], [2093, 0.45], [3140, 0.2]].forEach(([f, level]) => tone(a, t + d, f, 0.7, level)));
     // Two dice bouncing to a stop, in time with dice.css
     case 'dice': return [0.3, 0.42, 0.52, 0.6, 0.72, 0.8, 0.98].forEach((d, i) => clack(a, t + d, 3000 + (i % 3) * 450, 0.7 - i * 0.07));
+    // Counting round the table: a light tap for each player, then a hard one for the dealer
+    case 'count': return recorded(a, t, 'tile', 0.8, 1.3) || clack(a, t, 3300, 0.35);
+    case 'dealer': return recorded(a, t, 'tile', 2.4, 0.85) || clack(a, t, 1900, 1);
     // One push of the heap: a few tiles knocking together, never in the same rhythm. Deal.tsx repeats it, so that a skip stops it.
     case 'shuffle':
       return [0, 0.03, 0.06].forEach((d) => {
