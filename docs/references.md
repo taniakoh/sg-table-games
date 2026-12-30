@@ -30,6 +30,10 @@ From the store screenshots of [MahjongLeh](https://apps.apple.com/sg/app/mahjong
 
 We use the same arrangement with our own marble, jade tiles and pictures.
 
+## Motion
+
+[Blackjack](https://discord.com/discovery/applications/1300612940486934591) by ScoreSpace is the reference for smooth, restrained movement: one slide with a fast start and a soft stop, and nothing waits for it. [`motion-research.md`](motion-research.md) has the timings, what we take from it and which skills to use.
+
 ## Timers
 
 | Game | What it does | How it fits here |
