@@ -21,7 +21,7 @@ function PaintedButton({ label, colour = RED, small = false, done = false, onCli
   );
 }
 
-/** A brushed line with an arrowhead, in cream with an ink edge and a hard shadow */
+/** A brushed line with an arrowhead, in white with an ink edge and a hard shadow */
 const Arrow = ({ line, head }: { line: string; head: string }) => {
   const layer = (colour: string, edge: number) => (
     <>
