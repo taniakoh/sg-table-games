@@ -10,6 +10,7 @@ Run `npm install` once at the repo root, then in this folder:
 npm test                       # scoring, claims, gangs, hidden tiles, bot games
 npm run demo                   # prints one hand played by four bots
 npm run simulate -- 200 0.1 1  # games, share of random moves, first seed
+npm run compare -- hard 100 1  # one bot of a level against three Normal ones: level, deals, first seed
 npm run build                  # writes dist/
 ```
 
@@ -23,13 +24,24 @@ let { state, events } = createGame({ minTai: 1, taiLimit: 5 }, newSeed());
 viewFor(state, 0);             // what seat 0 may see, including its legal moves
 ({ state, events } = apply(state, 0, { type: 'discard', tile })); // throws IllegalAction if not allowed
 events.map((e) => eventFor(e, 2)); // events with hidden tiles removed for seat 2
-botAction(viewFor(state, 3));  // a bot's move, or null if it has nothing to do
+botAction(viewFor(state, 3), 'hard'); // a bot's move, or null if it has nothing to do
 nextHand(state);               // when state.phase is 'hand-over'
 ```
 
 `GameState` is plain JSON, so it can be saved after every action.
 
 `RULE_OPTIONS` lists the choices for each house rule. `best` in the state and view is the highest-scoring win so far; the first keeps the title if another equals it. `dice` is the roll that picked the first dealer, or null in a game saved before there were dice. `latestDiscard` is the last tile discarded this hand, or null once somebody claims it. A win's `result.sets` is the concealed hand split the way it was scored, with the pair last; it is left out for Thirteen Wonders and eight flowers. A tai line's `kinds` are the tiles that earned it, where that is not the whole hand.
+
+## Bots
+
+`BOT_LEVELS` lists the levels: easy, normal and hard. `botAction` plays at normal unless told otherwise. The [spec](../../docs/mahjong-spec.md#bots) says how each one plays. None of them uses chance, so the same view always gets the same move.
+
+`npm run compare` shows whether a level is really stronger. It plays every deal four times with the tested bot in a different seat, so luck with the tiles mostly cancels out. Read `pointsPerGame` against `standardError`: a gap of three or more standard errors is not luck. Run it after changing a bot. With default house rules, on deals not used for tuning:
+
+| Level | Games | Points a game against Normal | Standard error |
+| --- | --- | --- | --- |
+| Hard | 1,200 | +2.9 | 0.6 |
+| Easy | 800 | -2.8 | 0.7 |
 
 ## What the server must do
 

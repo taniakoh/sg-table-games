@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { winPayments } from '../src/index.js';
 import { bonusLines, bonusPayouts, splits } from '../src/score.js';
-import { shanten } from '../src/bot.js';
+import { shanten } from '../src/distance.js';
 import { chachaBlock } from '../src/random.js';
 import { counts, kind, kinds, meld, score } from './helpers.js';
 

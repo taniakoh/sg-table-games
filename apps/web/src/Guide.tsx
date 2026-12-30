@@ -346,6 +346,7 @@ const MEANINGS: Record<ReturnType<typeof rowsFor>[number]['key'], string> = {
   startingPoints: 'What everyone begins with. You keep playing if you drop below zero.',
   turn: 'How long you have to discard. If it runs out, the tile you just drew is discarded for you.',
   claim: 'How long you have to take a discard. If it runs out, you pass.',
+  bots: 'How well bots play in empty seats. Easy ones often forget they need tai. Hard ones try not to throw what you need. If you lose your connection, a Normal bot plays for you.',
 };
 
 const HouseRulesTopic: Topic = ({ settings }) => (

@@ -138,6 +138,7 @@ The host picks these in the lobby. They lock when the first hand is dealt, and e
 | Starting points | 1,000 | 500, 1,000, 2,000 |
 | Your turn (time to discard) | 20 seconds | 10, 20, 40, off |
 | Take tile (time to pong, chi or hu) | 15 seconds | 5, 8, 12, 15 |
+| Bots | Normal | Easy, Normal, Hard |
 
 Points may go below zero, so nobody is knocked out mid-game. Limit hands always score the table’s limit.
 
@@ -228,7 +229,17 @@ viewFor(state: GameState, seat: Seat): PlayerView
 
 ### Bots
 
-A bot uses the same `PlayerView` a person gets, so it cannot cheat. In version 1 it wins when it can, claims only when that moves it closer to a hand worth the minimum tai, and otherwise discards its least useful tile.
+A bot uses the same `PlayerView` a person gets, so it cannot cheat. The host picks one level for every bot at the table. The level changes no rules, tai or payments, and bots take the same time to move at every level.
+
+| Level | How it plays |
+| --- | --- |
+| Easy | Aims for any four sets and a pair and forgets it needs tai, so it often cannot hu. Overlooks a chi that fills a gap, and a pong of a tile it also holds neighbours of |
+| Normal | Claims only when that moves it closer to a hand worth the minimum tai, and otherwise discards its least useful tile |
+| Hard | Counts the tiles still left to pick the quickest hand, and avoids discards others look close to winning on. Gives up a far-off hand and plays safe when somebody looks ready |
+
+Every level calls hu whenever it can, and makes the same move from the same view.
+
+The table's level covers seats that were empty at the start and seats given up with Leave. A bot playing for someone who lost their connection is always Normal, so the choice neither helps nor hurts them.
 
 ## Build plan
 

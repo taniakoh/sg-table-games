@@ -3,11 +3,11 @@
  * server treats states, actions, events and views as opaque values.
  */
 import {
-  DEFAULT_RULES, IllegalAction, RULE_OPTIONS, SEATS, apply, botAction, createGame, eventFor, legalActions, newSeed, nextHand, timeoutAction, viewFor,
-  type Action, type GameEvent, type GameState, type HouseRules, type PlayerView, type Seat, type Step,
+  BOT_LEVELS, DEFAULT_RULES, IllegalAction, RULE_OPTIONS, SEATS, apply, botAction, createGame, eventFor, legalActions, newSeed, nextHand, timeoutAction, viewFor,
+  type Action, type BotLevel, type GameEvent, type GameState, type HouseRules, type PlayerView, type Seat, type Step,
 } from '@sg-table-games/mahjong';
 
-export type { Action, GameEvent, GameState, HouseRules, PlayerView, Seat, Step };
+export type { Action, BotLevel, GameEvent, GameState, HouseRules, PlayerView, Seat, Step };
 
 export const PLAYERS = SEATS.length;
 
@@ -24,6 +24,9 @@ export function parseRules(value: unknown): HouseRules | null {
   }
   return rules as unknown as HouseRules;
 }
+
+/** Returns null unless it is one of the levels. */
+export const parseLevel = (value: unknown): BotLevel | null => BOT_LEVELS.find((level) => level === value) ?? null;
 
 export const start = (rules: HouseRules): Step => createGame(rules, newSeed());
 export const nextRound = (state: GameState): Step => nextHand(state);
@@ -42,7 +45,7 @@ export function act(state: GameState, seat: Seat, action: Action): Step | null {
 export const canAct = (state: GameState, seat: Seat): boolean => legalActions(state, seat).length > 0;
 export const timeout = (state: GameState, seat: Seat): Action | null => timeoutAction(state, seat);
 /** A bot sees only what a person in its seat would see. */
-export const bot = (state: GameState, seat: Seat): Action | null => botAction(viewFor(state, seat));
+export const bot = (state: GameState, seat: Seat, level: BotLevel): Action | null => botAction(viewFor(state, seat), level);
 
 /** Which timer applies now. */
 export function stage(state: GameState): 'turn' | 'claim' | 'round-over' | 'game-over' {

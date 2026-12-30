@@ -6,7 +6,7 @@ import { EXAMPLES, LIMIT_HANDS, TOPICS } from '../src/Guide.js';
 
 const text = (name: string, rules: Partial<HouseRules> = {}) =>
   renderToStaticMarkup(createElement(TOPICS.find((t) => t.name === name)!.Body, {
-    settings: { rules: { ...DEFAULT_RULES, ...rules }, turn: 20_000, claim: 15_000 },
+    settings: { rules: { ...DEFAULT_RULES, ...rules }, turn: 20_000, claim: 15_000, bots: 'hard' },
   })).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 const score = (sets: number[][]) => {
@@ -47,6 +47,10 @@ describe('the table’s settings', () => {
     const off = text('Paying', { shooterPaysAll: false, minTai: 3 });
     expect(off).toContain('Zimo, all three pay 3 8 4 each 8 each 4 16 8 each 16 each 5 32 16 each 32 each');
     expect(text('Paying', { taiLimit: 10 })).toContain('10 2,048 1,024 each');
+  });
+
+  it('says how well the bots play', () => {
+    expect(text('House rules')).toContain('Bots Hard How well bots play');
   });
 
   it('follows the other house rules', () => {

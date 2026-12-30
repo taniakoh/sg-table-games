@@ -1,10 +1,10 @@
 import {
   SEATS, TILE_COUNT, apply, botAction, createGame, legalActions, nextHand, viewFor,
-  type GameState, type HouseRules, type Seat,
+  type BotLevel, type GameState, type HouseRules, type Seat,
 } from '../src/index.js';
 
-export interface Stats { games: number; hands: number; wins: number; draws: number; selfDraws: number; actions: number; tai: Record<number, number>; patterns: Record<string, number> }
-export const newStats = (): Stats => ({ games: 0, hands: 0, wins: 0, draws: 0, selfDraws: 0, actions: 0, tai: {}, patterns: {} });
+export interface Stats { games: number; hands: number; wins: number; winsBy: number[]; draws: number; selfDraws: number; won: number[]; shot: number[]; actions: number; tai: Record<number, number>; patterns: Record<string, number> }
+export const newStats = (): Stats => ({ games: 0, hands: 0, wins: 0, winsBy: [0, 0, 0, 0], draws: 0, selfDraws: 0, won: [0, 0, 0, 0], shot: [0, 0, 0, 0], actions: 0, tai: {}, patterns: {} });
 
 /** Throws if any tile is missing or duplicated, a hand has the wrong size, or points were created or lost. */
 export function check(s: GameState) {
@@ -31,8 +31,8 @@ export function check(s: GameState) {
   }
 }
 
-/** Plays a whole game. `chaos` is the share of moves picked at random from the legal ones. */
-export function playGame(seed: string, rules: Partial<HouseRules>, chaos: number, rnd: () => number, stats: Stats) {
+/** Plays a whole game. `chaos` is the share of moves picked at random from the legal ones, and `levels` how well each seat plays. */
+export function playGame(seed: string, rules: Partial<HouseRules>, chaos: number, rnd: () => number, stats: Stats, levels: readonly BotLevel[] = []) {
   let s = createGame(rules, seed).state;
   check(s);
   for (;;) {
@@ -43,7 +43,7 @@ export function playGame(seed: string, rules: Partial<HouseRules>, chaos: number
       if (rnd() < chaos) {
         const legal = legalActions(s, seat);
         action = legal[Math.floor(rnd() * legal.length)];
-      } else action = botAction(viewFor(s, seat))!;
+      } else action = botAction(viewFor(s, seat), levels[seat])!;
       s = apply(s, seat, action).state;
       check(s);
       stats.actions++;
@@ -54,6 +54,9 @@ export function playGame(seed: string, rules: Partial<HouseRules>, chaos: number
     else {
       if (r.tai < s.rules.minTai || r.tai > s.rules.taiLimit) throw new Error(`Win with ${r.tai} tai`);
       stats.wins++;
+      stats.winsBy[r.winner]++;
+      stats.won[r.winner] += r.payments[r.winner];
+      if (r.from !== null) stats.shot[r.from] -= r.payments[r.from];
       if (r.from === null) stats.selfDraws++;
       stats.tai[r.tai] = (stats.tai[r.tai] ?? 0) + 1;
       for (const l of r.lines) stats.patterns[l.name] = (stats.patterns[l.name] ?? 0) + 1;
