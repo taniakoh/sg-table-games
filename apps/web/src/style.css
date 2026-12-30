@@ -232,8 +232,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   box-shadow: inset 1px 2px 2px #3a342959, inset -1px -1px 1px #fff9, 0 0 0 1px #fff3;
 }
 
-/* Seen from your seat, so it narrows towards the far side. In vh, so that the far edge stays under the far player at any height. The walls of tiles down the sides lean the same way. */
-.table .table-top { --inset: calc(34px - 12.5vh) 40px -27px; transform: perspective(230vh) rotateX(18deg); transform-origin: bottom; }
+/* Seen from your seat, so it narrows towards the far side. The px and vh together keep the far edge the same distance below the far player's picture at any height. The walls of tiles down the sides lean the same way. */
+.table .table-top { --inset: calc(101px - 21vh) 40px -27px; transform: perspective(230vh) rotateX(18deg); transform-origin: bottom; }
 
 /*
  * The table seen from your seat. The other three sit on its sides, and everyone's discards lie in the middle, each on
@@ -320,12 +320,14 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 /* The wall leans in towards the far side, so what lies beyond it starts further in. */
 .player.left .bonus { margin-left: var(--far); }
 .player.right .bonus { margin-right: var(--far); justify-content: flex-end; }
-.player.far { grid-area: far; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 2px 54px 0; }
+.player.far { --drop: 18px; position: relative; grid-area: far; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 2px 54px 0; }
 .player.far header { flex: 0 1 auto; min-width: 84px; max-width: 170px; }
-.player.far .line { flex: none; align-items: flex-end; gap: 8px; }
+/* Lower than the picture, so that the tiles stand on the edge of the table */
+.player.far .line { position: relative; top: var(--drop); flex: none; align-items: flex-end; gap: 8px; }
 .player.far .shown { flex-wrap: nowrap; }
 .player.far .bonus { --small: 24px; }
-.player.far .status { position: absolute; top: 100%; }
+/* Over the backs of their tiles, where it hides nothing you need to see */
+.player.far .status { position: absolute; z-index: 1; top: calc(100% - 10px); }
 
 /* Tiles other players hold, standing up as one wall: a thin ivory edge on their owner's side, and jade backs towards the table */
 .rack { display: flex; flex: none; border-radius: 3px; box-shadow: 1px 4px 5px #06201b99; }
@@ -597,10 +599,11 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 @media (min-width: 1000px) and (min-height: 600px) {
   :root { --small: 34px; --held: 20px; --clock: 62px; }
   .table-top { --inset: 34px 104px -37px; --round: 170px; --lip: 13px; --thick: 26px; }
-  .table .table-top { --inset: calc(46px - 12.5vh) 74px -37px; }
+  .table .table-top { --inset: calc(146px - 21vh) 74px -37px; }
   .top { --who: 100px; --side: 262px; --pool: clamp(150px, 16vw, 190px); gap: 8px 12px; }
   .player header { --avatar: 64px; }
   .about { padding: 6px 18px 6px calc(var(--avatar) * 0.5 + 10px); border-radius: 0 14px 14px 0; }
+  .player.far { --drop: 27px; }
   .player.far header { max-width: 260px; }
   .player.far .bonus { --small: 32px; }
   .player:is(.left, .right) .status { margin-top: 118px; }
@@ -666,7 +669,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .plate.taking { --small: 32px; --clock: 30px; padding: 3px 2px; column-gap: 7px; }
   .moves.full { --small: 22px; }
   .table-top { --inset: 20px 52px -27px; }
-  .table .table-top { --inset: calc(34px - 12.5vh) 32px -27px; }
+  .table .table-top { --inset: calc(95px - 21vh) 32px -27px; }
 }
 
 /* Too narrow for one row: 14 x 44 px, the gaps and the page edges come to 664 px. */
@@ -695,7 +698,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .player.left .wind, .player.right .wind { min-width: 15px; font-size: 10px; line-height: 15px; }
   .player.left .bonus, .player.right .bonus { gap: 2px; margin: 0; }
   /* One line for who they are, one for the tiles they hold, and one for what they have shown */
-  .player.far { --small: 24px; flex-direction: column; gap: 5px; padding: 0; }
+  .player.far { --small: 24px; --drop: 0px; flex-direction: column; gap: 5px; padding: 0; }
   .player.far header { max-width: 210px; }
   .player.far .line { flex-direction: column; align-items: center; gap: 4px; }
   .player.far .bonus { order: 1; }
