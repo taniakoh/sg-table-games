@@ -82,10 +82,10 @@
 .all-hands .marked { margin: 0 4px; }
 .all-hands .extra { --small: calc(var(--size) * var(--bonus)); }
 /* Face down, then over: each tile narrows to its edge, and shows its face from there. */
-.flip .tile { position: relative; animation: turn-over 0.36s 0.08s ease-in-out both; }
-.flip .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--jade); animation: face-down 0.36s 0.08s both; }
-@keyframes turn-over { 50% { transform: scaleX(0); } }
-@keyframes face-down { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.flip .tile { position: relative; animation: hand-turn 0.36s 0.08s ease-in-out both; }
+.flip .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--jade); animation: hand-back 0.36s 0.08s both; }
+@keyframes hand-turn { 50% { transform: scaleX(0); } }
+@keyframes hand-back { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
 /* Flat paper with a red heading strip, laid down a little crooked. The headings are printed on the pad and the rest is written in with a felt tip. */
 .bill {
