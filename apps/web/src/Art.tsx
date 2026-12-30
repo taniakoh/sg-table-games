@@ -65,44 +65,61 @@ const SEASONS = [
   <>{petals(6, <Strokes d="M20 20V3M15 6L20 11L25 6" color={BLUE} width={3} />)}</>,
 ];
 
-/** The centipede's segments, tail first */
-const BODY = [[27, 36], [20, 33.5], [15.5, 28], [17.5, 21.5]] as const;
+const ORANGE = '#dc7030', SCARLET = '#cf3a22', TERRACOTTA = '#c2571a', GREY = '#76828f', PINK = '#eda593', CREAM = '#fff6e2';
 
-/** Cat, rat, rooster, centipede: one bold shape each, shaded on the right because the light comes from the left */
+/** A flat colour inside a thick black line, like the Discord cover */
+const Inked = ({ d, fill, width = 2.4 }: { d: string; fill: string; width?: number }) => (
+  <path d={d} fill={fill} stroke={INK} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+);
+/** A line with a black edge on both sides, for tails and the centipede */
+const Tube = ({ d, color, width }: { d: string; color: string; width: number }) => (
+  <><Strokes d={d} color={INK} width={width + 4.2} /><Strokes d={d} color={color} width={width} /></>
+);
+
+/**
+ * Cat, rat, rooster, centipede: whole animals, each with an outline of its own, so that they read at 12 px. Each pair is a
+ * chase: the cat faces the rat, and the rooster faces the centipede. See docs/animal-tile-research.md.
+ */
 const ANIMALS = [
   <>
-    <path d="M4 3Q5 1 7.5 2.5L15 8H25L32.5 2.5Q35 1 36 3V22Q36 38 20 38Q4 38 4 22Z" fill="#e07a2c" />
-    <path d="M25 8L32.5 2.5Q35 1 36 3V22Q36 38 20 38Q31 34 30 20Q29.5 12 25 8Z" fill="#c2571a" />
-    <path d="M20 8V14M14.5 9V12.5M25.5 9V12.5" stroke="#8f3c10" strokeWidth={2.6} strokeLinecap="round" />
-    <ellipse cx={20} cy={30} rx={9} ry={6.5} fill="#fff3df" />
-    <ellipse cx={12.5} cy={21} rx={3} ry={3.8} fill={INK} /><ellipse cx={27.5} cy={21} rx={3} ry={3.8} fill={INK} />
-    <circle cx={11.5} cy={19.5} r={1.1} fill="#fff" /><circle cx={26.5} cy={19.5} r={1.1} fill="#fff" />
-    <path d="M17 26H23L20 29.5Z" fill={CRIMSON} /><Strokes d="M20 29.5Q19 33 15.5 32M20 29.5Q21 33 24.5 32" color={INK} width={1.6} />
+    <Tube d="M8 21Q2 13 4.5 6.5Q7 1.5 11 5" color={ORANGE} width={2.2} />
+    <Inked d="M4.5 36.5Q2 20 9 17Q16 14 22 20L30 28L37 32.5Q39.5 36.5 35.5 37H26L20.5 31.5Q17 30.5 14.5 32.5L15.5 37H5Z" fill={ORANGE} />
+    <Strokes d="M10 18.5L11 23.5M15.5 18V22.5" color={INK} width={2.2} />
+    <Inked d="M20 8L26 11.5Q29 11 32 11.5L38 8Q39.8 13 39 19Q38 27.5 29.3 27.5Q20.4 27.5 19.8 19Q19 13 20 8Z" fill={ORANGE} />
+    <path d="M21.5 15.2L28.3 18.4Q27 22.4 24.3 21.6Q21.5 20.6 21.5 15.2ZM37.3 15.2L30.5 18.4Q31.8 22.4 34.5 21.6Q37.3 20.6 37.3 15.2Z" fill={CREAM} />
+    <circle cx={26.2} cy={19.2} r={1.5} fill={INK} /><circle cx={35} cy={19.2} r={1.5} fill={INK} />
+    <Strokes d="M25.5 24.4Q30 26.4 34.5 22.9" color={INK} width={1.7} />
   </>,
   <>
-    <circle cx={9} cy={11} r={9} fill="#66717f" /><circle cx={31} cy={11} r={9} fill="#4d5764" />
-    <circle cx={9} cy={11} r={5} fill="#f0b4aa" /><circle cx={31} cy={11} r={5} fill="#f0b4aa" />
-    <path d="M6 20Q7 8 20 8Q33 8 34 20Q33 29 20 39Q7 29 6 20Z" fill="#7b8794" />
-    <path d="M20 8Q33 8 34 20Q33 29 20 39Q29 27 27 17Q25 10 20 8Z" fill="#5f6a77" />
-    <circle cx={13.5} cy={20} r={3} fill={INK} /><circle cx={26.5} cy={20} r={3} fill={INK} />
-    <circle cx={12.5} cy={19} r={1} fill="#fff" /><circle cx={25.5} cy={19} r={1} fill="#fff" />
-    <circle cx={20} cy={35.5} r={3.4} fill="#e58a80" /><Strokes d="M13 31L5 29M13 34L6 36M27 31L35 29M27 34L34 36" color={INK} width={1.3} />
+    <Tube d="M10 32Q1.5 31 2.4 20Q3.5 8 11 5.5Q17 4.5 15.5 10.5" color={PINK} width={1.6} />
+    <circle cx={30.5} cy={8} r={3.6} fill={GREY} stroke={INK} strokeWidth={2.2} />
+    <Inked d="M7 34Q5.5 19 16 16Q25 14.5 28.5 21L30 33Q30 36.8 26 36.8H11Q7 36.8 7 34Z" fill={GREY} />
+    <path d="M25 22L27.6 22L28.8 33Q28 35.4 24 35.4Q21 28 25 22Z" fill={CREAM} />
+    <Strokes d="M11.5 32Q12 25.5 17 25.5Q21.5 26.5 20.5 33" color={INK} width={2} />
+    <Inked d="M17 34.2H27Q29 36 27 38H17Q14.8 36 17 34.2ZM27.4 27.4Q31.6 26.8 32.4 29.2Q32 31.8 27.6 31.4Q25.4 29.4 27.4 27.4Z" fill={PINK} width={1.8} />
+    <Inked d="M18.5 16Q19.5 8.5 27 8.5Q32.5 9.5 38.8 16Q39.4 19.6 35 20.6Q30 23.4 25 22.8Q18.5 21.8 18.5 16Z" fill={GREY} />
+    <circle cx={20.5} cy={11.5} r={5.2} fill={GREY} stroke={INK} strokeWidth={2.4} /><circle cx={20.5} cy={11.5} r={2.4} fill={PINK} />
+    <path d="M25.8 11.8L32 14.2Q31 17.6 28.4 17.2Q25.8 16.6 25.8 11.8Z" fill={CREAM} /><circle cx={28.1} cy={15} r={1.4} fill={INK} />
+    <circle cx={38} cy={17} r={1.9} fill={SCARLET} stroke={INK} /><Inked d="M30.6 21.6L35 20.8V25.6H30.6Z" fill={CREAM} width={1.6} />
   </>,
   <>
-    <path d="M9 15Q3 7 9.5 6Q9 0 15 2.5Q19 -1.5 22 3Q28 1 27 7.5Q31 9 27 15Z" fill={CRIMSON} />
-    <path d="M7 20Q7 9 18 9Q29 9 29 20Q29 30 36 39H3Q9 30 7 20Z" fill="#f3ead6" />
-    <path d="M18 9Q29 9 29 20Q29 30 36 39H22Q26 30 24 20Q23 11 18 9Z" fill="#dccbaa" />
-    <path d="M3 39Q7 33 7.5 28L13 34L18 28L23 34L29.5 28Q31 33 36 39Z" fill="#b8551b" />
-    <path d="M27.5 14L39 19.5L27.5 23Z" fill="#eda81c" /><path d="M24 22Q32 23 29 31.5Q22 31 24 22Z" fill={CRIMSON} />
-    <circle cx={20.5} cy={17} r={3} fill={INK} /><circle cx={19.6} cy={16} r={1} fill="#fff" />
+    <Strokes d="M20.5 31V37.5M16 37.5H25.5M26 30L31 33L35.5 30.5M31 33L33.5 37" color={INK} width={2.5} />
+    <Inked d="M13 28.5Q7 28.5 5.5 25Q4 22.5 .8 23Q1.5 18 6 18.5Q11 19.5 14 24ZM11.5 25Q8 22.5 7 18Q5.5 14 .8 14Q1.5 8.5 6.5 9Q13 11 14.5 22ZM12 22Q11.5 14 9 10Q6.5 6.5 2.5 6.5Q4 1 9.5 1.8Q18 4.5 16.8 22Z" fill={GREEN} width={2.2} />
+    <Inked d="M24.5 8Q21.5 3.5 25.6 3.4Q27 -.4 30 2Q33.8 1 33.5 5Q35 7.5 32.5 9.5Z" fill={SCARLET} width={2} />
+    <Inked d="M24 10.5Q25 6 29 6.5Q33.5 7.5 33.3 12.5Q33 16 34.3 19.5Q36 27.5 27.5 30.7Q17 33.5 11.8 27Q10.5 23 12.5 20.5Q19 23.5 22 19Q24.5 15.5 24 10.5Z" fill={CREAM} />
+    <Inked d="M14.5 25Q21 22 26 22.5Q26 28.5 20.5 29Q16.5 28.5 14.5 25ZM32 8L39.4 5.2Q39 9.8 34.3 11.5Q37.8 13 37.6 16.8Q33 16.4 31.6 12.6Z" fill={TERRACOTTA} width={1.7} />
+    <Strokes d="M26.4 8.6L31 10.2" color={INK} width={1.7} /><circle cx={29} cy={11.6} r={1.45} fill={INK} />
+    <Inked d="M30.5 15Q34 17 32 21Q28.4 19.4 30.5 15Z" fill={SCARLET} width={1.5} />
   </>,
   <>
-    <Strokes d="M31 28L27 36L33 39M20 25L20 33.5L14 39M7 24L15.5 28L6 33M27 25L17.5 21.5L7 17" color={BROWN} width={2.4} />
-    {BODY.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={5.4} fill={i % 2 ? CRIMSON : '#e0654a'} />)}
-    <Strokes d="M17 6Q15 1 9 2M27 6Q29 1 35 2" color={BROWN} width={2.4} />
-    <circle cx={22} cy={12} r={9} fill={CRIMSON} />
-    <circle cx={18.5} cy={11} r={2.8} fill="#fff" /><circle cx={26} cy={11} r={2.8} fill="#fff" />
-    <circle cx={18.8} cy={11.4} r={1.5} fill={INK} /><circle cx={25.7} cy={11.4} r={1.5} fill={INK} />
+    <Strokes d="M36.7 7L27.3 17.4M40 16.7L26.4 13.7M34.5 24L27 12.2M25.3 27.4L24 20.5M16.7 28.7L15 22M14.2 29.8L5.9 18.5M15 27.9L1.1 26.5M14.2 25.2L4.6 35.4M16.5 26.2L12.5 39.6" color={INK} width={1.9} />
+    <Strokes d="M14.5 5Q11.5 .2 6 2M21.5 4Q25.5 -.6 31 1M17 33.5Q23 33.5 27 30.5M17 33.5Q23 35.5 26 38.5" color={INK} width={2.1} />
+    <Tube d="M23 9C38 11 36 19.5 20.5 21C5 22.5 4 31 17 33.5" color={SCARLET} width={4.5} />
+    <Strokes d="M34.5 14.1L30.6 13.3M33 18.3L30.9 15M27.7 21.3L27 17.4M19.9 23.2L18.9 19.3M13.6 24.7L11.3 21.5M11 25.9L7 25.5M10.1 27.3L7.3 30.2M12.5 29.7L11.4 33.5" color={INK} width={1.2} />
+    <Inked d="M10.6 9.6Q10.4 2.8 18 2.8Q26 3 25.8 10Q25.4 16.6 18 16.6Q10.8 16.4 10.6 9.6Z" fill={SCARLET} width={2.2} />
+    <path d="M12.4 6.4L17.4 8.8Q16.8 12 14.8 11.6Q12.4 11 12.4 6.4ZM24 6.4L19 8.8Q19.6 12 21.6 11.6Q24 11 24 6.4Z" fill={CREAM} />
+    <circle cx={15.7} cy={9.7} r={1.2} fill={INK} /><circle cx={21.9} cy={9.7} r={1.2} fill={INK} />
+    <Strokes d="M14.8 13.6Q18.4 15.2 21.8 12.8" color={INK} width={1.5} />
   </>,
 ];
 
@@ -163,5 +180,6 @@ function symbol(k: Kind): ReactNode {
   if (k < FLOWER) return <Strokes d={HONOURS[k - EAST]} color={k < RED ? INK : k === RED ? CRIMSON : GREEN} />;
   if (k < SEASON) return FLOWERS[k - FLOWER];
   if (k < CAT) return SEASONS[k - SEASON];
-  return ANIMALS[k - CAT];
+  // A little smaller, so that the outlines stay inside the square
+  return <g transform="translate(1.2 1.2) scale(.94)">{ANIMALS[k - CAT]}</g>;
 }
