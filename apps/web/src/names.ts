@@ -27,7 +27,8 @@ export function actionName(action: Action, game: PlayerView): string {
 export const ERRORS: Record<ErrorCode, string> = {
   'bad-message': 'The server did not understand that.',
   'not-joined': 'You have not joined this table. Reload the page.',
-  'bad-token': 'Your session is not valid. Open the table in a new tab.',
+  'bad-token': 'You are not logged in. Open the game from Discord again.',
+  'not-in-session': 'Discord does not show you in this game. Close it and open it again.',
   'wrong-table': 'That is a different table. Reload the page.',
   'not-seated': 'Take a seat first.',
   'seat-taken': 'Somebody has that seat.',

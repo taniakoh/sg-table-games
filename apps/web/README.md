@@ -15,8 +15,9 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 
 | File | Purpose |
 | --- | --- |
+| `src/session.ts`, `src/discord.ts` | Which table and player: from Discord, or a guest in a browser |
 | `src/connection.ts` | The WebSocket: joining, noticing drops and reconnecting |
-| `src/useTable.ts` | This tab's session token, the latest view and sending moves |
+| `src/useTable.ts` | The latest view and sending moves |
 | `src/Lobby.tsx` | Seats and Start |
 | `src/Table.tsx` | Everyone's tiles, claim buttons and your hand |
 | `src/Tile.tsx`, `src/Sets.tsx` | Tile faces, drawn as text, and claimed sets |

@@ -21,7 +21,7 @@ Connect to `/ws/:tableId`. The exact types are in `src/messages.ts`.
 
 | To the server | Contents |
 | --- | --- |
-| `join` | `token` (a random UUID until Discord login) and `instanceId`, which must match the table ID |
+| `join` | `token` (from `POST /api/login`, or a random UUID with guests on) and `instanceId`, which must match the table ID |
 | `lobby` | `op`: `sit` with a `seat`, `leave`, `start`, or `ready` for the next hand |
 | `action` | `action` from `game.legal`, the `version` it was chosen at, and a unique `id` |
 
@@ -32,6 +32,15 @@ Connect to `/ws/:tableId`. The exact types are in `src/messages.ts`.
 | `error` | A `code`, and the `id` of the rejected action |
 
 The text `ping` is answered with `pong`, so clients can check the connection.
+
+## Login
+
+`npm run dev` allows guests: any random UUID is a player. Everywhere else a player logs in with Discord.
+
+1. The client sends Discord's login code to `POST /api/login` and gets back a signed token, valid for 24 hours. See `src/discord.ts` and `src/identity.ts`.
+2. The table checks the token and asks Discord whether that player is in the session. Players who already have a seat skip the second check.
+
+If Discord does not answer that check, the server closes the connection and the client tries again. Setup is in `docs/discord-setup.md`.
 
 ## Choices the spec left open
 

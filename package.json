@@ -15,6 +15,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev": "npm run dev -w @sg-table-games/server",
     "web": "npm run dev -w @sg-table-games/web",
+    "discord": "npm run build -w @sg-table-games/web && npm run discord -w @sg-table-games/server",
+    "release": "npm run build -w @sg-table-games/web && npm run release -w @sg-table-games/server",
     "play": "npm run play -w @sg-table-games/server --",
     "demo": "npm run demo -w @sg-table-games/mahjong",
     "simulate": "npm run simulate -w @sg-table-games/mahjong --"

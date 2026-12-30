@@ -1,19 +1,22 @@
 import type { Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
-import { playerName } from './names.js';
 import type { LobbyMessage } from './useTable.js';
 
-interface Props { tableId: string; table: Snapshot['table']; lobby: (m: LobbyMessage) => void }
+interface Props { title: string; table: Snapshot['table']; lobby: (m: LobbyMessage) => void }
 
-export function Lobby({ tableId, table, lobby }: Props) {
+export function Lobby({ title, table, lobby }: Props) {
   const full = table.seats.every((s) => s.name || s.bot);
   return (
     <section className="lobby">
-      <h1>Table {tableId}</h1>
+      <h1>{title}</h1>
       <ol className="seats">
         {table.seats.map((s, i) => (
           <li key={i}>
-            <span>{s.name || s.bot ? playerName(table, i as Seat) : 'Empty'}{s.name && !s.connected && ' (away)'}</span>
+            {s.avatar
+              ? <img className="avatar" src={s.avatar} alt="" />
+              : <span className="avatar" aria-hidden="true">{s.bot ? 'B' : s.name && [...s.name][0]}</span>}
+            <span className="who">{s.bot ? `Bot ${i + 1}` : s.name ?? 'Empty'}</span>
+            {s.name && <small>{i === table.you ? 'You' : s.connected ? 'Here' : 'Away'}</small>}
             {!s.name && !s.bot && <button onClick={() => lobby({ type: 'lobby', op: 'sit', seat: i as Seat })}>Sit</button>}
           </li>
         ))}

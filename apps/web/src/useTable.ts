@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Action } from '@sg-table-games/mahjong';
 import type { ClientMessage, ErrorCode, Snapshot } from '@sg-table-games/server/messages';
 import { Connection } from './connection.js';
+import type { Session } from './session.js';
 
 export type LobbyMessage = ClientMessage & { type: 'lobby' };
 
@@ -19,14 +20,7 @@ export interface TableConnection {
   lobby: (message: LobbyMessage) => void;
 }
 
-/** sessionStorage keeps each tab a separate player. */
-function sessionToken(): string {
-  const token = sessionStorage.getItem('token') ?? crypto.randomUUID();
-  sessionStorage.setItem('token', token);
-  return token;
-}
-
-export function useTable(tableId: string): TableConnection {
+export function useTable({ tableId, token }: Session): TableConnection {
   const connection = useRef<Connection | null>(null);
   const [current, setCurrent] = useState<Current | null>(null);
   const [status, setStatus] = useState<TableConnection['status']>('joining');
@@ -36,7 +30,7 @@ export function useTable(tableId: string): TableConnection {
   useEffect(() => {
     const c = new Connection(
       `${location.origin.replace(/^http/, 'ws')}/ws/${tableId}`,
-      { type: 'join', token: sessionToken(), instanceId: tableId },
+      { type: 'join', token, instanceId: tableId },
       {
         onLive: (live) => {
           setStatus(live ? 'live' : 'lost');
@@ -68,7 +62,7 @@ export function useTable(tableId: string): TableConnection {
       document.removeEventListener('visibilitychange', retry);
       c.stop();
     };
-  }, [tableId]);
+  }, [tableId, token]);
 
   const send = (m: ClientMessage) => {
     const ok = connection.current?.send(m) ?? false;

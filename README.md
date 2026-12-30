@@ -21,6 +21,8 @@ npm run play      # or watch four automated players finish a hand
 - [Games and order](docs/games.md)
 - [Mahjong spec](docs/mahjong-spec.md)
 - [Milestone 2 brief](docs/milestone-2.md)
+- [Milestone 3 brief](docs/milestone-3.md)
+- [Discord setup](docs/discord-setup.md)
 - [Mahjong engine guide](packages/mahjong/README.md)
 - [Server guide](packages/server/README.md)
 - [Client guide](apps/web/README.md)

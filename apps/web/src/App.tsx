@@ -1,28 +1,44 @@
+import { useEffect, useState } from 'react';
 import { ERRORS } from './names.js';
 import { HandResult } from './HandResult.js';
 import { Lobby } from './Lobby.js';
+import { browserSession, discordSession, inDiscord, type Session } from './session.js';
 import { Table } from './Table.js';
 import { useTable } from './useTable.js';
 
-/** Tabs with the same ?table= share a table. */
-function tableFromUrl(): string {
-  const id = new URLSearchParams(location.search).get('table') ?? '';
-  return /^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : 'main';
-}
-const tableId = tableFromUrl();
-
 export function App() {
-  const { current, status, error, waiting, act, lobby } = useTable(tableId);
+  const [session, setSession] = useState<Session | null>(() => (inDiscord ? null : browserSession()));
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!session && !failed) discordSession().then(setSession, () => setFailed(true));
+  }, [session, failed]);
+
+  if (session) return <Game session={session} />;
+  return (
+    <main className="notice">
+      {failed ? (
+        <>
+          <p role="alert">Could not log in with Discord.</p>
+          <button className="main" onClick={() => setFailed(false)}>Try again</button>
+        </>
+      ) : <p>Logging in with Discord…</p>}
+    </main>
+  );
+}
+
+function Game({ session }: { session: Session }) {
+  const { current, status, error, waiting, act, lobby } = useTable(session);
 
   return (
     <main>
       <p role="status">
         {status === 'lost' ? 'Connection lost. Reconnecting…' : error && ERRORS[error]}
       </p>
-      {!current && status === 'joining' && !error && <p className="joining">Joining table {tableId}…</p>}
+      {!current && status === 'joining' && !error && <p className="joining">Joining the table…</p>}
       {/* Shows the last known table while reconnecting, with every button off. */}
       <fieldset disabled={status !== 'live'}>
-        {current && !current.game && <Lobby tableId={tableId} table={current.table} lobby={lobby} />}
+        {current && !current.game && <Lobby title={session.title} table={current.table} lobby={lobby} />}
         {current?.game && (
           current.game.result
             ? <HandResult table={current.table} game={current.game} endsAt={current.endsAt} lobby={lobby} />
