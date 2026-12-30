@@ -24,7 +24,17 @@ export interface WinInput {
   earthly?: boolean;
 }
 
-export interface Score { tai: number; lines: TaiLine[] }
+export interface Score {
+  tai: number;
+  lines: TaiLine[];
+  /** The concealed hand as it was scored: each set, then the pair. Left out if the hand is not made of sets. */
+  sets?: Kind[][];
+}
+
+const setsOf = ({ sets, pair }: Split): Kind[][] => [
+  ...sets.map(({ type, kind: k }) => (type === 'pong' ? [k, k, k] : [k, k + 1, k + 2])).sort((a, b) => a[0] - b[0]),
+  [pair, pair],
+];
 
 /** Every way to split concealed tiles into sets and one pair. */
 export function splits(counts: number[]): Split[] {
@@ -85,14 +95,16 @@ const GREEN_KINDS = new Set([10, 11, 12, 14, 16, GREEN]);
 
 export function bonusLines(bonus: Kind[], seatWind: number): TaiLine[] {
   const lines: TaiLine[] = [];
-  const animals = bonus.filter(isAnimal).length;
-  if (animals) lines.push({ name: animals === 1 ? 'Animal' : `Animals x${animals}`, tai: animals });
+  const held = bonus.filter(isAnimal);
+  const animals = held.length;
+  if (animals) lines.push({ name: animals === 1 ? 'Animal' : `Animals x${animals}`, tai: animals, kinds: held });
   if (animals === 4) lines.push({ name: 'All four animals', tai: 1 });
   // The seasons are called flowers too, as people do at the table.
-  const own = [FLOWER, SEASON].filter((set) => bonus.includes(set + seatWind)).length;
-  if (own) lines.push({ name: own === 1 ? 'Own flower' : 'Own flowers x2', tai: own });
-  if (bonus.filter((k) => k >= FLOWER && k < SEASON).length === 4) lines.push({ name: 'All four flowers', tai: 1 });
-  if (bonus.filter((k) => k >= SEASON && k < CAT).length === 4) lines.push({ name: 'All four seasons', tai: 1 });
+  const own = [FLOWER, SEASON].filter((set) => bonus.includes(set + seatWind)).map((set) => set + seatWind);
+  if (own.length) lines.push({ name: own.length === 1 ? 'Own flower' : 'Own flowers x2', tai: own.length, kinds: own });
+  const flowers = bonus.filter((k) => k >= FLOWER && k < SEASON), seasons = bonus.filter((k) => k >= SEASON && k < CAT);
+  if (flowers.length === 4) lines.push({ name: 'All four flowers', tai: 1, kinds: flowers });
+  if (seasons.length === 4) lines.push({ name: 'All four seasons', tai: 1, kinds: seasons });
   return lines;
 }
 
@@ -107,14 +119,14 @@ export function scoreWin(input: WinInput, rules: Pick<HouseRules, 'taiLimit' | '
   if (melds.length === 0 && isThirteenWonders(counts)) return limit('Thirteen wonders');
   const all = splits(counts);
   if (!all.length) return null;
-  if (input.heavenly) return limit('Heavenly hand');
-  if (input.earthly) return limit('Earthly hand');
-  if (melds.length === 0 && isNineGates(counts)) return limit('Nine gates');
+  if (input.heavenly) return { ...limit('Heavenly hand'), sets: setsOf(all[0]) };
+  if (input.earthly) return { ...limit('Earthly hand'), sets: setsOf(all[0]) };
+  if (melds.length === 0 && isNineGates(counts)) return { ...limit('Nine gates'), sets: setsOf(all[0]) };
 
   let best: Score | null = null;
   for (const split of all) {
     const s = scoreSplit(input, split, rules, limit);
-    if (!best || s.tai > best.tai) best = s;
+    if (!best || s.tai > best.tai) best = { ...s, sets: setsOf(split) };
   }
   return best;
 }
@@ -153,15 +165,15 @@ function scoreSplit(
   }
 
   const lines: TaiLine[] = [];
-  const add = (name: string, tai: number) => { if (tai) lines.push({ name, tai }); };
+  const add = (name: string, tai: number, kinds?: Kind[]) => { if (tai) lines.push(kinds ? { name, tai, kinds } : { name, tai }); };
 
-  for (const k of dragonPongs) add(kindName(k), 1);
+  for (const k of dragonPongs) add(kindName(k), 1, [k]);
   if (dragonPongs.length === 2 && isDragon(pair)) add('Small three dragons', 1);
   if (windPongs.length === 3 && isWind(pair)) {
     add('Small four winds', 4);
   } else {
-    if (windPongs.includes(EAST + seatWind)) add(`Own wind (${kindName(EAST + seatWind)})`, 1);
-    if (windPongs.includes(EAST + prevailingWind)) add(`Round wind (${kindName(EAST + prevailingWind)})`, 1);
+    if (windPongs.includes(EAST + seatWind)) add(`Own wind (${kindName(EAST + seatWind)})`, 1, [EAST + seatWind]);
+    if (windPongs.includes(EAST + prevailingWind)) add(`Round wind (${kindName(EAST + prevailingWind)})`, 1, [EAST + prevailingWind]);
   }
 
   if (allPongs) {

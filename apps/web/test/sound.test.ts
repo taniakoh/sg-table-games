@@ -71,11 +71,11 @@ describe('the mouse over your hand', () => {
       });
     });
     vi.resetModules();
-    const { play, setSound } = await import('../src/sound.js');
+    const { play, serve, setSound } = await import('../src/sound.js');
     setSound(true);
     audio.currentTime = 2;
     audio.bursts = 0;
-    return { audio, play, setSound };
+    return { audio, play, serve, setSound };
   }
 
   it('ripples when the mouse sweeps along, instead of sounding every tile at once', async () => {
@@ -106,6 +106,23 @@ describe('the mouse over your hand', () => {
     play('shuffle');
     play('deal');
     expect(audio.bursts).toBe(3);
+  });
+
+  it('rings for an order, but not again and again while people try out seats', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const { audio, serve, setSound } = await device();
+    /** The hard click at the start of each strike, once the sounds of the dish are left out */
+    const strikes = () => { audio.bursts = 0; serve([]); return audio.bursts; };
+    expect(strikes()).toBe(2);
+    audio.currentTime += 1;
+    expect(strikes()).toBe(0);
+    serve(['eggs']);
+    expect(audio.bursts).toBeGreaterThan(0);
+    audio.currentTime += 3;
+    expect(strikes()).toBe(2);
+    setSound(false);
+    audio.currentTime += 3;
+    expect(strikes()).toBe(0);
   });
 
   it('is silent when sound is off', async () => {

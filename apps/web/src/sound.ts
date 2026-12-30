@@ -182,6 +182,66 @@ const TOUCH_GAP = 0.05;
 const TOUCH_WAIT = 0.3;
 let touchFrom = 0;
 
+/** What can be put on the table in the lobby */
+export type Dish = 'kopi' | 'tehPeng' | 'toast' | 'eggs';
+/** Seconds from the bell until the drink stops sliding, and the plate. Both follow the serving animations in style.css. */
+const DRINK = 0.6, PLATE = 1.15;
+/** People trying out seats would otherwise ring the bell again and again. */
+const BELL_GAP = 2.5;
+let bellFrom = 0;
+
+/** Order up: the bell on the counter, then each dish as it slides over and lands */
+export function serve(dishes: Dish[]) {
+  const a = audio;
+  if (!on || !a || a.state !== 'running') return;
+  const t = a.currentTime + 0.01;
+  if (t >= bellFrom) { [0, 0.15].forEach((d, i) => bell(a, t + d, 1 - i * 0.3)); bellFrom = t + BELL_GAP; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const dish of dishes) {
+    const at = t + (dish === 'kopi' || dish === 'tehPeng' ? DRINK : PLATE);
+    noise(a, at - 0.34, 0.34, 700, 0.7, { to: 1500, swell: true });
+    DISHES[dish](a, at);
+  }
+}
+
+/** A small steel dome tapped from above: a hard click, then high pitches that do not quite agree */
+function bell(a: AudioContext, at: number, level: number) {
+  noise(a, at, 0.02, 6000, 1.2 * level);
+  [[2100, 0.75, 1.2], [2114, 0.35, 1], [5690, 0.22, 0.45], [10800, 0.08, 0.2]].forEach(([f, l, length]) => tone(a, at, f, length, l * level));
+}
+
+/** China or glass touching marble */
+function clink(a: AudioContext, at: number, pitch: number, level: number) {
+  tone(a, at, 260, 0.08, 0.8 * level, 110);
+  [1, 1.51, 2.36].forEach((k, i) => tone(a, at, pitch * k, 0.16 - i * 0.04, (0.5 - i * 0.13) * level));
+}
+const plop = (a: AudioContext, at: number, from: number, to: number, level: number) => tone(a, at, from, 0.11, level, to);
+
+const DISHES: Record<Dish, (a: AudioContext, at: number) => void> = {
+  // The cup rattles on its saucer, and a little spills.
+  kopi(a, at) {
+    [0, 0.08, 0.14].forEach((d, i) => clink(a, at + d, 1850 + i * 160, 1 - i * 0.32));
+    plop(a, at + 0.12, 420, 820, 0.4);
+  },
+  // Ice knocks about in the glass, then the straw drops in.
+  tehPeng(a, at) {
+    clink(a, at, 1400, 1);
+    [0.05, 0.12, 0.17, 0.27].forEach((d, i) => tone(a, at + d, 3300 + Math.random() * 1500, 0.07, 0.4 - i * 0.07));
+    plop(a, at + 0.3, 360, 760, 0.7);
+  },
+  // Two crisp slices
+  toast(a, at) {
+    clink(a, at, 1650, 0.7);
+    for (const land of [0.2, 0.38]) [0, 0.018, 0.04, 0.07].forEach((d) => noise(a, at + land + d, 0.035, 2200 + Math.random() * 2600, 1.6 - d * 14));
+  },
+  // Two soft eggs, then soy sauce
+  eggs(a, at) {
+    clink(a, at, 1720, 0.7);
+    [0.2, 0.36].forEach((d, i) => { plop(a, at + d, 300 + i * 50, 95, 1.3); noise(a, at + d, 0.06, 480, 1.2); });
+    noise(a, at + 0.5, 0.3, 2600, 0.5, { to: 3600, swell: true });
+  },
+};
+
 export function play(cue: Cue) {
   const a = audio;
   if (!on || !a || a.state !== 'running') return;

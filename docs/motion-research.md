@@ -28,14 +28,20 @@ No clip from the maker was found. These come from stepping through two players' 
 | Dealer's turn | Steps about 1 s apart: a slide of about 0.7 s, then a rest (one round) | A 0:52 |
 | Hidden card | Changes to its face with no turn | A 0:52, B 23:40 |
 | Betting | A chip joins the stack at once, however fast you press | A 1:05 |
+| Background | A checkerboard drifts down and a little left the whole time, at a steady speed. On a 1920 px wide recording that is about 30 px/s down and 16 px/s left | B 23:56 |
+| Chips to bet with | Still, in both recordings. The user has seen chips float up and down, so that is on a screen or in a version not recorded here | A 0:33, B 23:58 |
+| Adding a chip | It is simply there from one frame to the next, with no sparkle, in both recordings. The user has seen a small sparkle and a chip landing with weight, so that is in a version not recorded here | A 1:05, B 24:01 |
 | Winning or losing | The balance changes at once, then the amount grows in over about 0.3 s (one round of each) | A 0:25, 0:56 |
 
 ## What we take
 
 - **Drawing a tile:** slide it in with a fast start and a soft stop. Try `cubic-bezier(0.25, 1, 0.5, 1)`, which is our rough fit and not the game's own value. Mahjong has many more draws than blackjack, so start at 0.3 s, not 0.8 s.
 - **Your hand:** the other tiles make room, or close the gap, during the same movement.
-- **Choices:** show claim buttons, counts and points as soon as the view arrives.
-- **Two kinds of movement:** calm slides for ordinary play, and hits that speed up for throws and claims. Do not add a third.
+- **Choices:** show claim buttons, counts and points as soon as the view arrives. The one exception is the bill after a win, where the points are counted out once the Hu cut-in has gone. Who pays and how much still shows at once.
+- **A drifting floor:** our own green floor tiles move the same way, at about the same speed for the width of a phone.
+- **Floating:** only the Start tiles in the lobby, about 5 px over 1.6 s each way, one after another. Nothing on the table floats during play. The timing is our own.
+- **Weight:** a thrown tile flattens as it hits the marble, the tiles beside it jump about 4 px and small printed shapes in the ink of its suit fly out. A claimed set does the same but harder, and every discard jumps. Nothing waits for it. The look and timing are our own.
+- **Two kinds of movement:** calm slides for ordinary play, and hits that speed up for throws and claims. Do not add a third. The drift and the float are background, not a response to a move.
 - **Pauses:** only for a reveal, such as a winning hand.
 
 Do better than it does by turning tiles over properly and clearing the table with movement between hands.

@@ -1,7 +1,8 @@
-Fonts in this game. The digits were changed to share one width.
+Fonts in this game, cut down to the letters it needs. In Mochiy Pop One and Zen Maru Gothic the digits were changed to share one width. In Mansalva the 4 was changed to one that does not look like a 9.
 
 Copyright 2020 The Mochiypop Project Authors (https://github.com/fontdasu/Mochiypop)
 Copyright 2021 The Zen Maru Gothic Project Authors (https://github.com/googlefonts/zen-marugothic)
+Copyright 2019 The Mansalva Project Authors (https://github.com/carolinashort/mansalva)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

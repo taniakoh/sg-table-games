@@ -67,7 +67,12 @@ export type Action =
   | { type: 'kong'; kind: Kind }
   | { type: 'pass' };
 
-export interface TaiLine { name: string; tai: number }
+export interface TaiLine {
+  name: string;
+  tai: number;
+  /** What is printed on the tiles that earned it, where it is down to a few tiles and not the whole hand */
+  kinds?: Kind[];
+}
 
 export interface PendingClaim {
   type: 'discard' | 'added-kong' | 'concealed-kong';
@@ -88,6 +93,8 @@ export type HandResult =
       from: Seat | null;
       tai: number;
       lines: TaiLine[];
+      /** The concealed tiles and the winning tile as they were scored: each set, then the pair. Left out if the hand is not made of sets. */
+      sets?: Tile[][];
       /** Change in points for each seat */
       payments: number[];
     };

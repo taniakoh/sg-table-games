@@ -4,7 +4,6 @@ import type { Presence } from './presence.js';
 export interface Session {
   tableId: string;
   token: string;
-  title: string;
   /** Updates the player's Discord profile. Missing in a browser. */
   present?: (presence: Presence) => void;
 }
@@ -20,7 +19,7 @@ export function browserSession(): Session {
   const tableId = /^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : 'main';
   const token = sessionStorage.getItem('token') ?? crypto.randomUUID();
   sessionStorage.setItem('token', token);
-  return { tableId, token, title: `Table ${tableId}` };
+  return { tableId, token };
 }
 
 let signingIn: Promise<Session> | null = null;

@@ -1,7 +1,8 @@
+import { useEffect, useRef } from 'react';
 import type { Seat as SeatNumber } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
-import { Icon } from './Icon.js';
+import { Icon, IconButton } from './Icon.js';
 import { Order } from './Order.js';
 
 /** Round the table in the order of play, as in the game. A seat keeps its side when you sit down, so nothing jumps. */
@@ -21,12 +22,15 @@ const Stool = () => (
   </svg>
 );
 
-interface Props { seat: SeatNumber; table: Snapshot['table']; /** Missing when the seat cannot be taken */ sit?: () => void }
+interface Props { seat: SeatNumber; table: Snapshot['table']; /** Missing when the seat cannot be taken */ sit?: () => void; leave: () => void }
 
 /** One side of the table: a stool, and whoever is on it. You click a free stool to sit. */
-export function Seat({ seat, table, sit }: Props) {
+export function Seat({ seat, table, sit, leave }: Props) {
   const { you, me, waitingFor, playing } = table;
   const info = table.seats[seat];
+  /** False while the lobby first appears, when nobody has only just sat down */
+  const open = useRef(false);
+  useEffect(() => { open.current = true; }, []);
   const taken = info.bot || info.name !== null;
   const note = seat === you ? 'You' : info.next ? (seat === waitingFor ? 'You are next' : `${info.next} is next`) : info.away ? 'Away, bot playing' : info.name && !info.connected ? 'Away' : null;
   const inside = (
@@ -42,7 +46,9 @@ export function Seat({ seat, table, sit }: Props) {
     <li className={`${PLACES[seat]}${seat === you || seat === waitingFor ? ' yours' : ''}${taken ? '' : ' free'}`}>
       {sit ? <button className="stool" aria-label={label} title={label} onClick={sit}>{inside}</button> : <span className="stool">{inside}</span>}
       {taken && <span className="tag"><b>{info.bot ? `Bot ${seat + 1}` : info.name}</b>{note && <small>{note}</small>}</span>}
-      {info.name !== null && <Order seat={seat} />}
+      {seat === you && !playing && <IconButton icon="leave" label="Leave seat" className="get-up" onClick={leave} />}
+      {seat === waitingFor && <IconButton icon="close" label="Stop waiting" className="get-up" onClick={leave} />}
+      {info.name !== null && <Order key={info.name} seat={seat} fresh={open.current} />}
     </li>
   );
 }

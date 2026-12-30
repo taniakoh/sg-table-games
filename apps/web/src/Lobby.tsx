@@ -22,10 +22,11 @@ export function Lobby({ title, table, lobby }: Props) {
   const canSit = (i: number) => (playing ? you === null && seats[i].bot && !seats[i].next : !seats[i].name && !seats[i].bot);
   const anyFree = seats.some((_, i) => canSit(i));
 
-  let hint = 'Take a seat to play.';
+  /** Nothing once you sit down before a game: the START tiles say enough. */
+  let hint: string | null = 'Take a seat to play.';
   if (waitingFor !== null) hint = 'You play from the next hand.';
   else if (playing) hint = anyFree ? 'A game is on. Take over from a bot and play from the next hand.' : 'A game is on and every seat is taken.';
-  else if (you !== null) hint = anyFree ? 'Empty seats will be filled by bots.' : 'Everyone is here.';
+  else if (you !== null) hint = null;
   else if (!anyFree) hint = 'This table is full.';
 
   return (
@@ -48,16 +49,14 @@ export function Lobby({ title, table, lobby }: Props) {
             <TableTop />
             <ol className="seats">
               {seats.map((_, i) => (
-                <Seat key={i} seat={i as SeatNumber} table={table} sit={canSit(i) ? () => lobby({ type: 'lobby', op: 'sit', seat: i as SeatNumber }) : undefined} />
+                <Seat key={i} seat={i as SeatNumber} table={table} sit={canSit(i) ? () => lobby({ type: 'lobby', op: 'sit', seat: i as SeatNumber }) : undefined} leave={() => lobby({ type: 'lobby', op: 'leave' })} />
               ))}
             </ol>
             <div className="middle">
               <div className="actions">
                 {you !== null && !playing && <StartButton onClick={() => lobby({ type: 'lobby', op: 'start' })} />}
-                {you !== null && !playing && <IconButton icon="leave" label="Leave seat" onClick={() => lobby({ type: 'lobby', op: 'leave' })} />}
-                {waitingFor !== null && <IconButton icon="close" label="Stop waiting" onClick={() => lobby({ type: 'lobby', op: 'leave' })} />}
               </div>
-              <p>{hint}</p>
+              {hint && <p>{hint}</p>}
             </div>
           </div>
         </>

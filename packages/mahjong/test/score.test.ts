@@ -3,7 +3,7 @@ import { winPayments } from '../src/index.js';
 import { bonusLines, bonusPayouts, splits } from '../src/score.js';
 import { shanten } from '../src/bot.js';
 import { chachaBlock } from '../src/random.js';
-import { counts, kind, meld, score } from './helpers.js';
+import { counts, kind, kinds, meld, score } from './helpers.js';
 
 const CAT = 42, RAT = 43, ROOSTER = 44, CENTIPEDE = 45;
 const flower = (n: number) => 33 + n;
@@ -130,10 +130,31 @@ describe('limit hands', () => {
   });
 });
 
+describe('what a result shows', () => {
+  const k = (text: string) => text.split(' ').map((set) => kinds(set));
+  it('splits the hand the way it was scored, with the pair last', () => {
+    expect(score('99b 777c 123d HHH 345b', '3d')!.sets).toEqual(k('123d 345b 777c HHH 99b'));
+    // Three sequences here, because ping hu is worth more than three pongs
+    expect(score('111222333d 456b 99c', '4b')!.sets).toEqual(k('123d 123d 123d 456b 99c'));
+  });
+  it('splits limit hands too, but not one that has no sets', () => {
+    expect(score('RRR GGG HHH 123d 55b', '3d')!.sets).toEqual(k('123d RRR GGG HHH 55b'));
+    expect(score('123d 456b 777c 345c 99b', '3d', { heavenly: true })!.sets).toHaveLength(5);
+    expect(score('19d 19b 19c ESWNRGHH', 'H')!.sets).toBeUndefined();
+  });
+  it('says which tiles earned a line, but not for the whole hand', () => {
+    const lines = score('HHH EEE 222d 555d 99d', '5d', { bonus: [ROOSTER, flower(1), CAT] })!.lines;
+    expect(lines.map((l) => [l.name, l.kinds])).toEqual([
+      ['Bai Ban', [kind('H')]], ['Round wind (East)', [kind('E')]], ['Pong pong hu (碰碰胡)', undefined],
+      ['Mixed suit (混一色)', undefined], ['Animals x2', [ROOSTER, CAT]],
+    ]);
+  });
+});
+
 describe('names players read', () => {
   it('calls a flower or season that matches your seat your own flower', () => {
-    expect(bonusLines([season(3)], 2)).toEqual([{ name: 'Own flower', tai: 1 }]);
-    expect(bonusLines([flower(3), season(3)], 2)).toEqual([{ name: 'Own flowers x2', tai: 2 }]);
+    expect(bonusLines([season(3)], 2)).toEqual([{ name: 'Own flower', tai: 1, kinds: [season(3)] }]);
+    expect(bonusLines([flower(3), season(3)], 2)).toEqual([{ name: 'Own flowers x2', tai: 2, kinds: [flower(3), season(3)] }]);
     expect(bonusLines([flower(3), season(3)], 1)).toEqual([]);
   });
   it('says which wind counted', () => {
