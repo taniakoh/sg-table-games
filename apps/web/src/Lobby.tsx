@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
+import { Guide, GuideButton } from './Guide.js';
 import { Rules } from './Rules.js';
 import { SoundButton } from './SoundButton.js';
 import { TableTop } from './TableTop.js';
@@ -11,7 +12,9 @@ interface Props { title: string; table: Snapshot['table']; lobby: (m: LobbyMessa
 
 /** Before a game, and for anyone who arrives during one. */
 export function Lobby({ title, table, lobby }: Props) {
-  const [showRules, setShowRules] = useState(false);
+  const [open, setOpen] = useState<'rules' | 'guide' | null>(null);
+  const showRules = open === 'rules';
+  const toggle = (panel: 'rules' | 'guide') => setOpen(open === panel ? null : panel);
   const { you, seats, playing, waitingFor, youHost, host } = table;
   const canSit = (i: number) => (playing ? you === null && seats[i].bot && !seats[i].next : !seats[i].name && !seats[i].bot);
   const anyFree = seats.some((_, i) => canSit(i));
@@ -26,10 +29,11 @@ export function Lobby({ title, table, lobby }: Props) {
     <section className="lobby">
       <header>
         <h1>{title}</h1>
-        <button aria-expanded={showRules} onClick={() => setShowRules(!showRules)}>{showRules ? 'Back to seats' : 'House rules'}</button>
+        <button aria-expanded={showRules} onClick={() => toggle('rules')}>{showRules ? 'Back to seats' : 'House rules'}</button>
+        <GuideButton open={open === 'guide'} toggle={() => toggle('guide')} />
         <SoundButton />
       </header>
-      {showRules ? (
+      {open === 'guide' ? <Guide settings={table.settings} /> : showRules ? (
         <>
           <Rules settings={table.settings} change={youHost && !playing ? (settings) => lobby({ type: 'lobby', op: 'rules', settings }) : undefined} />
           <p>{playing ? 'Rules are locked during a game.' : youHost ? 'You are the host. Rules lock when the game starts.' : `${host} is the host and picks the rules.`}</p>

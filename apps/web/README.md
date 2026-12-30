@@ -20,6 +20,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/useTable.ts` | The latest view and sending moves |
 | `src/Lobby.tsx` | Seats and Start, and the queue for a bot's seat during a game |
 | `src/Rules.tsx` | House rules: choices for the host, read-only for everyone else |
+| `src/Guide.tsx`, `src/guide.css` | How to play: the guide, and the pointer to it for new players |
 | `src/Table.tsx` | Everyone's tiles, claim buttons and your hand |
 | `src/Avatar.tsx` | A player's Discord picture, or a coloured initial |
 | `src/Tile.tsx`, `src/Sets.tsx` | Tiles and claimed sets |
@@ -45,6 +46,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 - Your sets lie beside your hand. All table tiles are one size, but `useFit` in `src/Table.tsx` shrinks those in a full part of the table until they fit.
 - Narrower screens, such as a phone held upright, put the side players' discards below their sets and split the hand into two rows of seven.
 - Discord's small floating window, under 260 px high, shows only the plate.
+- The guide opens from the lobby and from Menu. Over the table it repeats the plate at its top and leaves your hand and the claim buttons in reach. It shows this table's settings, `test/guide.test.ts` scores its example hands with the engine, and a new house rule will not compile until the guide explains it.
 
 ## Reconnecting
 

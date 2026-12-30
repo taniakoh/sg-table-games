@@ -1,0 +1,101 @@
+/* The how-to-play guide. Colours and tiles come from style.css, which loads after this file. */
+.guide {
+  --small: 24px;
+  display: grid; grid-template: 'topics bar' auto 'topics page' minmax(0, 1fr) / 116px minmax(0, 1fr);
+  min-height: 0; overflow: hidden; border-radius: 16px; background: var(--ivory); color: var(--text); text-align: left; box-shadow: 0 8px 24px #0008;
+}
+/* Over the table but under the claim buttons, which must always be in reach. Your hand stays in sight below. */
+.top > .guide { position: absolute; z-index: 0; inset: 0; width: min(100%, 900px); margin: 0 auto; }
+.lobby > .guide { flex: 0 1 620px; align-self: center; width: min(100%, 900px); }
+.guide button { box-shadow: none; }
+
+/* What is happening at the table, in place of the plate this covers */
+.guide .bar { grid-area: bar; display: flex; align-items: center; gap: 8px; padding: 5px 8px; }
+.guide .now {
+  --small: 22px;
+  flex: 1; min-width: 0; min-height: 34px; padding: 2px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
+  border-radius: 17px; background: var(--pill); color: var(--light);
+}
+.guide .now.yours { box-shadow: inset 0 0 0 3px var(--glow); }
+.guide .now .prompt { font-size: 15px; }
+.guide .now .time { flex: 1; min-width: 60px; max-width: 150px; }
+.guide .bar button { position: relative; min-height: 34px; padding: 0 16px; }
+.guide .bar button::after { content: ''; position: absolute; inset: -5px -8px; }
+
+.guide .topics { grid-area: topics; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--stone); overflow-y: auto; }
+.guide .topics button { flex: 0 1 44px; min-height: 30px; padding: 0 10px; border-radius: 10px; background: none; color: var(--text); font-weight: 600; text-align: left; }
+.guide .topics button[aria-selected='true'] { background: var(--pill); color: var(--light); }
+.guide .topics button:focus-visible, .guide .page:focus-visible { outline: 3px solid var(--paint); outline-offset: -3px; }
+
+.guide .page { grid-area: page; overflow-y: auto; overscroll-behavior: contain; padding: 8px 18px 16px; font-size: 15px; line-height: 1.45; }
+.guide .page > * { max-width: 68ch; }
+.guide .page > .patterns { max-width: none; }
+.guide [lang] { white-space: nowrap; }
+.guide h3 { margin: 0 0 4px; font-size: 19px; line-height: 1.2; }
+.guide h4 { margin: 18px 0 4px; font-size: 15px; line-height: 1.3; }
+.guide .page > p { margin: 6px 0; }
+.guide .page > ul:not([class]), .guide .page > ol { margin: 6px 0; padding-left: 20px; }
+.guide ul:not([class]) li + li, .guide ol li + li { margin-top: 4px; }
+.guide .shown { margin: 4px 0; gap: 5px 9px; }
+.guide .here { padding: 5px 12px; border-radius: 10px; background: #ffce5c59; }
+
+.guide dl { margin: 8px 0; }
+.guide dd { margin: 0; }
+.guide .terms { display: grid; gap: 6px; }
+.guide .terms div { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; }
+.guide .terms dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.guide dt { font-weight: 700; }
+.guide .meanings div { padding: 6px 0; border-top: 1px solid var(--line); }
+.guide .meanings dt { font-weight: 400; }
+.guide .named { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 6px 0; list-style: none; }
+.guide .named li { margin: 0; display: grid; justify-items: center; font-size: 13px; line-height: 1.3; }
+
+.guide .patterns { list-style: none; }
+.guide .patterns li { display: grid; grid-template-columns: 176px minmax(0, 1fr) auto; column-gap: 12px; margin: 0; padding: 5px 0; border-top: 1px solid var(--line); }
+/* The tai at the end of the line, where they are easy to run down */
+.guide .patterns .worth { grid-area: 1 / 3; align-self: start; }
+.guide .patterns p { grid-area: 1 / 2; }
+.guide .patterns .shown { grid-column: 2 / -1; }
+.guide .patterns .worth { padding: 0; color: var(--text); font-size: 15px; }
+
+.guide table { width: 100%; margin: 8px 0; border-collapse: collapse; }
+.guide th, .guide td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.guide thead th { color: var(--quiet); font-size: 13px; }
+.guide .numbers { font-variant-numeric: tabular-nums; }
+.guide .keys th { white-space: nowrap; font-weight: 400; }
+.guide kbd { padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: #fff; font: 600 13px/1.4 system-ui, sans-serif; }
+
+/* The lobby's button and its pointer, which lies over the empty rim of the table */
+.guide-button { position: relative; }
+.guide-button .pointer {
+  position: absolute; z-index: 1; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); padding: 3px 12px; pointer-events: none;
+  border-radius: 12px; background: var(--glow); color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: var(--lift);
+}
+.guide-button .pointer::before {
+  content: ''; position: absolute; bottom: 100%; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: var(--glow);
+}
+
+@media (min-width: 1000px) and (min-height: 600px) {
+  .guide { --small: 30px; grid-template-columns: 140px minmax(0, 1fr); }
+  .guide .page { padding: 12px 24px 20px; font-size: 16px; }
+}
+
+/* Too narrow for topics at the side */
+@media (max-width: 663px) {
+  .guide { grid-template: 'bar' auto 'topics' auto 'page' minmax(0, 1fr) / minmax(0, 1fr); }
+  .guide .topics { flex-flow: row wrap; padding: 4px 6px; }
+  .guide .topics button { flex: none; min-height: 34px; }
+  .guide .page { padding-inline: 14px; }
+  .guide .terms div { grid-template-columns: 92px minmax(0, 1fr); }
+  .guide .patterns li { grid-template-columns: minmax(0, 1fr) auto; }
+  .guide .patterns .worth { grid-area: 1 / 2; }
+  .guide .patterns p, .guide .patterns .shown { grid-area: auto / 1 / auto / -1; }
+  .guide .keys th { white-space: normal; }
+  .lobby > header { flex-wrap: wrap; gap: 10px; }
+}
+
+/* Also short: the guide takes your name's row too, but never the row of claim buttons below it. */
+@media (max-width: 663px) and (max-height: 600px) {
+  .top > .guide { bottom: -52px; }
+  .table:has(.guide) .player.near { visibility: hidden; }
+}

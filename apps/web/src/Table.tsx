@@ -4,6 +4,7 @@ import type { Snapshot } from '@sg-table-games/server/messages';
 import { Symbol } from './Art.js';
 import { Avatar } from './Avatar.js';
 import { TimeBar } from './Countdown.js';
+import { Guide, markGuideSeen } from './Guide.js';
 import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
 import { SoundButton } from './SoundButton.js';
@@ -20,8 +21,10 @@ interface Props {
 }
 
 export function Table({ table, game, endsAt, waiting, act }: Props) {
-  /** The panel over the table: the menu, or one player's bonus tiles */
-  const [open, setOpen] = useState<'menu' | Seat | null>(null);
+  /** The panel over the table: the menu, the guide, or one player's bonus tiles */
+  const [open, setOpen] = useState<'menu' | 'guide' | Seat | null>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  useEffect(markGuideSeen, []);
   /** The name of the table tile that was just tapped, because those only show a picture */
   const [named, setNamed] = useState<{ name: string } | null>(null);
   useEffect(() => {
@@ -67,6 +70,14 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
     if (tile) setNamed({ name: tile.title });
   };
 
+  /** What is happening, for the plate and for the guide that covers it */
+  const now = (
+    <>
+      {game.claimable && <SmallTile tile={game.claimable.tile} />}
+      <TimeBar endsAt={endsAt} total={claiming ? table.settings.claim : table.settings.turn}>{prompt}</TimeBar>
+    </>
+  );
+
   return (
     <section className="table" onClick={nameTile} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(null); }}>
       <div className="top">
@@ -84,15 +95,18 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
           </Fragment>
         ))}
         <div className={`plate${game.legal.length ? ' yours' : ''}${game.claimable ? ' taking' : ''}`}>
-          {game.claimable && <SmallTile tile={game.claimable.tile} />}
-          <TimeBar endsAt={endsAt} total={claiming ? table.settings.claim : table.settings.turn}>{prompt}</TimeBar>
+          {now}
           {(!game.claimable || named) && <p className="detail">{detail}</p>}
         </div>
-        <button className="menu" aria-expanded={open === 'menu'} onClick={() => setOpen(open === 'menu' ? null : 'menu')}>Menu</button>
-        {open !== null && (
+        <button className="menu" ref={menu} aria-expanded={open === 'menu'} onClick={() => setOpen(open === 'menu' ? null : 'menu')}>Menu</button>
+        {open === 'guide' && (
+          <Guide settings={table.settings} now={now} yours={game.legal.length > 0} close={() => { setOpen(null); menu.current?.focus(); }} />
+        )}
+        {open !== null && open !== 'guide' && (
           <div className="overlay">
             <header>
               <h2>{open === 'menu' ? `${round}, hand ${game.handNumber + 1}` : `Bonus tiles: ${playerName(table, open)}`}</h2>
+              {open === 'menu' && <button onClick={() => setOpen('guide')}>How to play</button>}
               {open === 'menu' && <SoundButton />}
               <button className="pass" onClick={() => setOpen(null)}>Close</button>
             </header>
