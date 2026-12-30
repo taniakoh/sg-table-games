@@ -4,10 +4,11 @@ A group plays without help, and nobody ruins the game by dropping out.
 
 ## Done when
 
-- [ ] A player closes Discord mid-hand, returns and continues.
+- [ ] A player loses signal mid-hand, returns and continues.
+- [ ] A player exits the game mid-hand, and a bot takes the seat.
 - [ ] A group finishes a game without help.
 
-Both need real people. Automated tests cover the same behaviour first.
+All of these need real people. Automated tests cover the same behaviour first.
 
 ## Hosts and house rules
 
@@ -19,6 +20,7 @@ Both need real people. Automated tests cover the same behaviour first.
 ## Leaving and returning
 
 - A dropped player's seat is held for 30 seconds, then a bot plays it. They get it back the moment they return.
+- Closing the game gives up the seat, like Leave, after 5 seconds in case it was only a reload. This changed in milestone 6; before, it counted as a drop.
 - In the lobby, a seat is freed after the same 30 seconds.
 - A phone can lose its signal without closing the connection. The server treats 75 seconds of silence as a drop, counted from when it last heard anything. Browsers slow pings to one a minute in background tabs, so a shorter limit would drop people who are still there.
 - When everyone is gone, the clock stops. The table is kept for 10 minutes, then closed. If Discord itself ends the session, the next launch is a new table.

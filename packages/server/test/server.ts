@@ -5,7 +5,7 @@ import { Player } from '../scripts/player.js';
 
 const FAST: Timings = {
   turn: 60_000, claim: 60_000, ready: 60_000, look: 20_000, opening: 0, deal: 0, bot: [1, 5], pause: [1, 5],
-  hold: 60_000, empty: 600_000, silent: 600_000,
+  hold: 60_000, exit: 60_000, empty: 600_000, silent: 600_000,
 };
 
 /** Runs the real Worker locally. Timers are short unless a test changes them. */

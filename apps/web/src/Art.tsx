@@ -65,7 +65,7 @@ const SEASONS = [
   <>{petals(6, <Strokes d="M20 20V3M15 6L20 11L25 6" color={BLUE} width={3} />)}</>,
 ];
 
-const ORANGE = '#dc7030', SCARLET = '#cf3a22', TERRACOTTA = '#c2571a', GREY = '#76828f', PINK = '#eda593', CREAM = '#fff6e2';
+const ORANGE = '#dc7030', SCARLET = '#cf3a22', TERRACOTTA = '#c2571a', GREY = '#76828f', PINK = '#eda593', PALE = '#f1f7f3';
 
 /** A flat colour inside a thick black line, like the Discord cover */
 const Inked = ({ d, fill, width = 2.4 }: { d: string; fill: string; width?: number }) => (
@@ -86,7 +86,7 @@ const ANIMALS = [
     <Inked d="M4.5 36.5Q2 20 9 17Q16 14 22 20L30 28L37 32.5Q39.5 36.5 35.5 37H26L20.5 31.5Q17 30.5 14.5 32.5L15.5 37H5Z" fill={ORANGE} />
     <Strokes d="M10 18.5L11 23.5M15.5 18V22.5" color={INK} width={2.2} />
     <Inked d="M20 8L26 11.5Q29 11 32 11.5L38 8Q39.8 13 39 19Q38 27.5 29.3 27.5Q20.4 27.5 19.8 19Q19 13 20 8Z" fill={ORANGE} />
-    <path d="M21.5 15.2L28.3 18.4Q27 22.4 24.3 21.6Q21.5 20.6 21.5 15.2ZM37.3 15.2L30.5 18.4Q31.8 22.4 34.5 21.6Q37.3 20.6 37.3 15.2Z" fill={CREAM} />
+    <path d="M21.5 15.2L28.3 18.4Q27 22.4 24.3 21.6Q21.5 20.6 21.5 15.2ZM37.3 15.2L30.5 18.4Q31.8 22.4 34.5 21.6Q37.3 20.6 37.3 15.2Z" fill={PALE} />
     <circle cx={26.2} cy={19.2} r={1.5} fill={INK} /><circle cx={35} cy={19.2} r={1.5} fill={INK} />
     <Strokes d="M25.5 24.4Q30 26.4 34.5 22.9" color={INK} width={1.7} />
   </>,
@@ -94,19 +94,19 @@ const ANIMALS = [
     <Tube d="M10 32Q1.5 31 2.4 20Q3.5 8 11 5.5Q17 4.5 15.5 10.5" color={PINK} width={1.6} />
     <circle cx={30.5} cy={8} r={3.6} fill={GREY} stroke={INK} strokeWidth={2.2} />
     <Inked d="M7 34Q5.5 19 16 16Q25 14.5 28.5 21L30 33Q30 36.8 26 36.8H11Q7 36.8 7 34Z" fill={GREY} />
-    <path d="M25 22L27.6 22L28.8 33Q28 35.4 24 35.4Q21 28 25 22Z" fill={CREAM} />
+    <path d="M25 22L27.6 22L28.8 33Q28 35.4 24 35.4Q21 28 25 22Z" fill={PALE} />
     <Strokes d="M11.5 32Q12 25.5 17 25.5Q21.5 26.5 20.5 33" color={INK} width={2} />
     <Inked d="M17 34.2H27Q29 36 27 38H17Q14.8 36 17 34.2ZM27.4 27.4Q31.6 26.8 32.4 29.2Q32 31.8 27.6 31.4Q25.4 29.4 27.4 27.4Z" fill={PINK} width={1.8} />
     <Inked d="M18.5 16Q19.5 8.5 27 8.5Q32.5 9.5 38.8 16Q39.4 19.6 35 20.6Q30 23.4 25 22.8Q18.5 21.8 18.5 16Z" fill={GREY} />
     <circle cx={20.5} cy={11.5} r={5.2} fill={GREY} stroke={INK} strokeWidth={2.4} /><circle cx={20.5} cy={11.5} r={2.4} fill={PINK} />
-    <path d="M25.8 11.8L32 14.2Q31 17.6 28.4 17.2Q25.8 16.6 25.8 11.8Z" fill={CREAM} /><circle cx={28.1} cy={15} r={1.4} fill={INK} />
-    <circle cx={38} cy={17} r={1.9} fill={SCARLET} stroke={INK} /><Inked d="M30.6 21.6L35 20.8V25.6H30.6Z" fill={CREAM} width={1.6} />
+    <path d="M25.8 11.8L32 14.2Q31 17.6 28.4 17.2Q25.8 16.6 25.8 11.8Z" fill={PALE} /><circle cx={28.1} cy={15} r={1.4} fill={INK} />
+    <circle cx={38} cy={17} r={1.9} fill={SCARLET} stroke={INK} /><Inked d="M30.6 21.6L35 20.8V25.6H30.6Z" fill={PALE} width={1.6} />
   </>,
   <>
     <Strokes d="M20.5 31V37.5M16 37.5H25.5M26 30L31 33L35.5 30.5M31 33L33.5 37" color={INK} width={2.5} />
     <Inked d="M13 28.5Q7 28.5 5.5 25Q4 22.5 .8 23Q1.5 18 6 18.5Q11 19.5 14 24ZM11.5 25Q8 22.5 7 18Q5.5 14 .8 14Q1.5 8.5 6.5 9Q13 11 14.5 22ZM12 22Q11.5 14 9 10Q6.5 6.5 2.5 6.5Q4 1 9.5 1.8Q18 4.5 16.8 22Z" fill={GREEN} width={2.2} />
     <Inked d="M24.5 8Q21.5 3.5 25.6 3.4Q27 -.4 30 2Q33.8 1 33.5 5Q35 7.5 32.5 9.5Z" fill={SCARLET} width={2} />
-    <Inked d="M24 10.5Q25 6 29 6.5Q33.5 7.5 33.3 12.5Q33 16 34.3 19.5Q36 27.5 27.5 30.7Q17 33.5 11.8 27Q10.5 23 12.5 20.5Q19 23.5 22 19Q24.5 15.5 24 10.5Z" fill={CREAM} />
+    <Inked d="M24 10.5Q25 6 29 6.5Q33.5 7.5 33.3 12.5Q33 16 34.3 19.5Q36 27.5 27.5 30.7Q17 33.5 11.8 27Q10.5 23 12.5 20.5Q19 23.5 22 19Q24.5 15.5 24 10.5Z" fill={PALE} />
     <Inked d="M14.5 25Q21 22 26 22.5Q26 28.5 20.5 29Q16.5 28.5 14.5 25ZM32 8L39.4 5.2Q39 9.8 34.3 11.5Q37.8 13 37.6 16.8Q33 16.4 31.6 12.6Z" fill={TERRACOTTA} width={1.7} />
     <Strokes d="M26.4 8.6L31 10.2" color={INK} width={1.7} /><circle cx={29} cy={11.6} r={1.45} fill={INK} />
     <Inked d="M30.5 15Q34 17 32 21Q28.4 19.4 30.5 15Z" fill={SCARLET} width={1.5} />
@@ -117,7 +117,7 @@ const ANIMALS = [
     <Tube d="M23 9C38 11 36 19.5 20.5 21C5 22.5 4 31 17 33.5" color={SCARLET} width={4.5} />
     <Strokes d="M34.5 14.1L30.6 13.3M33 18.3L30.9 15M27.7 21.3L27 17.4M19.9 23.2L18.9 19.3M13.6 24.7L11.3 21.5M11 25.9L7 25.5M10.1 27.3L7.3 30.2M12.5 29.7L11.4 33.5" color={INK} width={1.2} />
     <Inked d="M10.6 9.6Q10.4 2.8 18 2.8Q26 3 25.8 10Q25.4 16.6 18 16.6Q10.8 16.4 10.6 9.6Z" fill={SCARLET} width={2.2} />
-    <path d="M12.4 6.4L17.4 8.8Q16.8 12 14.8 11.6Q12.4 11 12.4 6.4ZM24 6.4L19 8.8Q19.6 12 21.6 11.6Q24 11 24 6.4Z" fill={CREAM} />
+    <path d="M12.4 6.4L17.4 8.8Q16.8 12 14.8 11.6Q12.4 11 12.4 6.4ZM24 6.4L19 8.8Q19.6 12 21.6 11.6Q24 11 24 6.4Z" fill={PALE} />
     <circle cx={15.7} cy={9.7} r={1.2} fill={INK} /><circle cx={21.9} cy={9.7} r={1.2} fill={INK} />
     <Strokes d="M14.8 13.6Q18.4 15.2 21.8 12.8" color={INK} width={1.5} />
   </>,
@@ -136,8 +136,8 @@ const MYNAH = (
 /** The marks for circles and bamboo */
 const COIN = (
   <>
-    <circle cx={20} cy={20} r={19} fill={BLUE} /><circle cx={20} cy={20} r={14} fill="none" stroke="#fdfaf0" strokeWidth={2.4} />
-    {petals(8, <ellipse cx={20} cy={13.6} rx={2} ry={3.6} fill="#fdfaf0" />)}<circle cx={20} cy={20} r={3.4} fill={CRIMSON} />
+    <circle cx={20} cy={20} r={19} fill={BLUE} /><circle cx={20} cy={20} r={14} fill="none" stroke="#fbfdfc" strokeWidth={2.4} />
+    {petals(8, <ellipse cx={20} cy={13.6} rx={2} ry={3.6} fill="#fbfdfc" />)}<circle cx={20} cy={20} r={3.4} fill={CRIMSON} />
   </>
 );
 const CANE = (

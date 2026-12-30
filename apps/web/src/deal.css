@@ -2,7 +2,7 @@
 .deal { position: fixed; z-index: 3; inset: 0; overflow: hidden; }
 .deal > span {
   position: absolute; width: var(--small); height: calc(var(--small) * 1.3); border-radius: calc(var(--small) * 0.16);
-  background: linear-gradient(#3f9c7a, var(--jade) 45%, #256f55); box-shadow: inset 0 -3px 0 #d8ceb6, inset 0 0 0 0.5px #06201b80, 1px 3px 4px #06201b80;
+  background: linear-gradient(#3f9c7a, var(--jade) 45%, #256f55); box-shadow: inset 0 -3px 0 #b9cbc1, inset 0 0 0 0.5px #06201b80, 1px 3px 4px #06201b80;
 }
 /* Nobody holds any tiles until they are dealt. Deal.tsx shows each one as it lands. */
 .rolling .rack .tile, .rolling .hand > button { opacity: 0; }

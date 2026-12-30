@@ -211,14 +211,38 @@ const BELL_GAP = 2.5;
 const LATE = 0.5;
 let bellFrom = 0;
 
-/** Order up: the bell on the counter, then each dish as it slides over and lands. Sitting down can be your first tap, and sound only starts then. */
-export async function serve(dishes: Dish[]) {
+/** Sitting down can be your first tap, and sound only starts then. Gives the sound, and how many seconds that took, or null if it is off or too late. */
+async function ready(): Promise<{ a: AudioContext; late: number } | null> {
   const a = audio;
-  if (!on || !a) return;
+  if (!on || !a) return null;
   const asked = performance.now();
   await Promise.all([a.resume(), loaded]).catch(() => {});
   const late = (performance.now() - asked) / 1000;
-  if (!on || a.state !== 'running' || late > LATE) return;
+  return !on || a.state !== 'running' || late > LATE ? null : { a, late };
+}
+
+/** Seconds until the first START tile lands face down, and until the first has turned over, then the time between tiles. They follow the START animations in style.css. */
+const DROPS = { first: 0.26, apart: 0.05 }, TURNS = { first: 0.72, apart: 0.09 };
+
+/** The START tiles: a quick rattle as they drop, then a clack as each is turned over. */
+export async function layStart() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const sound = await ready();
+  if (!sound) return;
+  const { a, late } = sound;
+  for (let i = 0; i < 5; i++) {
+    for (const [{ first, apart }, level, speed] of [[DROPS, 0.6, 1.2], [TURNS, 1.3, 1]] as const) {
+      const wait = first + i * apart - late;
+      if (wait >= 0) recorded(a, a.currentTime + wait, 'tile', level, speed);
+    }
+  }
+}
+
+/** Order up: the bell on the counter, then each dish as it slides over and lands. */
+export async function serve(dishes: Dish[]) {
+  const sound = await ready();
+  if (!sound) return;
+  const { a, late } = sound;
   const t = a.currentTime + 0.01;
   if (t >= bellFrom) { [0, 0.17].forEach((d, i) => recorded(a, t + d, 'bell', 1.5 - i * 0.4)); bellFrom = t + BELL_GAP; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

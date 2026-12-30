@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Seat as SeatNumber } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
@@ -31,19 +31,22 @@ export function Seat({ seat, table, sit, leave }: Props) {
   /** False while the lobby first appears, when nobody has only just sat down */
   const open = useRef(false);
   useEffect(() => { open.current = true; }, []);
+  /** Whether they sat down while you watched. Those already here when the lobby appears are just there. */
+  const [sitter, setSitter] = useState({ name: info.name, sat: false });
+  if (sitter.name !== info.name) setSitter({ name: info.name, sat: info.name !== null });
   const taken = info.bot || info.name !== null;
   const note = seat === you ? 'You' : info.next ? (seat === waitingFor ? 'You are next' : `${info.next} is next`) : info.away ? 'Away, bot playing' : info.name && !info.connected ? 'Away' : null;
   const inside = (
     <>
       <Stool />
-      {taken && <Avatar seat={seat} info={info} />}
+      {taken && <Avatar key={info.name} seat={seat} info={info} />}
       {sit && <span className="plus"><Icon icon="sit" /></span>}
       {sit && <span className="trying"><Avatar seat={seat} info={{ ...info, ...me, bot: false }} /></span>}
     </>
   );
   const label = playing ? `Take over from Bot ${seat + 1}` : `Sit in seat ${seat + 1}`;
   return (
-    <li className={`${PLACES[seat]}${seat === you || seat === waitingFor ? ' yours' : ''}${taken ? '' : ' free'}`}>
+    <li className={`${PLACES[seat]}${seat === you || seat === waitingFor ? ' yours' : ''}${taken ? '' : ' free'}${sitter.sat ? ' sat' : ''}`}>
       {sit ? <button className="stool" aria-label={label} title={label} onClick={sit}>{inside}</button> : <span className="stool">{inside}</span>}
       {taken && <span className="tag"><b>{info.bot ? `Bot ${seat + 1}` : info.name}</b>{note && <small>{note}</small>}</span>}
       {seat === you && !playing && <IconButton icon="leave" label="Leave seat" className="get-up" onClick={leave} />}

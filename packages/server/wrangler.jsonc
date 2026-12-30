@@ -17,6 +17,7 @@
       "bot": [700, 1500],
       "pause": [400, 900],
       "hold": 30000,
+      "exit": 5000,
       "empty": 600000,
       // Browsers slow pings to one a minute in background tabs.
       "silent": 75000

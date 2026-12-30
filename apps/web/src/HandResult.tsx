@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { kindOf, type HandResult as Result, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { AllHands, useFlip, winningSets } from './AllHands.js';
@@ -11,7 +11,8 @@ import { Reaction, reactionTo } from './Reaction.js';
 import { Sets } from './Sets.js';
 import { TableTop } from './TableTop.js';
 import { SmallTile } from './Tile.js';
-import { handsShown, playerName, shortLine } from './names.js';
+import { Why } from './Why.js';
+import { handsShown, playerName } from './names.js';
 import { pointsAt, startsAt, usePayout } from './points.js';
 import type { LobbyMessage } from './useTable.js';
 import './result.css';
@@ -63,7 +64,7 @@ function Tai({ winner, result }: { winner: SeatView; result: Win }) {
       <ul className="lines">
         {result.lines.map((l) => (
           <li key={l.name}>
-            <span>{l.name}</span>
+            <span><Why line={l.name} /></span>
             {l.kinds?.map((k) => all.find((t) => kindOf(t) === k)).map((t) => t !== undefined && <SmallTile key={t} tile={t} />)}
             <b>{l.tai}</b>
           </li>
@@ -168,7 +169,7 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
           ))}
         </ol>
         {over && best && (
-          <p className="best">Biggest hand: {name(best.seat)}, {best.tai} tai in hand {best.handNumber + 1} ({best.lines.map((l) => shortLine(l.name)).join(', ')})</p>
+          <p className="best">Biggest hand: {name(best.seat)}, {best.tai} tai in hand {best.handNumber + 1}: {best.lines.map((l, i) => <Fragment key={l.name}>{i > 0 && ', '}<Why line={l.name} short /></Fragment>)}</p>
         )}
       </div>
     </section>
