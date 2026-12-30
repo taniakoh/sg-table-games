@@ -1,13 +1,14 @@
-import { CAT, EAST, FLOWER, SEASON, kindOf, rankOf, type Tile } from '@sg-table-games/mahjong';
-import { Figure, Picture, Symbol } from './Art.js';
+import { CAT, EAST, FLOWER, SEASON, kindOf, type Tile } from '@sg-table-games/mahjong';
+import { Figure, Pattern, Picture, Symbol } from './Art.js';
 import { tileName } from './names.js';
 
 /** The printed side only. Give the element around it a name. Tiles in your hand are `big`. */
 export function TileFace({ tile, big = false }: { tile: Tile; big?: boolean }) {
   const k = kindOf(tile);
   if (big) return <span className="face" aria-hidden="true"><Picture kind={k} /></span>;
-  const number = k < EAST ? rankOf(k) : k < FLOWER || k >= CAT ? null : k < SEASON ? k - FLOWER + 1 : k - SEASON + 1;
-  const look = k < EAST ? ['dots', 'bamboo', 'characters'][Math.floor(k / 9)] : k < SEASON ? 'flower' : 'season';
+  if (k < EAST) return <span className="face" aria-hidden="true"><Pattern kind={k} /></span>;
+  const number = k < FLOWER || k >= CAT ? null : k < SEASON ? k - FLOWER + 1 : k - SEASON + 1;
+  const look = k < SEASON ? 'flower' : 'season';
   return (
     <span className={`face ${look}`} aria-hidden="true">
       {number !== null && <Figure name={number} />}

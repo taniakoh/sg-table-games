@@ -39,10 +39,15 @@ export function TimeRing({ endsAt, total }: { endsAt: number | null; total: numb
   );
 }
 
+/** Cheap pulp paper: a wavy cut edge, a corner curling up, and fibres in it. The ink has missed a few spots. */
 const Sheet = ({ seconds }: { seconds: number }) => (
   <>
-    <path d="M11 20H89V104L11 105Z" />
+    <path d="M11 20H89V90L76 104L52 103.4L31 105.2L11 104.6Z" />
+    <path className="shade" d="M12.5 31H87.5V37L74 35.5L58 37.5L41 35.5L26 37.5L12.5 36Z" />
+    <path className="fibres" d="M18 46l6 2M80 43l-4 4M21 71l3 6M84 66l-5-2M17 92l7-2M38 97l6 1M62 95l5-3M50 42l5-1M79 80l3 4M31 43l-2 3" />
     <text x="50" y={seconds > 9 ? 80 : 84} textAnchor="middle" className={seconds > 9 ? 'two' : undefined}>{seconds}</text>
+    <path className="missed" d="M35 58l3 1-1 2zM47 50l2 2-3 1zM60 63l3-1v3zM43 74l2 2-3 1zM56 79l3 1-2 2zM66 53l2 2-2 1zM52 66l2 1-1 2zM32 71l2 1-2 2z" />
+    <path className="curl" d="M89 90L76 104L74 88.5Z" />
   </>
 );
 
@@ -63,6 +68,10 @@ export function Clock({ endsAt, total }: { endsAt: number | null; total: number 
         {/* A new element each second, so that each one is torn off */}
         {soon && <g key={seconds} className="torn"><Sheet seconds={seconds + 1} /></g>}
         <path className="top" d="M8 8L92 6V30H8Z" />
+        {/* Stubs of the sheets already gone, and chips in the red paint */}
+        <path className="stubs" d="M9 30H91L88 34L82 32L77 35L69 32L63 34L55 32L49 35L41 32L34 34L27 32L20 35L14 32L10 34Z" />
+        <path className="chips" d="M8 24l5 2-2 4H8zM44 6.9l8-.2-3 3.3zM92 10l-4 2 4 4zM60 26l4-1 1 2zM18 12l3-1-1 2zM81 24l3 1-2 2z" />
+        <path className="shine" d="M14 11.5L38 10.9M46 14L56 13.7" />
         <circle cx="29" cy="18" r="4" /><circle cx="71" cy="17" r="4" />
       </svg>
     </span>

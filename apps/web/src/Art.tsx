@@ -3,15 +3,17 @@ import { CAT, EAST, FLOWER, RED, SEASON, WHITE, rankOf, suitOf, type Kind } from
 
 /**
  * Every tile face, drawn for this game. The characters are strokes, not a font, so they look the same on every device.
- * Symbols fill a 40 x 40 square. Pictures, for the big tiles in your hand, are 40 x 52 and add a figure in the corner.
+ * Symbols fill a 40 x 40 square. Pictures and patterns fill the whole 40 x 52 face.
  */
 const BLUE = '#1d4fa3';
 const GREEN = '#14713c';
 const CRIMSON = '#b3261e';
 const INK = '#22262a';
+const PAPER = '#fbfdfc';
 const BROWN = '#8a4b08';
 
-const WAN = 'M5 7H35M14 3V11M26 3V11M11 14H29V24H11ZM11 19H29M20 14V34M6 38V28H34V35Q34 38 31 38M13 35L26 32M24 30L28 36';
+/** 萬, in its place on a 40 x 52 face. It never moves between tiles. */
+const WAN = 'M9 26H31M15.5 23.2V28.6M24.5 23.2V28.6M12.5 30.6H27.5V36.6H12.5ZM12.5 33.6H27.5M20 30.6V42.4M9.5 45V39.6H30.5V43Q30.5 45 28.2 45M14.6 43L24.4 41.8M23.4 40.6L26 43.6';
 
 /** East, South, West, North, Red, Green. White is a frame. */
 const HONOURS = [
@@ -133,20 +135,94 @@ const MYNAH = (
   </>
 );
 
-/** The marks for circles and bamboo */
-const COIN = (
-  <>
-    <circle cx={20} cy={20} r={19} fill={BLUE} /><circle cx={20} cy={20} r={14} fill="none" stroke="#fbfdfc" strokeWidth={2.4} />
-    {petals(8, <ellipse cx={20} cy={13.6} rx={2} ry={3.6} fill="#fbfdfc" />)}<circle cx={20} cy={20} r={3.4} fill={CRIMSON} />
-  </>
+type Place = [x: number, y: number];
+const grid = (xs: number[], ys: number[]): Place[] => ys.flatMap((y) => xs.map((x): Place => [x, y]));
+
+/*
+ * The suits, on a 40 x 52 face. Every pattern is centred on (20, 26). Positions, sizes and colours follow measurements of
+ * real sets in docs/tile-research.md, with the colours of a set from Malaysia and Singapore. Colours go in the order of the places.
+ */
+const [B, G, R] = [BLUE, GREEN, CRIMSON];
+
+/** 2 to 9 dots */
+const DOTS: { r: number; at: Place[]; colors: string[] }[] = [
+  { r: 9, at: grid([20], [15, 37]), colors: [G, B] },
+  { r: 6.8, at: [[11, 13.6], [20, 26], [29, 38.4]], colors: [G, R, B] },
+  { r: 6.4, at: grid([11.5, 28.5], [15, 37]), colors: [B, G, G, B] },
+  { r: 6.2, at: [...grid([11.5, 28.5], [15, 37]), [20, 26]], colors: [B, G, G, B, R] },
+  { r: 5.2, at: grid([14.4, 25.6], [11.5, 29.3, 40.5]), colors: [G, G, R, R, R, R] },
+  { r: 5.2, at: [[10.2, 9.7], [20, 15.3], [29.8, 20.9], ...grid([14.4, 25.6], [31.1, 42.3])], colors: [G, G, G, R, R, R, R] },
+  { r: 5.2, at: grid([14.4, 25.6], [9.2, 20.4, 31.6, 42.8]), colors: Array(8).fill(B) },
+  { r: 5.2, at: grid([8.8, 20, 31.2], [12, 26, 40]), colors: [G, G, G, R, R, R, B, B, B] },
+];
+
+/** 2 to 9 bamboo, with any lean in degrees. 8 is a W over an M. */
+const STICKS: { long: number; at: [x: number, y: number, lean?: number][]; colors?: string[] }[] = [
+  { long: 17.6, at: grid([20], [15.8, 36.2]) },
+  { long: 17.6, at: [[20, 15.8], [10.4, 36.2], [29.6, 36.2]] },
+  { long: 17.6, at: grid([12.8, 27.2], [15.8, 36.2]) },
+  { long: 17.6, at: [...grid([10.4, 29.6], [15.8, 36.2]), [20, 26]], colors: [G, G, G, G, R] },
+  { long: 17.6, at: grid([10.4, 20, 29.6], [15.8, 36.2]) },
+  { long: 12, at: [[20, 13], ...grid([10.4, 20, 29.6], [26, 39])], colors: [R, G, B, G, G, B, G] },
+  { long: 17.6, at: [[8.6, 15.8], [15.6, 16.2, 36], [24.4, 16.2, -36], [31.4, 15.8], [8.6, 36.2], [15.6, 35.8, -36], [24.4, 35.8, 36], [31.4, 36.2]] },
+  { long: 12, at: grid([10.4, 20, 29.6], [13, 26, 39]), colors: [G, R, G, G, R, G, G, R, G] },
+];
+const WIDE = 5.8;
+
+/** The Chinese numbers 1 to 9, centred on (20, 14) and drawn just above that. Five is 伍, as on real tiles. */
+const NUMBERS = [
+  'M10 14H30', 'M12.5 9.8H27.5M10 18.4H30', 'M11 7.6H29M13 14H27M9.8 20.4H30.2', 'M10.5 7.5H29.5V20.5H10.5ZM17 7.5Q17 13 13.6 15.6M23 7.5V14.6H29.5',
+  'M13.6 6.8Q12.4 11 9.2 13.6M11.8 11.8V21M17.4 8H30M23.4 8L21.2 20.6M18 13.8H28V20.6M16 20.6H31',
+  'M20 6.8V9M9.8 12.2H30.2M16.4 15.6Q14.6 19 10.6 21.2M23.6 15.6Q25.4 19 29.4 21.2', 'M9.8 14L30.2 11.6M18 6.8V18.4Q18 21 20.6 21H29.4V18.2',
+  'M17 8Q16 16.4 10 20.8M21.4 7.2Q23.6 16.4 30 20.8', 'M10.4 11.4H24.6V18.8Q24.6 21 26.8 21H30V18.2M17.2 6.8Q17.2 16.4 10 21.2',
+];
+
+const Dot = ({ x, y, r, color, plain }: { x: number; y: number; r: number; color: string; plain: boolean }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <circle r={r} fill={color} />
+    {!plain && <circle r={r * 0.62} fill="none" stroke={PAPER} strokeWidth={r * 0.12} />}
+    <circle r={r * (plain ? 0.34 : 0.17)} fill={PAPER} />
+  </g>
 );
-const CANE = (
-  <>
-    <path d="M25 15Q27 5 38 4Q38 15 25 18Z" fill="#2f9a57" />
-    {[2, 14.5, 27].map((y) => <rect key={y} x={13} y={y} width={13} height={11} rx={3.5} fill={GREEN} />)}
-    {[2, 14.5, 27].map((y) => <rect key={y} x={15.5} y={y + 2.5} width={2.6} height={6} rx={1.3} fill="#8fd0a4" />)}
-    <path d="M14 27Q3 28 2 17Q13 17 14 27Z" fill="#2f9a57" />
-  </>
+
+/** Three beads in one piece. Gaps would make it look like several sticks. */
+const Stick = ({ x, y, lean = 0, long, color, plain }: { x: number; y: number; lean?: number; long: number; color: string; plain: boolean }) => {
+  const bead = long / 3;
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${lean})`} fill={color}>
+      {plain ? <rect x={-WIDE / 2} y={-long / 2} width={WIDE} height={long} rx={WIDE * 0.36} /> : (
+        <>
+          <rect x={-WIDE * 0.39} y={-long * 0.4} width={WIDE * 0.78} height={long * 0.8} />
+          {[-1, 0, 1].map((n) => <rect key={n} x={-WIDE / 2} y={(n - 0.5) * bead} width={WIDE} height={bead} rx={WIDE * 0.26} />)}
+          {[-1, 0, 1].map((n) => <rect key={n} x={-WIDE * 0.25} y={(n - 0.24) * bead} width={WIDE * 0.15} height={bead * 0.48} rx={WIDE * 0.07} fill={PAPER} opacity={0.5} />)}
+        </>
+      )}
+    </g>
+  );
+};
+
+/** A circles, bamboo or characters tile. `plain` leaves out the detail that blurs on a small tile. */
+function suited(kind: Kind, plain: boolean): ReactNode {
+  const n = rankOf(kind) - 1;
+  const suit = suitOf(kind);
+  if (suit === 2) return <><g transform="translate(0 -1)"><Strokes d={NUMBERS[n]} color={BLUE} width={plain ? 3.1 : 2.8} /></g><g transform="translate(0 .9)"><Strokes d={WAN} color={CRIMSON} width={2.2} /></g></>;
+  if (suit === 1) {
+    if (n === 0) return <g transform="translate(2.6 -3.4) scale(.85)">{MYNAH}</g>;
+    const { at, long, colors } = STICKS[n - 1];
+    return at.map(([x, y, lean], i) => <Stick key={i} x={x} y={y} lean={lean} long={long} color={colors?.[i] ?? GREEN} plain={plain} />);
+  }
+  if (n === 0) return ONE_DOT;
+  const { r, at, colors } = DOTS[n - 1];
+  return at.map(([x, y], i) => <Dot key={i} x={x} y={y} r={r} color={colors[i]} plain={plain} />);
+}
+
+/** One large dot of rings */
+const ONE_DOT = (
+  <g transform="translate(20 26)">
+    <circle r={14.5} fill={BLUE} /><circle r={11.6} fill={PAPER} /><circle r={10.6} fill={GREEN} />
+    {Array.from({ length: 12 }, (_, i) => <circle key={i} r={0.95} cy={-8.6} fill={PAPER} transform={`rotate(${i * 30})`} />)}
+    <circle r={6.6} fill={PAPER} /><circle r={5.7} fill={CRIMSON} /><circle r={3} fill={PAPER} />
+  </g>
 );
 
 /** One figure or letter in the corner, like the index on a playing card. */
@@ -154,29 +230,33 @@ export function Figure({ name }: { name: string | number }) {
   return <svg className="figure" viewBox="-2.5 -2.5 19 25"><Strokes d={FIGURES[name]} color="currentColor" width={4.6} /></svg>;
 }
 
-/** The face of a tile in your hand: a figure in the corner and one large mark, like a playing card. */
+/**
+ * The whole face of a tile. In your hand the suits, winds and bonus tiles also have a small figure in the corner, so that nobody
+ * has to count or read Chinese. The picture gets a little smaller to make room for it, but stays in the middle.
+ */
 export function Picture({ kind }: { kind: Kind }) {
-  const suit = suitOf(kind);
   const bonus = kind >= FLOWER && kind < CAT;
-  const corner = kind < EAST ? rankOf(kind) : bonus ? ((kind - FLOWER) % 4) + 1 : 'ESWN'[kind - EAST];
-  const place = !corner ? 'translate(3 9) scale(.85)' : suit < 2 ? 'translate(8.5 20) scale(.7)' : 'translate(7 19.5) scale(.7)';
+  const figure = kind < EAST ? rankOf(kind) : bonus ? ((kind - FLOWER) % 4) + 1 : 'ESWN'[kind - EAST];
+  const place = kind < EAST ? 'translate(3.2 4.16) scale(.84)' : figure ? 'translate(5.6 11.6) scale(.72)' : 'translate(3 9) scale(.85)';
   return (
     <svg className="picture" viewBox="0 0 40 52">
-      {corner && <g transform="translate(4.2 4.4) scale(.7)"><Strokes d={FIGURES[corner]} color={bonus ? (kind < SEASON ? CRIMSON : BLUE) : [BLUE, GREEN, CRIMSON, INK][suit]} width={5} /></g>}
-      {kind === 9 ? <g transform="translate(4 3) scale(.87)">{MYNAH}</g> : <g transform={place}>{symbol(kind)}</g>}
+      {figure && <g transform="translate(3 3.2) scale(.28)"><Strokes d={FIGURES[figure]} color={!bonus ? INK : kind < SEASON ? CRIMSON : BLUE} width={5} /></g>}
+      <g transform={place}>{kind < EAST ? suited(kind, false) : symbol(kind)}</g>
     </svg>
   );
 }
 
-/** The mark that identifies a tile, with its number written beside it. */
+/** The whole face of a small circles, bamboo or characters tile */
+export function Pattern({ kind }: { kind: Kind }) {
+  return <svg className="pattern" viewBox="0 0 40 52">{suited(kind, true)}</svg>;
+}
+
+/** The mark that identifies a wind, dragon or bonus tile */
 export function Symbol({ kind }: { kind: Kind }) {
   return <svg className="symbol" viewBox="0 0 40 40">{symbol(kind)}</svg>;
 }
 
 function symbol(k: Kind): ReactNode {
-  if (k < EAST) {
-    return [COIN, CANE, <Strokes d={WAN} color={CRIMSON} />][suitOf(k)];
-  }
   if (k === WHITE) return <><rect x={6} y={3} width={28} height={34} rx={2} fill="none" stroke={BLUE} strokeWidth={3} /><rect x={12} y={9} width={16} height={22} rx={1} fill="none" stroke={BLUE} strokeWidth={1.8} /></>;
   if (k < FLOWER) return <Strokes d={HONOURS[k - EAST]} color={k < RED ? INK : k === RED ? CRIMSON : GREEN} />;
   if (k < SEASON) return FLOWERS[k - FLOWER];

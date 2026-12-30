@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import type { PlayerView } from '@sg-table-games/mahjong';
-import { FULL, SHORT, handfuls, justDealt, lasts } from '../src/Deal.js';
-import { TIMES } from '../src/Dice.js';
+import { FULL, LATE, SHORT, handfuls, inWall, justDealt, lasts } from '../src/Deal.js';
+import { countTimes, rollLasts } from '../src/Dice.js';
 
 const SEAT = { discards: [], melds: [], bonus: [] };
 const at = (over: object) => ({
@@ -41,9 +41,28 @@ it('goes round from the dealer, and gives everyone all their tiles', () => {
   });
 });
 
+it('deals the wall away a whole column at a time', () => {
+  const column = (from: number) => [0, 1, 2, 3].map((i) => inWall(from + i, 24));
+  expect(new Set(column(0).map((t) => t.x)).size).toBe(1);
+  expect(new Set(column(0).map((t) => t.y)).size).toBe(4);
+  expect(column(4)[0]!.x - column(0)[0]!.x).toBe(24);
+  // The wall is centred.
+  expect(column(0)[0]!.x).toBe(-column(68)[0]!.x);
+});
+
+it('counts every number of the roll, and only ever slows down', () => {
+  for (let total = 2; total <= 12; total++) {
+    const times = countTimes(total);
+    expect(times).toHaveLength(total);
+    const gaps = times.slice(1).map((t, i) => t - times[i]!);
+    expect(gaps).toEqual([...gaps].sort((a, b) => a - b));
+    expect(gaps[0]).toBeGreaterThan(0);
+  }
+});
+
 it('ends before the server starts the first timer', () => {
   const config = readFileSync(new URL('../../../packages/server/wrangler.jsonc', import.meta.url), 'utf8');
   const time = (name: string) => Number(new RegExp(`"${name}": (\\d+)`).exec(config)![1]);
-  expect(TIMES.tumble + 12 * TIMES.step + TIMES.hold + lasts(FULL)).toBeLessThan(time('opening'));
-  expect(lasts(SHORT)).toBeLessThan(time('deal'));
+  expect(rollLasts(12) + lasts(FULL) + LATE).toBeLessThan(time('opening'));
+  expect(lasts(SHORT) + LATE).toBeLessThan(time('deal'));
 });
