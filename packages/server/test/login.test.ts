@@ -48,7 +48,7 @@ it('logs people in with Discord and starts a game in their session', async () =>
   }
   await players[1].until(() => players[1].latest!.table.seats[1].connected, 'both seats');
   expect(players[1].latest!.table.seats.slice(0, 2)).toMatchObject([
-    { name: 'Player 1', avatar: 'https://cdn.discordapp.com/avatars/101/face.png?size=64' },
+    { name: 'Player 1', avatar: 'https://cdn.discordapp.com/avatars/101/face.png?size=256' },
     { name: 'Player 2', avatar: null },
   ]);
   await begin(players);

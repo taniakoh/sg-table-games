@@ -42,7 +42,7 @@ export async function logIn(request: Request, env: DiscordEnv): Promise<Response
     const player = {
       playerId: user.id,
       name: user.global_name || user.username,
-      avatar: user.avatar && `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`,
+      avatar: user.avatar && `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=256`,
     };
     return Response.json({ token: await signToken(player, secret) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {

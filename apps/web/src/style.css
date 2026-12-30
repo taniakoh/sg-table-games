@@ -155,26 +155,27 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   box-shadow: inset 1px 2px 2px #3a342959, inset -1px -1px 1px #fff9, 0 0 0 1px #fff3;
 }
 
+/* Seen from your seat, so it narrows towards the far side. The walls of tiles down the sides lean the same way. */
+.table .table-top { --inset: -14px 40px -27px; transform: perspective(900px) rotateX(18deg); transform-origin: bottom; }
+
 /*
  * The table seen from your seat. The other three sit on its sides, and everyone's discards lie in the middle, each on
  * their own side. You sit at its near edge.
  */
 .top {
-  --side: 148px; --pool: 114px;
+  --who: 72px; --side: 188px; --pool: 114px;
   position: relative; display: grid; gap: 4px 6px; min-height: 0;
-  grid-template-columns: var(--side) auto var(--pool) minmax(0, 1fr) var(--pool) auto var(--side);
+  grid-template-columns: var(--side) var(--pool) minmax(0, 1fr) var(--pool) var(--side);
   grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-areas:
-    'far  far   far   far   far    far    far'
-    'left rleft pleft pfar  pright rright right'
-    'left rleft pleft plate pright rright right'
-    'left rleft pleft pnear pright rright right';
+    'far  far   far   far    far'
+    'left pleft pfar  pright right'
+    'left pleft plate pright right'
+    'left pleft pnear pright right';
 }
 .menu {
   position: absolute; z-index: 3; top: 0; right: 0;
 }
-/* Small to look at, but the area that takes a tap reaches past it. */
-.bonus::after { content: ''; position: absolute; inset: -13px -8px; }
 .overlay {
   position: absolute; z-index: 3; inset: 0 0 auto; margin: 0 auto; width: fit-content; max-width: 100%; max-height: 100%; overflow-y: auto;
   padding: 10px 14px; border-radius: 16px; background: var(--ivory); box-shadow: 0 8px 24px #0008;
@@ -185,7 +186,6 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .overlay h2 { flex: 1; font-family: var(--loud); font-size: 16px; }
 .overlay:has(.rules) { width: min(100%, 700px); }
 .overlay .rules { padding: 0; }
-.overlay .shown { --small: 40px; justify-content: center; }
 
 .player { min-width: 0; min-height: 0; }
 /* A large picture in front of a slim name plate */
@@ -207,59 +207,69 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 }
 .about strong { display: block; font-family: var(--loud); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tally { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 6px; list-style: none; font-variant-numeric: tabular-nums; }
-.bonus {
-  position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 0; padding: 0; border-radius: 9px;
-  background: none; color: var(--light); font-size: 12px; line-height: 18px; box-shadow: none;
-}
-.bonus .symbol { width: 17px; height: 17px; padding: 2px; border-radius: 50%; background: var(--light); }
+/* Flowers, seasons and animals stay on the table beside whoever drew them. */
+.bonus { display: flex; flex-wrap: wrap; gap: 3px; }
+.bonus > span { position: relative; display: flex; }
+/* Nobody has any until the dice are done. */
+.rolling .bonus { visibility: hidden; }
+/* More than four take two short rows. */
+.player .bonus.many { --small: 16px; gap: 2px; max-width: calc(4 * 18px); }
+.bonus.many:has(> :nth-child(9)) { max-width: calc(6 * 18px); }
 .status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: fit-content; max-width: 100%; margin-top: 2px; padding: 1px 8px; border-radius: 9px; background: var(--pill); color: var(--light); font-size: 12px; }
 .shown { display: flex; flex-wrap: wrap; gap: 3px 6px; }
 .meld { display: inline-flex; gap: 1px; }
 .meld.concealed { outline: 1px dashed var(--quiet); outline-offset: 1px; }
 
-/* The extra space above and below is for shadows, which would be cut off at the edge. */
-.player.left, .player.right { align-self: center; max-height: calc(100% + 24px); margin: -12px -5px; overflow-y: auto; scrollbar-width: none; padding: 15px 8px; }
+/*
+ * Each player's tiles lie in one line along their edge of the table: bonus tiles, the tiles they hold, then the sets
+ * they have shown. A set takes about the room of the three tiles it replaces, so the line stays the same length.
+ * The extra space above and below is for shadows, which would be cut off at the edge.
+ */
+.player.left, .player.right { --lean: 0.123; display: flex; align-items: center; gap: 6px; align-self: center; max-height: calc(100% + 24px); margin: -12px 0; overflow-y: auto; scrollbar-width: none; padding: 15px 0; }
+/* A tile being placed starts outside the box. */
+.player[data-placing] { overflow: visible; }
 .player.left { grid-area: left; }
-.player.right { grid-area: right; }
-.player.right header { margin-left: auto; }
-.player.right .status { margin-left: auto; }
-/* One set to a line, inside the rim and not on it */
-.player.left .shown, .player.right .shown { flex-direction: column; align-items: flex-start; padding-top: 3px; }
-.player.left .shown { align-items: flex-end; }
-/* The name is in the middle, with held tiles and then shown sets on both sides of it. */
-.player.far { grid-area: far; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 2px 76px 0; }
-.player.far header { grid-area: 1 / 2; max-width: 210px; }
-.wing { grid-area: 1 / 1; align-self: end; display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; min-width: 0; }
-.wing + .wing { grid-area: 1 / 3; justify-content: flex-start; }
-.wing .shown { flex-wrap: nowrap; }
-.player.far .status { grid-area: 2 / 2; justify-self: center; margin: 0; }
+.player.right { grid-area: right; flex-direction: row-reverse; }
+/* Down the sides the name goes under the picture. */
+.player.left header, .player.right header { flex: none; flex-direction: column; width: var(--who); }
+.player.left .about, .player.right .about { max-width: 100%; margin: 5px 0 0; padding: 2px 6px 3px; border-radius: 10px; text-align: center; }
+.player.left .about strong, .player.right .about strong { font-size: 11px; }
+.player:is(.left, .right) .status { position: absolute; margin-top: 84px; max-width: var(--side); }
+.line { display: flex; gap: 6px; }
+.line > * { flex: none; }
+.player.left .line, .player.right .line { --far: calc(var(--n) * var(--held) * 0.86 * var(--lean)); flex-direction: column; align-items: flex-start; min-width: 0; }
+.player.right .line { align-items: flex-end; }
+.player.left .shown, .player.right .shown { flex-direction: column; align-items: inherit; gap: 3px; }
+/* The wall leans in towards the far side, so what lies beyond it starts further in. */
+.player.left .bonus { margin-left: var(--far); }
+.player.right .bonus { margin-right: var(--far); justify-content: flex-end; }
+.player.far { grid-area: far; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 2px 54px 0; }
+.player.far header { flex: 0 1 auto; min-width: 84px; max-width: 170px; }
+.player.far .line { flex: none; align-items: flex-end; gap: 8px; }
+.player.far .shown { flex-wrap: nowrap; }
+.player.far .bonus { --small: 24px; }
+.player.far .status { position: absolute; top: 100%; }
 
-/* Tiles other players hold, standing up: the ivory face is towards their owner, and the jade back towards the table */
-.rack { --depth: 28%; display: flex; flex: none; gap: 1px; }
+/* Tiles other players hold, standing up as one wall: a thin ivory edge on their owner's side, and jade backs towards the table */
+.rack { display: flex; flex: none; border-radius: 3px; box-shadow: 1px 4px 5px #06201b99; }
 .rack .tile.back {
-  width: var(--held); min-width: 0; height: calc(var(--held) * 1.5); padding: 0; border-radius: 3px;
-  background: linear-gradient(var(--face-at, 180deg), #fffef9 calc(var(--depth) - 6%), #d8ceb6 var(--depth), #4fb08c 0, var(--jade) calc(var(--depth) + 22%), #256f55);
-  box-shadow: 0 0 0 0.5px #06201b80, 1px 3px 3px #06201b80;
+  width: var(--held); min-width: 0; height: calc(var(--held) * 1.6); padding: 0; border-radius: 2px;
+  background: linear-gradient(#fffef9 10%, #d8ceb6 14%, #3f9c7a 0, var(--jade) 45%, #256f55);
+  box-shadow: inset -1px 0 0 #06201b59;
 }
 .rack.drawn .tile:last-child:not(:first-child) { margin-left: 5px; }
-/*
- * Down the sides they are turned towards their owner, so you see each one at an angle: a strip of ivory on the owner's
- * side, then the jade back. Each stands in front of the one behind it, and the row leans in as it runs away from you.
- */
-.rack.left { --turn: -1; --face-at: 90deg; grid-area: rleft; }
-.rack.right { --turn: 1; --face-at: 270deg; grid-area: rright; }
-@media (min-width: 664px) {
-  .rack.left, .rack.right { --lean: calc(var(--turn) * 7deg); flex-direction: column; align-self: center; gap: 0; margin-inline: 5px; transform: skewX(var(--lean)); }
-  .rack.left .tile.back, .rack.right .tile.back {
-    width: calc(var(--held) * 1.05); height: calc(var(--held) * 1.5);
-    /* The first part undoes the lean of the row, so that every tile stands straight. */
-    transform: skewX(calc(-1 * var(--lean))) skewY(calc(var(--turn) * 24deg));
-    background: linear-gradient(var(--face-at), #fffaf0 28%, #d8ceb6 0 33%, #4fb08c 0, var(--jade) 60%, #256f55);
-    box-shadow: 0 0 0 0.5px #06201b99, 1px 2px 2px #06201b59;
-  }
-  .rack.left .tile + .tile, .rack.right .tile + .tile { margin-top: calc(var(--held) * -0.64); }
-  .rack.left.drawn .tile:last-child, .rack.right.drawn .tile:last-child { margin: 3px 0 0; }
+.player:is(.left, .right) .rack { flex-direction: column; transform-origin: bottom; }
+.player.left .rack { transform: skewX(-7deg); box-shadow: 4px 4px 6px #06201b8c; }
+.player.right .rack { transform: skewX(7deg); box-shadow: -4px 4px 6px #06201b8c; }
+.player:is(.left, .right) .rack .tile.back {
+  width: calc(var(--held) * 1.5); height: calc(var(--held) * 0.86); border-radius: 0;
+  background: linear-gradient(90deg, #fffef9 14%, #d8ceb6 19%, #3f9c7a 0, var(--jade) 60%, #256f55);
+  box-shadow: inset 0 -1px 0 #06201b40;
 }
+.player.right .rack .tile.back { scale: -1 1; }
+/* You see the near end of the wall. */
+.player:is(.left, .right) .rack .tile.back:last-child { height: calc(var(--held) * 1.25); border-radius: 0 0 2px 2px; box-shadow: inset 0 calc(var(--held) * -0.39) 0 #06201b47; }
+.player:is(.left, .right) .rack.drawn .tile:last-child:not(:first-child) { margin: 5px 0 0; }
 
 /* Even rows, in the order they were thrown */
 .discards {
@@ -284,7 +294,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .plate.watching .clock { display: none; }
 .plate.watching .detail { color: var(--text); font-size: 13px; font-weight: 700; }
 /* The clock stands beside the words. */
-.plate:not(.taking, .watching):has(.clock) { grid-template-columns: auto auto; column-gap: 12px; padding: 7px 18px 7px 10px; }
+.plate:not(.taking, .watching):has(.clock) { grid-template-columns: auto auto; column-gap: 12px; padding: 9px 20px 9px 12px; }
 .plate:not(.taking, .watching) .clock { grid-row: 1 / span 2; }
 /* When you can take a tile, the table steps back. What is left is the tile, your choices and your hand. */
 .table::before { content: ''; position: fixed; z-index: 2; inset: 0; background: #06201ba0; opacity: 0; pointer-events: none; transition: opacity 0.15s ease-out; }
@@ -292,20 +302,19 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .deciding .plate { background: none; box-shadow: none; }
 .deciding .plate, .deciding .mine, .deciding .hand { position: relative; z-index: 3; }
 /*
- * Your turn: the sign in the middle turns gold, your tiles light up in a wave and the edge of the screen glows. Each
+ * Your turn: the sign in the middle becomes a shop signboard with a gold line, your tiles light up in a wave and the edge of the screen glows. Each
  * moves once and then stays lit, so it can still be seen by someone who looked away.
  */
-.table::after { content: ''; position: fixed; z-index: 2; inset: 0; box-shadow: inset 0 0 0 3px var(--glow), inset 0 0 38px #ffc84a99; opacity: 0; pointer-events: none; transition: opacity 0.2s ease-out; }
+.table::after { content: ''; position: fixed; z-index: 2; inset: 0; box-shadow: inset 0 0 0 2px var(--glow), inset 0 0 30px #ffc84a73; opacity: 0; pointer-events: none; transition: opacity 0.2s ease-out; }
 .your-turn::after { opacity: 1; animation: glow 0.9s ease-out; }
-.your-turn .plate { position: relative; z-index: 1; padding: 10px 28px; background: var(--glow); color: var(--ink); box-shadow: 0 0 0 4px #ffc84a59, var(--edge); animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.your-turn .prompt { font-size: 24px; white-space: nowrap; }
-.your-turn .detail { color: var(--ink); font-weight: 700; }
-.your-turn .clock { --ring: var(--ink); }
+.your-turn .plate { --line: var(--glow); position: relative; z-index: 1; box-shadow: inset 0 0 0 3px var(--pill), inset 0 0 0 4.5px var(--line), var(--edge); animation: pop 0.35s ease-out; }
+.your-turn .plate:has(.clock.soon) { --line: #ff8a70; }
+.your-turn .prompt { font-size: 22px; color: var(--glow); white-space: nowrap; }
 .your-turn .hand button { animation: lift 0.4s calc(var(--i) * 25ms) ease-out; }
 /* While you wait, your tiles are a little darker, so that you see them light up. */
 .resting .hand button { filter: brightness(0.84) saturate(0.85); }
 @keyframes glow { 0% { opacity: 0; } 25% { opacity: 1; } 55% { opacity: 0.35; } 100% { opacity: 1; } }
-@keyframes pop { from { transform: scale(0.7); } }
+@keyframes pop { from { transform: scale(0.9); opacity: 0; } }
 /* Time is nearly up: the edge of the screen turns red, then the sign shakes once a second. */
 .table:has(.yours .clock.soon)::after { opacity: 1; box-shadow: inset 0 0 0 4px var(--red), inset 0 0 44px #e2452fcc; }
 .plate.yours:has(.clock.last) { animation: shake 1s linear infinite; }
@@ -343,16 +352,12 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .plate.taking .clock { grid-area: 1 / 3; }
 .plate.taking .detail { grid-column: 1 / -1; justify-self: center; }
 
-/* Your own side: you in the middle of the near edge, what you can do on your right. */
-.mine { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 46px; }
-.player.near { grid-area: 1 / 2; }
+/* Your own side: you and your bonus tiles on the left, what you can do on the right. */
+.mine { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 46px; }
+.mine > .bonus { --small: 26px; }
 /* Taller than the row, and more lines stack upwards, so that the table does not move when a choice appears. */
-.moves { --small: 26px; position: relative; z-index: 1; grid-area: 1 / 3; align-self: end; flex-wrap: wrap-reverse; align-items: stretch; align-content: flex-start; gap: 5px; height: 46px; max-width: 100%; }
+.moves { --small: 26px; position: relative; z-index: 1; grid-area: 1 / 3; justify-self: end; align-self: end; flex-wrap: wrap-reverse; align-items: stretch; align-content: flex-start; gap: 5px; height: 46px; max-width: 100%; }
 .moves:empty { display: none; }
-/* Several choices need the room, so you move aside. */
-.mine:has(.moves > :nth-child(3)) { grid-template-columns: auto minmax(0, 1fr); }
-.mine:has(.moves > :nth-child(3)) .player.near { grid-area: 1 / 1; }
-.mine:has(.moves > :nth-child(3)) .moves { grid-area: 1 / 2; justify-self: end; }
 .moves button { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 68px; min-width: 64px; padding: 0 14px; border-radius: 16px; font-size: 15px; line-height: 1.1; white-space: nowrap; }
 /* Dark and alike. Only Hu, which ends the hand, is gold. */
 .moves button, .choice { background: var(--pill); color: var(--light); box-shadow: var(--rim), var(--edge); }
@@ -386,7 +391,19 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   flex: 0 0 clamp(44px, calc((100% - 13 * var(--gap) - var(--drawn)) / 14), 72px);
   height: 62px; min-width: 0; padding: 1px 1px 7px; border-radius: 9px;
   background: var(--face); box-shadow: inset 0 -5px 0 var(--jade), inset 0 -7px 0 #d8ceb6, inset 0 1px 0 #fff, 1px 3px 2px #06201b80, 3px 7px 9px #06201b66; font-size: 28px;
-  transition: transform 0.1s, filter 0.2s;
+  transition: transform 0.1s, translate 0.12s ease-out, filter 0.2s;
+}
+/* The tile under the mouse lifts half as far as a picked one. */
+@media (hover: hover) {
+  .hand button { position: relative; }
+  .hand button[aria-pressed='true'] { z-index: 1; }
+  .hand button:not([aria-pressed='true']):hover { translate: 0 -4px; }
+  /*
+   * Reaches down to where the tile stood, so that it does not drop and lift again under a mouse at its lower edge. It
+   * grows in step with the lift: any further could pass the edge of the screen, and the scrollbar would move the hand.
+   */
+  .hand button::after { content: ''; position: absolute; inset: 0; transition: bottom 0.12s ease-out; }
+  .hand button:not([aria-pressed='true']):hover::after { bottom: -4px; }
 }
 .hand button.drawn { margin-left: var(--drawn); }
 .hand button[aria-pressed='true'] { transform: translateY(-8px); box-shadow: inset 0 -5px 0 var(--jade), 0 0 0 3px var(--glow), 0 0 0 5px var(--pill); }
@@ -465,6 +482,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
   .your-turn::after, .plate.yours:nth-child(n), .your-turn .hand button, .clock b { animation: none; }
+  .hand button:nth-child(n):hover { translate: none; }
+  .hand button:nth-child(n):hover::after { bottom: 0; }
 }
 
 /* ---------------------------------------------------------------- other sizes */
@@ -472,16 +491,17 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 @media (min-width: 1000px) and (min-height: 600px) {
   :root { --small: 34px; --held: 20px; --clock: 52px; }
   .table-top { --inset: 34px 104px -37px; --round: 170px; --lip: 13px; --thick: 26px; }
-  .top { --side: clamp(164px, 15.6vw, 200px); --pool: clamp(150px, 16vw, 190px); gap: 8px 12px; }
+  .table .table-top { --inset: -44px 74px -37px; transform: perspective(1700px) rotateX(18deg); }
+  .top { --who: 100px; --side: 262px; --pool: clamp(150px, 16vw, 190px); gap: 8px 12px; }
   .player header { --avatar: 64px; }
   .about { padding: 6px 18px 6px calc(var(--avatar) * 0.5 + 10px); border-radius: 0 14px 14px 0; }
   .player.far header { max-width: 260px; }
-  .player.far { padding-inline: 100px; }
+  .player.far .bonus { --small: 32px; }
+  .player:is(.left, .right) .status { margin-top: 118px; }
   .wind { min-width: 24px; border-radius: 12px; font-size: 15px; line-height: 24px; }
-  .about strong { font-size: 16px; }
-  .bonus { font-size: 15px; line-height: 22px; }
-  .bonus .symbol { width: 22px; height: 22px; }
+  .about strong, .player:is(.left, .right) .about strong { font-size: 16px; }
   .mine { min-height: 66px; }
+  .mine > .bonus { --small: 34px; }
   .moves { --small: 34px; height: 66px; }
   .moves.full { --small: 34px; }
   .moves button:has(.tile) { padding: 4px 12px 6px; }
@@ -506,6 +526,10 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 
 /* Less room between the discards at each side */
 @media (min-width: 1000px) and (max-width: 1150px) and (min-height: 600px) {
+  .top { --who: 88px; --side: 212px; --pool: 146px; }
+  .player { --small: 28px; }
+  .player.far .bonus { --small: 28px; }
+  .player:is(.left, .right) .about strong { font-size: 13px; }
   .your-turn .plate { --clock: 44px; }
   .your-turn .plate:nth-child(n) { padding: 10px 14px 10px 9px; column-gap: 9px; }
   .your-turn .prompt { font-size: 25px; }
@@ -515,19 +539,25 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 @media (max-width: 720px) {
   :root { --held: 12px; --clock: 30px; }
   .hand { --gap: 2px; --drawn: 6px; }
-  .top { --side: 126px; --pool: 84px; gap: 4px; }
+  .top { --who: 68px; --side: 158px; --pool: 84px; gap: 4px; }
   .player header { --avatar: 38px; }
   .about { padding-right: 9px; padding-left: calc(var(--avatar) * 0.5 + 7px); }
-  .player.far { --small: 20px; padding-inline: 66px; }
-  .player.far header { max-width: 160px; }
+  .player { --small: 20px; }
+  .player:is(.left, .right) .bonus { gap: 1px; margin: 0; }
+  .player:is(.left, .right) .bonus.many { --small: 14px; }
+  .player.far { padding-inline: 48px; gap: 6px; }
+  .player.far .bonus { --small: 18px; }
+  .player.far header { min-width: 70px; max-width: 130px; }
   .prompt { font-size: 14px; }
   .plate:not(.taking, .watching):nth-child(n) { gap: 1px 7px; padding: 4px 11px 4px 6px; }
+  .your-turn .plate:nth-child(n) { padding: 7px 13px 8px 9px; }
   .your-turn .prompt { font-size: 19px; }
   .your-turn .detail { font-size: 11px; white-space: nowrap; }
   .plate { padding-inline: 10px; }
   .plate.taking { --small: 32px; --clock: 30px; padding: 3px 2px; column-gap: 7px; }
   .moves.full { --small: 22px; }
   .table-top { --inset: 20px 52px -27px; }
+  .table .table-top { --inset: -14px 32px -27px; }
 }
 
 /* Too narrow for one row: 14 x 44 px, the gaps and the page edges come to 664 px. */
@@ -536,42 +566,40 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .lobby { padding-top: 52px; }
   .lobby h1 { padding: 0; }
   .table-top { --inset: 52px 13px -27px; --round: 70px; }
+  .table .table-top { --inset: 0 4px -27px; transform: perspective(1900px) rotateX(16deg); }
   .seating { padding-inline: 20px; }
   .seats li { min-height: 150px; }
   /* Side players have less width but more height, so their discards go below their sets. */
   .top {
     --side: 104px;
     grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
-    grid-template-rows: auto minmax(0, 1.2fr) auto auto minmax(0, 1fr);
-    grid-template-areas: 'far far far' 'left pfar right' 'rleft pfar rright' 'pleft plate pright' 'pleft pnear pright';
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: 'far far far' 'left pfar right' 'left plate right' 'pleft pnear pright';
   }
-  /* Two short rows, between their name and their discards */
-  .rack.left, .rack.right { --face-at: 180deg; flex-flow: row wrap; gap: 1px; justify-content: center; justify-self: center; max-width: calc(7 * var(--held) + 6px); }
-  .rack.left.drawn .tile:last-child, .rack.right.drawn .tile:last-child { margin: 0; }
-  .player.left, .player.right { align-self: start; padding-inline: 7px; }
-  .player.left header, .player.right header { --avatar: 32px; }
+  /* Their name goes above their tiles. */
+  .player.left, .player.right { flex-direction: column; align-self: start; align-items: stretch; gap: 5px; padding-inline: 3px; }
+  .player:is(.left, .right) .line { gap: 4px; }
+  .player.left header, .player.right header { --avatar: 32px; flex-direction: row; width: fit-content; max-width: 100%; }
+  .player.right header { align-self: flex-end; }
+  .player.left .about, .player.right .about { margin: 0 0 0 calc(var(--avatar) * -0.5); padding: 3px 8px 4px calc(var(--avatar) * 0.5 + 6px); border-radius: 0 11px 11px 0; }
+  .player:is(.left, .right) .status { position: static; margin: 0; }
   .player.left .wind, .player.right .wind { min-width: 15px; font-size: 10px; line-height: 15px; }
-  .player.left .bonus, .player.right .bonus { gap: 2px; }
-  /* Their tiles go in one line under the name, and their sets in another. */
-  .player.far { grid-template-columns: auto auto; justify-content: center; gap: 3px 1px; padding: 30px 0 0; }
-  .wing { display: contents; }
-  .wing .rack { grid-area: 3 / 1; justify-self: end; }
-  .wing + .wing .rack { grid-area: 3 / 2; justify-self: start; }
-  .player.far header { grid-area: 1 / 1 / 2 / 3; justify-self: center; }
-  .wing .shown { grid-area: 4 / 1; justify-self: end; margin-right: 3px; }
-  .wing + .wing .shown { grid-area: 4 / 2; justify-self: start; margin: 0 0 0 3px; }
-  .player.far .status { grid-area: 2 / 1 / 3 / 3; }
-  .player.far { --small: 24px; }
+  .player.left .bonus, .player.right .bonus { gap: 2px; margin: 0; }
+  /* One line for who they are, one for the tiles they hold, and one for what they have shown */
+  .player.far { --small: 24px; flex-direction: column; gap: 5px; padding: 0; }
   .player.far header { max-width: 210px; }
+  .player.far .line { flex-direction: column; align-items: center; gap: 4px; }
+  .player.far .bonus { order: 1; }
+  .player.far .status { position: static; }
   .discards.left, .discards.right { align-self: start; }
   .discards.left { justify-content: end; }
   .discards.right { justify-content: start; }
   .moves button { min-width: 56px; }
   .plate.taking { --small: 28px; column-gap: 6px; }
   .plate.taking small { font-size: 12px; white-space: nowrap; }
-  .mine, .mine:has(.moves > :nth-child(3)) { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; }
-  .player.near, .mine:has(.moves > :nth-child(3)) .player.near { grid-area: 1 / 1; }
-  .moves, .mine:has(.moves > :nth-child(3)) .moves { grid-area: 2 / 1; justify-self: center; align-self: end; height: 60px; justify-content: center; }
+  .mine { grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; }
+  .mine > .bonus { --small: 22px; }
+  .moves { grid-area: 2 / 1 / 3 / 3; justify-self: center; height: 60px; justify-content: center; }
   .moves:empty { display: flex; }
   .hand { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); }
   .hand .shown { --small: 24px; grid-column: 1 / -1; justify-content: center; margin: 0; }
@@ -587,7 +615,6 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .top { grid-template: 'plate' 1fr / minmax(0, 1fr); }
   .top > :not(.plate), .mine, .hand { display: none; }
   .plate:nth-child(n) { --clock: 48px; align-self: center; justify-content: center; width: 100%; min-height: 110px; background: var(--pill); }
-  .your-turn .plate:nth-child(n) { background: var(--glow); }
   .plate.watching .prompt { position: static; width: auto; height: auto; clip-path: none; }
   .plate.watching .clock { display: grid; }
   .plate.watching .detail { color: var(--dim); }

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Callout, discardSpot, newPong, type Call } from './Callout.js';
+import { Callout, newCall, startOf, tileSpots, type Call, type Spots } from './Callout.js';
 import { Dice, justStarted, rollText } from './Dice.js';
 import { ERRORS, announcement } from './names.js';
 import { HandResult } from './HandResult.js';
@@ -53,15 +53,15 @@ function Game({ session }: { session: Session }) {
   // What the last live view showed. Anything called during a drop is old news, so it is forgotten.
   const known = useRef<typeof game>(null);
   const [call, setCall] = useState<(Call & { version: number; from: DOMRect | null }) | null>(null);
-  const spot = useRef<DOMRect | null>(null);
+  const spots = useRef<Spots | null>(null);
   useLayoutEffect(() => {
     if (status !== 'live') { known.current = null; return; }
-    const pong = newPong(known.current, game);
-    if (pong) setCall({ ...pong, version: game!.version, from: spot.current });
-    // Never in the way of a claim or a result
-    else if (!game || game.claimable || game.result) setCall(null);
+    const made = newCall(known.current, game);
+    if (made) setCall({ ...made, version: game!.version, from: startOf(made, known.current!, spots.current!) });
+    // Never in the way of a claim. A hu stays over its result while people tap Ready, but not into the next hand.
+    else if (!game || game.claimable || game.handNumber !== known.current?.handNumber || (game.result && !known.current.result)) setCall(null);
     known.current = game;
-    spot.current = discardSpot();
+    spots.current = tileSpots();
   }, [game, status]);
 
   return (
@@ -80,10 +80,10 @@ function Game({ session }: { session: Session }) {
         {current?.game && (
           current.game.result
             ? <HandResult table={current.table} game={current.game} endsAt={current.endsAt} lobby={lobby} />
-            : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} />
+            : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} rolling={rolling || justStarted(seen.current, current)} />
         )}
       </fieldset>
-      {call && game && <Callout key={call.version} call={call} you={game.you} from={call.from} done={() => setCall(null)} />}
+      {call && current && game && <Callout key={call.version} call={call} you={game.you} table={current.table} from={call.from} done={() => setCall(null)} />}
       {rolling && current?.game?.dice && <Dice table={current.table} game={current.game} done={() => setRolling(false)} />}
     </main>
   );

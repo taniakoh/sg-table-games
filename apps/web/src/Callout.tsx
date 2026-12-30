@@ -1,44 +1,113 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
-import { reseed, word } from './Print.js';
-import { SmallTile } from './Tile.js';
+import type { Snapshot } from '@sg-table-games/server/messages';
+import { Avatar } from './Avatar.js';
+import { playerName } from './names.js';
+import { GOLD, INK, RED, line, reseed, star, word, type P } from './Print.js';
+import { HiddenTile, SmallTile } from './Tile.js';
 import './callout.css';
 
 /** Milliseconds from the call until it is gone. The game carries on underneath. */
 export const CALL_TIME = 1300;
-/** How long the taken tile travels. callout.css waits for it. */
+/** How long the last tile travels. callout.css waits for it. */
 const FLY_TIME = 260;
 
-/** `taken` is the tile that was claimed. `pair` came from the hand of whoever called. */
-export interface Call { seat: Seat; taken: Tile; pair: Tile[] }
+export interface Call {
+  seat: Seat;
+  type: 'chi' | 'pong' | 'gang' | 'hu';
+  /** Left to right. Null is a tile of someone else's concealed gang, which only its owner may see. */
+  tiles: (Tile | null)[];
+  /** Which of them completes the set, and so moves */
+  last: number;
+  /** True if that one was somebody else's. Otherwise it came from the caller's own hand. */
+  claimed: boolean;
+  /** Whose hand it came from, for a hu that robs a gang */
+  robbed?: Seat;
+}
 
-/** The pong that was just made, if any. `was` is null for someone who has only now joined or come back, and they see nothing. */
-export function newPong(was: PlayerView | null, now: PlayerView | null): Call | null {
-  if (!was || !now || now.result || was.handNumber !== now.handNumber) return null;
+/** A hu shows only the tile that won, because the result behind it shows the whole hand. */
+function newHu(was: PlayerView, now: PlayerView): Call | null {
+  const { result } = now;
+  if (was.result || result?.type !== 'win') return null;
+  const { winner, tile, from } = result;
+  // Eight flowers win without a winning tile, so the last flower stands in for it.
+  const last = tile ?? now.seats[winner].bonus.at(-1)!;
+  const call = { seat: winner, type: 'hu' as const, tiles: [last], last: 0, claimed: from !== null };
+  return from !== null && last !== was.latestDiscard ? { ...call, robbed: from } : call;
+}
+
+/** The set or win that was just made, if any. `was` is null for someone who has only now joined or come back, and they see nothing. */
+export function newCall(was: PlayerView | null, now: PlayerView | null): Call | null {
+  if (!was || !now || was.handNumber !== now.handNumber) return null;
+  if (now.result) return newHu(was, now);
   for (const { seat, melds } of now.seats) {
-    const last = melds.at(-1);
-    if (last?.type !== 'pong' || melds.length <= was.seats[seat].melds.length) continue;
-    const taken = last.tiles.find((t) => t === was.latestDiscard) ?? last.tiles[0];
-    return { seat, taken, pair: last.tiles.filter((t) => t !== taken) };
+    const before = was.seats[seat].melds;
+    // A new set, or a pong that a fourth tile has made into a gang
+    const index = melds.findIndex((m, i) => m.type !== before[i]?.type);
+    if (index < 0) continue;
+    const { type, tiles, concealed } = melds[index];
+    const pong = before[index];
+    const claimed = !pong && !concealed;
+    const call = { seat, type: type === 'kong' ? 'gang' as const : type, claimed };
+    if (!tiles.length) return { ...call, tiles: [null, null, null, null], last: 3 };
+    const completes = pong ? tiles.find((t) => !pong.tiles.includes(t)) : tiles.find((t) => t === (claimed ? was.latestDiscard : was.drawn));
+    const last = completes ?? tiles.at(-1)!;
+    if (type === 'chi') return { ...call, tiles, last: tiles.indexOf(last) };
+    const rest = tiles.filter((t) => t !== last);
+    return type === 'pong' ? { ...call, tiles: [rest[0], last, rest[1]], last: 1 } : { ...call, tiles: [...rest, last], last: 3 };
   }
   return null;
 }
 
-/** Where the newest discard lies on the screen. Ask before the table changes, because a pong takes it away. */
-export const discardSpot = (): DOMRect | null =>
-  document.querySelector('.discards .tile.marked, .discards .tile.latest')?.getBoundingClientRect() ?? null;
+/** Where tiles lie on the screen: the newest discard, each tile in your hand, and the last one that everybody else holds */
+export interface Spots { discard: DOMRect | null; hand: DOMRect[]; right: DOMRect | null; far: DOMRect | null; left: DOMRect | null }
+
+/** Ask before the table changes, because a call takes its tiles away. */
+export function tileSpots(): Spots {
+  const at = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+  return {
+    discard: at('.discards .tile.marked, .discards .tile.latest'),
+    hand: [...document.querySelectorAll('.hand > button')].map((b) => b.getBoundingClientRect()),
+    right: at('.player.right .rack .tile:last-child'),
+    far: at('.player.far .rack .tile:last-child'),
+    left: at('.player.left .rack .tile:last-child'),
+  };
+}
+
+/** Where the last tile of a call comes from */
+export function startOf(call: Call, was: PlayerView, spots: Spots): DOMRect | null {
+  if (call.claimed && call.robbed === undefined) return spots.discard;
+  const place = PLACES[((call.robbed ?? call.seat) - was.you + 4) % 4];
+  if (place !== 'near') return spots[place];
+  // In the order your hand shows them, with the tile just drawn at the end
+  const hand = (was.seats[was.you].hand ?? []).filter((t) => t !== was.drawn).sort((a, b) => a - b);
+  if (was.drawn !== null) hand.push(was.drawn);
+  return spots.hand[hand.indexOf(call.tiles[call.last]!)] ?? null;
+}
 
 /** Where each player's call appears, in the order they play from you */
 const PLACES = ['near', 'right', 'far', 'left'] as const;
 
 // Drawn once, so that the letters keep their shape.
 reseed(11);
-const PONG = word({ text: 'PONG', x: 10, y: 14, width: 424, height: 128, slope: -14 });
+const painted = (text: string, width: number) => ({ width: width + 26, art: word({ text, x: 10, y: 14, width, height: 128, slope: -14 }) });
+const SETS = { pong: painted('PONG', 424), chi: painted('CHI', 276), gang: painted('GANG', 438) };
 
-interface Props { call: Call; you: Seat; /** Where the taken tile was */ from: DOMRect | null; done: () => void }
+// The strip across the table, with lines rushing out from whoever called, and the burst behind their picture
+const STRIP: P[] = [[-20, 46], [1020, 8], [1020, 262], [-20, 292]];
+const RAYS = Array.from({ length: 20 }, (_, i) => {
+  const at = (turn: number): P => [310 + 1100 * Math.cos(turn), 150 + 1100 * Math.sin(turn)];
+  const turn = (i / 20) * Math.PI * 2;
+  return line([[310, 150], at(turn), at(turn + 0.1 + (i % 3) * 0.04)]);
+}).join('');
+const BURST = star([100, 100], 15, 98, 70, 1);
+// Last, because each drawing changes the wobble of the ones after it
+const WORDS = { ...SETS, hu: painted('HU', 208) };
 
-/** Someone's pong, in front of them: the discard they took flies to the two from their hand. It never takes a tap, so nobody has to wait for it. */
-export function Callout({ call, you, from, done }: Props) {
+interface Props { call: Call; you: Seat; table: Snapshot['table']; /** Where the tile that completes it was */ from: DOMRect | null; done: () => void }
+
+/** Someone's chi, pong, gang or hu: their picture bursts in from their side of the table, the tile that completes the set flies in, and the word slams down. It never takes a tap, so nobody has to wait for it. */
+export function Callout({ call, you, table, from, done }: Props) {
   const finish = useRef(done);
   finish.current = done;
   useEffect(() => {
@@ -46,9 +115,9 @@ export function Callout({ call, you, from, done }: Props) {
     return () => clearTimeout(timer);
   }, []);
 
-  const taken = useRef<HTMLSpanElement>(null);
+  const last = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const el = taken.current!;
+    const el = last.current!;
     if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const to = el.getBoundingClientRect();
     const x = from.x + from.width / 2 - to.x - to.width / 2;
@@ -60,19 +129,35 @@ export function Callout({ call, you, from, done }: Props) {
     return () => flight.cancel();
   }, [from]);
 
+  const art = WORDS[call.type];
   return (
     <div
-      className={`callout ${PLACES[(call.seat - you + 4) % 4]}`}
+      className={`callout ${call.type} ${PLACES[(call.seat - you + 4) % 4]}`}
       style={{ '--call': `${CALL_TIME}ms`, '--fly': `${FLY_TIME}ms` } as CSSProperties}
       aria-hidden="true"
     >
-      <div>
-        <div className="three">
-          <span className="held"><SmallTile tile={call.pair[0]} /></span>
-          <span className="taken" ref={taken}><SmallTile tile={call.taken} marked /></span>
-          <span className="held"><SmallTile tile={call.pair[1]} /></span>
+      <div className="cut-in">
+        <svg className="strip" viewBox="0 0 1000 300" preserveAspectRatio="none">
+          <clipPath id="strip"><path d={line(STRIP)} /></clipPath>
+          <path d={line(STRIP)} fill={INK} stroke={INK} strokeWidth="16" />
+          <path d={line(STRIP)} fill={GOLD} />
+          <path d={RAYS} fill="#f8cd6a" clipPath="url(#strip)" />
+        </svg>
+        <div className="caller">
+          <svg className="burst" viewBox="0 0 200 200"><path d={BURST} fill={INK} transform="translate(4 5)" /><path d={BURST} fill={RED} stroke={INK} strokeWidth="3" /></svg>
+          <Avatar seat={call.seat} info={table.seats[call.seat]} />
+          <strong>{call.seat === you ? 'You' : playerName(table, call.seat)}</strong>
         </div>
-        <svg className="word" viewBox="0 0 450 176">{PONG}</svg>
+        <div className="shout">
+          <svg className="word" viewBox={`0 0 ${art.width} 176`} style={{ '--wide': art.width / 58 } as CSSProperties}>{art.art}</svg>
+          <div className="called">
+            {call.tiles.map((t, i) => (
+              <span key={i} className={i === call.last ? 'last' : 'held'} ref={i === call.last ? last : undefined}>
+                {t === null ? <HiddenTile /> : <SmallTile tile={t} marked={call.claimed && i === call.last} />}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

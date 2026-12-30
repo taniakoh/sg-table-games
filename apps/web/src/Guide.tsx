@@ -369,7 +369,7 @@ const Controls: Topic = ({ settings }) => (
       <li><b>Discard:</b> tap a tile to lift it, then tap it again. A double-click does the same.</li>
       <li><b>Chi, pong, gang, hu:</b> the buttons above your hand show every set you could make. The tile you would take has a gold outline. Hu shows how many tai you would win with.</li>
       <li><b>Tile names:</b> tap a tile on the table to see its name.</li>
-      <li><b>Bonus tiles:</b> tap the number under a player's name to see their bonus tiles.</li>
+      <li><b>Bonus tiles:</b> everyone's lie face up beside them. Yours are above your hand.</li>
       <li><b>Menu:</b> everyone's points, the house rules, music, sound and this guide.</li>
     </ul>
     <h4>Keyboard</h4>
