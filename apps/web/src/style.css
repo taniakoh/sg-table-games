@@ -23,8 +23,12 @@
   --wood: #7f4c2a;
   --light: #fff6df;
   --dim: #c3d3c5;
-  /* Only for what to look at: whose turn, the tile to claim, the tile you picked, the main moves */
-  --glow: #ffc84a;
+  /* Condensed milk, on dark signs and the floor. Only for what to look at: whose turn, the tile to claim, the tile you picked, the main moves */
+  --glow: #f6e6c4;
+  /* Red paint, with light words on it: the main buttons, Hu and the dealer */
+  --go: #b8321f;
+  /* The same meaning as --glow, where milk would not show: round tiles and on the marble */
+  --mark: #e0452c;
   --line: #a79f8e;
   --text: #1d332e;
   --quiet: #3e5047;
@@ -37,7 +41,8 @@
   --accent: #c2412a;
   /* Time is nearly up */
   --red: #a3261a;
-  --clock: 40px;
+  --soon: #ff5f42;
+  --clock: 46px;
   --small: 24px;
   /* The width of a tile in someone else's hand */
   --held: 14px;
@@ -46,7 +51,7 @@
   --right: var(--discord-safe-area-inset-right, env(safe-area-inset-right));
   --bottom: var(--discord-safe-area-inset-bottom, env(safe-area-inset-bottom));
   --left: var(--discord-safe-area-inset-left, env(safe-area-inset-left));
-  /* Flat, with one soft shadow. Dark buttons have a thin light edge, and the moves a gold one. */
+  /* Flat, with one soft shadow. Dark buttons have a thin light edge, and the moves too. */
   --edge: 1px 3px 6px #06201b66;
   --lift: 1px 2px 5px #06201b73;
   --rim: inset 0 0 0 1.5px #fff6df66;
@@ -81,8 +86,77 @@ fieldset:disabled { opacity: 0.6; }
 
 [role='status']:not(:empty) {
   position: fixed; z-index: 1; top: max(6px, var(--top)); left: 50%; transform: translateX(-50%);
-  padding: 4px 14px; border-radius: 14px; background: var(--pill); color: var(--light); box-shadow: 0 0 0 2px #ff8a70; white-space: nowrap;
+  padding: 4px 14px; border-radius: 14px; background: var(--pill); color: var(--light); box-shadow: 0 0 0 2px var(--soon); white-space: nowrap;
 }
+
+/*
+ * Shown in the middle of the screen while something loads. A die bounces along a row of tiles, and each tile turns over
+ * as the die leaves it. Then the die leaps back to the start and does it again, which turns them back.
+ * One run takes 2.6s: six bounces of 0.24s, a leap of 0.9s and a short rest. Two runs make one full turn of the tiles.
+ */
+.loading {
+  --tile: clamp(22px, min(10vw, 15vh), 76px); --deep: calc(var(--tile) * 0.42); --round: calc(var(--tile) * 0.13); --die: calc(var(--tile) * 0.62); --step: calc(var(--tile) * 1.12);
+  position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none;
+}
+.bounce { justify-self: start; width: var(--die); height: var(--die); margin: calc(var(--tile) * 1.1) 0 calc(var(--tile) * 0.14) calc(var(--tile) * 0.19); animation: along 2.6s linear infinite; }
+.bounce > span { display: block; animation: bounce 2.6s infinite; }
+.bounce .cube { height: var(--die); transform: perspective(700px) rotateX(-18deg) rotateY(20deg); animation: tumble 5.2s linear infinite; }
+@keyframes along { 55.38% { transform: translateX(calc(var(--step) * 6)); } 0%, 90%, 100% { transform: none; } }
+@keyframes bounce {
+  0%, 9.23%, 18.46%, 27.69%, 36.92%, 46.15%, 55.38% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1); }
+  4.62%, 13.85%, 23.08%, 32.31%, 41.54%, 50.77% { transform: translateY(calc(var(--tile) * -0.45)); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); }
+  72.7% { transform: translateY(calc(var(--tile) * -0.95)); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); }
+  90%, 100% { transform: none; }
+}
+/* A quarter turn for each bounce, then backwards on the leap, landing on another number */
+@keyframes tumble {
+  0% { transform: perspective(700px) rotateX(-18deg) rotateY(20deg) rotateZ(0deg) rotateX(0deg); }
+  27.69% { transform: perspective(700px) rotateX(-18deg) rotateY(20deg) rotateZ(540deg) rotateX(0deg); }
+  45%, 50% { transform: perspective(700px) rotateX(-18deg) rotateY(20deg) rotateZ(0deg) rotateX(450deg); }
+  77.69% { transform: perspective(700px) rotateX(-18deg) rotateY(20deg) rotateZ(540deg) rotateX(450deg); }
+  95%, 100% { transform: perspective(700px) rotateX(-18deg) rotateY(20deg) rotateZ(0deg) rotateX(720deg); }
+}
+.loading .words { padding: 6px 18px; border-radius: 20px; background: var(--pill); color: var(--light); box-shadow: var(--lift); font: clamp(13px, 4vw, 22px)/1.3 var(--loud); white-space: nowrap; }
+.turning { display: flex; gap: calc(var(--tile) * 0.12); filter: drop-shadow(2px 4px 0 #06201b80); }
+.turning i {
+  position: relative; width: var(--tile); height: calc(var(--tile) * 1.3); transform-style: preserve-3d;
+  transform: perspective(700px) rotateX(20deg); animation: turn-over 5.2s calc(var(--i) * 0.24s) infinite backwards;
+}
+.turning span { position: absolute; inset: 0; border-radius: var(--round); backface-visibility: hidden; }
+.turning .front { padding: 8%; background: var(--face); color: var(--ink); transform: translateZ(calc(var(--deep) / 2)); }
+.turning .front svg { display: block; }
+.turning .under { background: var(--jade); box-shadow: inset 0 0 0 2px #06201b26; transform: rotateX(180deg) translateZ(calc(var(--deep) / 2)); }
+/* The top and bottom of the block, then its four corners, cut at an angle to follow the round corners of the face */
+.turning i::before, .turning i::after, .turning b { position: absolute; height: var(--deep); background: linear-gradient(#eadfc6 50%, var(--jade) 0); backface-visibility: hidden; }
+.turning i::before, .turning i::after { content: ''; inset: calc(50% - var(--deep) / 2) calc(var(--round) * 0.58) auto; }
+.turning i::before { transform: rotateX(-90deg) translateZ(calc(var(--tile) * 0.65)); }
+.turning i::after { transform: rotateX(90deg) translateZ(calc(var(--tile) * 0.65)); }
+.turning b { --x: calc(var(--round) * 0.293 - var(--round) * 0.43); --y: calc(var(--round) * 0.293 - var(--deep) / 2); width: calc(var(--round) * 0.86); }
+.turning b:nth-of-type(1) { left: var(--x); bottom: var(--y); transform: rotateZ(45deg) rotateX(-90deg); }
+.turning b:nth-of-type(2) { right: var(--x); bottom: var(--y); transform: rotateZ(-45deg) rotateX(-90deg); }
+.turning b:nth-of-type(3) { left: var(--x); top: var(--y); transform: rotateZ(-45deg) rotateX(90deg); }
+.turning b:nth-of-type(4) { right: var(--x); top: var(--y); transform: rotateZ(45deg) rotateX(90deg); }
+/* From above, the jade is at the top. */
+.turning i::after, .turning b:nth-of-type(n + 3) { background: linear-gradient(var(--jade) 50%, #f3ecda 0); }
+@keyframes turn-over {
+  0%, 100% { transform: perspective(700px) rotateX(-160deg); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  5% { transform: perspective(700px) translateY(-30%) rotateX(-78deg); animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1); }
+  10.5%, 50% { transform: perspective(700px) rotateX(20deg); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  55% { transform: perspective(700px) translateY(-30%) rotateX(102deg); animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1); }
+  60.5%, 99.99% { transform: perspective(700px) rotateX(200deg); }
+}
+/* The three dots after the words hop in turn, four times for each turn of the tiles. */
+.ellipsis i { display: inline-block; font-style: normal; animation: dot 1.3s infinite; }
+.ellipsis i:nth-child(2) { animation-delay: 0.15s; }
+.ellipsis i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dot { 0%, 45%, 100% { transform: none; animation-timing-function: ease-out; } 20% { transform: translateY(-0.35em); animation-timing-function: ease-in; } }
+/* The last known table stays visible behind it. The short wait means that a brief drop does not flash the whole screen. */
+[role='status'].lost:not(:empty) {
+  z-index: 2; inset: 0; transform: none; padding: 0; border-radius: 0; box-shadow: none;
+  background: color-mix(in srgb, var(--pill) 78%, transparent); pointer-events: none; animation: appear 0.25s 0.4s ease-out backwards;
+}
+.lost .words { box-shadow: 0 0 0 2px var(--soon); }
+@keyframes appear { from { opacity: 0; } }
 
 .announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -94,8 +168,9 @@ button {
 button:not(:disabled, [aria-disabled='true']) { cursor: pointer; }
 @media (hover: hover) { button:not(:disabled, [aria-disabled='true']):hover { filter: brightness(1.08); } }
 button:not(:disabled, [aria-disabled='true']):active { transform: scale(0.96); }
-button:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
-button.main, .seats button { background: var(--glow); color: var(--ink); }
+button:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+button.main, .seats button { background: var(--go); color: var(--light); }
+button.main:focus-visible { outline-color: var(--text); }
 .icon:not(.main) { box-shadow: var(--rim), var(--edge); }
 button.main:disabled { opacity: 0.6; }
 .actions { display: flex; align-items: center; gap: 8px; }
@@ -127,7 +202,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .tile .face:not(:has(.figure)) { font-size: 1.55em; }
 .tile.back { background: var(--jade); box-shadow: inset 0 -2px 0 var(--ivory), var(--tile-shadow); }
 .tile.latest { outline: 2px solid var(--text); outline-offset: 1px; }
-.tile.marked { box-shadow: var(--back), 0 0 0 4px var(--glow), 0 0 0 6px var(--pill); }
+.tile.marked { box-shadow: var(--back), 0 0 0 3px var(--mark), 0 0 0 5px var(--light); }
 
 /* ---------------------------------------------------------------- table */
 
@@ -155,8 +230,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   box-shadow: inset 1px 2px 2px #3a342959, inset -1px -1px 1px #fff9, 0 0 0 1px #fff3;
 }
 
-/* Seen from your seat, so it narrows towards the far side. The walls of tiles down the sides lean the same way. */
-.table .table-top { --inset: -14px 40px -27px; transform: perspective(900px) rotateX(18deg); transform-origin: bottom; }
+/* Seen from your seat, so it narrows towards the far side. In vh, so that the far edge stays under the far player at any height. The walls of tiles down the sides lean the same way. */
+.table .table-top { --inset: calc(34px - 12.5vh) 40px -27px; transform: perspective(230vh) rotateX(18deg); transform-origin: bottom; }
 
 /*
  * The table seen from your seat. The other three sit on its sides, and everyone's discards lie in the middle, each on
@@ -194,13 +269,13 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .player .avatar { box-shadow: 0 0 0 2px var(--light), 1px 3px 6px #06201b80; }
 .player.active .avatar { box-shadow: 0 0 0 2px var(--pill); }
 /* Runs down round whoever everyone is waiting for */
-.timer { position: absolute; z-index: -1; inset: -6px; border-radius: 50%; background: conic-gradient(var(--glow) calc(var(--t) * 1turn), var(--pill) 0); box-shadow: 0 0 10px #ffc84a80; transition: --t 0.25s linear; }
-.timer.soon { background: conic-gradient(#ff8a70 calc(var(--t) * 1turn), var(--pill) 0); }
+.timer { position: absolute; z-index: -1; inset: -6px; border-radius: 50%; background: conic-gradient(var(--glow) calc(var(--t) * 1turn), var(--pill) 0); transition: --t 0.25s linear; }
+.timer.soon { background: conic-gradient(var(--soon) calc(var(--t) * 1turn), var(--pill) 0); }
 .wind {
   position: absolute; right: -4px; bottom: -3px; min-width: 18px; border-radius: 9px; background: var(--light); color: var(--ink);
   font: 700 12px/18px var(--plain); text-align: center;
 }
-.wind.dealer { background: var(--glow); }
+.wind.dealer { background: var(--go); color: var(--light); }
 .about {
   min-width: 0; margin-left: calc(var(--avatar) * -0.5); padding: 3px 10px 4px calc(var(--avatar) * 0.5 + 7px); border-radius: 0 11px 11px 0;
   background: var(--pill); color: var(--light); box-shadow: var(--lift);
@@ -289,9 +364,22 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 }
 /* On someone else's turn the ring round them says enough, so the middle holds only one quiet line. */
 .plate:not(.taking) { width: fit-content; min-height: 0; padding: 7px 20px 8px; }
-.plate.watching { background: none; box-shadow: none; }
+.plate.watching { background: none; box-shadow: none; padding: 4px 0; }
 .plate.watching .prompt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .plate.watching .clock { display: none; }
+/* The tiles left, as the wall they are in: two high, and shorter as it runs out */
+.left-over { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.left-over b { font: 1.25em/1 var(--loud); }
+.stacks { display: inline-flex; gap: 1px; }
+.stacks i {
+  width: 0.72em; height: 1.1em; border-radius: 1.5px;
+  background: linear-gradient(#fffef9 9%, #45a582 0 45%, #1c5a46 45% 50%, #fffef9 50% 59%, var(--jade) 0);
+  box-shadow: 0 0 0 0.5px #06201b80, 1px 2px 2px #06201b59;
+}
+.plate.watching .left-over { gap: 9px; font-size: 18px; font-weight: 700; }
+.left-over.low b { color: var(--soon); }
+.plate.watching .left-over.low b { color: #861a10; }
+@media (max-width: 720px) { .plate.watching .left-over { gap: 6px; font-size: 14px; } }
 .plate.watching .detail { color: var(--text); font-size: 13px; font-weight: 700; }
 /* The clock stands beside the words. */
 .plate:not(.taking, .watching):has(.clock) { grid-template-columns: auto auto; column-gap: 12px; padding: 9px 20px 9px 12px; }
@@ -302,13 +390,12 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .deciding .plate { background: none; box-shadow: none; }
 .deciding .plate, .deciding .mine, .deciding .hand { position: relative; z-index: 3; }
 /*
- * Your turn: the sign in the middle becomes a shop signboard with a gold line, your tiles light up in a wave and the edge of the screen glows. Each
+ * Your turn: the sign in the middle becomes a solid signboard with a calendar hung on it, your tiles light up in a wave and the edge of the screen glows. Each
  * moves once and then stays lit, so it can still be seen by someone who looked away.
  */
-.table::after { content: ''; position: fixed; z-index: 2; inset: 0; box-shadow: inset 0 0 0 2px var(--glow), inset 0 0 30px #ffc84a73; opacity: 0; pointer-events: none; transition: opacity 0.2s ease-out; }
+.table::after { content: ''; position: fixed; z-index: 2; inset: 0; box-shadow: inset 0 0 0 2px var(--glow), inset 0 0 30px color-mix(in srgb, var(--glow) 45%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.2s ease-out; }
 .your-turn::after { opacity: 1; animation: glow 0.9s ease-out; }
-.your-turn .plate { --line: var(--glow); position: relative; z-index: 1; box-shadow: inset 0 0 0 3px var(--pill), inset 0 0 0 4.5px var(--line), var(--edge); animation: pop 0.35s ease-out; }
-.your-turn .plate:has(.clock.soon) { --line: #ff8a70; }
+.your-turn .plate { position: relative; z-index: 1; border-radius: 14px; box-shadow: 0 3px 0 #06201b, 0 6px 10px #06201b66; animation: pop 0.35s ease-out; }
 .your-turn .prompt { font-size: 22px; color: var(--glow); white-space: nowrap; }
 .your-turn .hand button { animation: lift 0.4s calc(var(--i) * 25ms) ease-out; }
 /* While you wait, your tiles are a little darker, so that you see them light up. */
@@ -332,18 +419,19 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .named b { min-width: 0; max-width: 8em; margin: -0.15em 0; line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--glow); font-family: var(--loud); }
 .prompt small { display: block; margin-bottom: 1px; font-size: 0.75em; color: var(--dim); }
 .detail { font-size: 12px; color: var(--dim); text-wrap: balance; }
-/* An enamel clock face: the seconds, with a ring that runs down round them */
-.clock {
-  --ring: var(--glow); flex: none; display: grid; place-items: center; width: var(--clock); height: var(--clock); border-radius: 50%;
-  background: radial-gradient(closest-side, var(--ivory) 81%, #0000 84%), conic-gradient(var(--ring) calc(var(--t) * 1turn), #7a7466 0);
-  color: var(--ink); font: calc(var(--clock) * 0.46)/1 var(--loud); font-variant-numeric: tabular-nums; transition: --t 0.25s linear;
-}
-.clock.soon { --ring: #fff; background: radial-gradient(closest-side, var(--red) 81%, #0000 84%), conic-gradient(var(--ring) calc(var(--t) * 1turn), #6d1a11 0); color: #fff; }
-.clock b { font-weight: 400; }
-.clock.soon b { animation: beat 0.4s ease-out; }
-@keyframes beat { from { transform: scale(1.5); } }
+/* A tear-off calendar in the flat inks of the cover. It hangs a little crooked and sticks out of the sign. */
+.clock { flex: none; width: var(--clock); margin-block: calc(var(--clock) * -0.24) calc(var(--clock) * -0.16); rotate: -4deg; }
+.clock svg { display: block; width: 100%; overflow: visible; fill: #f6e6c4; stroke: #17231f; stroke-width: 2.6; stroke-linejoin: round; }
+.clock .pad { fill: #e3cfa4; }
+.clock .top { fill: var(--red); }
+.clock :is(text, circle) { fill: #17231f; stroke: none; }
+.clock text { font: 50px var(--loud); }
+.clock text.two { font-size: 38px; }
+.clock.soon text { fill: var(--red); }
+.torn { opacity: 0; transform-box: fill-box; transform-origin: 0 0; animation: tear 0.45s ease-in; }
+@keyframes tear { 0% { opacity: 1; } 20% { transform: rotate(7deg); } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(18px, 100px) rotate(38deg); } }
 /* The last seconds of someone else's turn, over their picture. Yours are on the sign. */
-.seconds { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: #a3261ad9; color: #fff; font: 20px/1 var(--loud); }
+.seconds { position: absolute; inset: 4% 14%; display: grid; place-items: center; padding-top: 18%; border: 1.5px solid #17231f; border-radius: 2px; background: linear-gradient(var(--red) 22%, #f6e6c4 0); color: var(--red); font: 20px/1 var(--loud); rotate: -4deg; }
 .player.near .seconds { display: none; }
 
 /* A tile to claim: its picture beside who discarded it */
@@ -352,16 +440,20 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .plate.taking .clock { grid-area: 1 / 3; }
 .plate.taking .detail { grid-column: 1 / -1; justify-self: center; }
 
-/* Your own side: you and your bonus tiles on the left, what you can do on the right. */
+/* Your own side: you and your bonus tiles on the left, your sets on the table in front of your hand, and what you can do on the right. */
 .mine { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 46px; }
-.mine > .bonus { --small: 26px; }
+.mine > .player { grid-area: 1 / 1; }
+.mine > .bonus { --small: 26px; grid-area: 1 / 2; }
+.mine > .shown { --small: 28px; grid-area: 1 / 3; justify-self: center; flex-wrap: nowrap; gap: 9px; }
 /* Taller than the row, and more lines stack upwards, so that the table does not move when a choice appears. */
 .moves { --small: 26px; position: relative; z-index: 1; grid-area: 1 / 3; justify-self: end; align-self: end; flex-wrap: wrap-reverse; align-items: stretch; align-content: flex-start; gap: 5px; height: 46px; max-width: 100%; }
+/* Your sets have the row, so what you can do goes above them. */
+.mine:has(> .shown) .moves { grid-column: 1 / -1; bottom: 50px; }
 .moves:empty { display: none; }
 .moves button { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 68px; min-width: 64px; padding: 0 14px; border-radius: 16px; font-size: 15px; line-height: 1.1; white-space: nowrap; }
-/* Dark and alike. Only Hu, which ends the hand, is gold. */
+/* Dark and alike. Only Hu, which ends the hand, is red. */
 .moves button, .choice { background: var(--pill); color: var(--light); box-shadow: var(--rim), var(--edge); }
-.moves .hu, .moves .hu .worth, .moves .hu b { background: var(--glow); color: var(--ink); }
+.moves .hu, .moves .hu .worth, .moves .hu b { background: var(--go); color: var(--light); }
 .moves button:has(.tile) { padding: 2px 9px 4px; }
 /* A full row still has to fit beside your name on a phone. */
 .moves.full { --small: 24px; }
@@ -375,17 +467,16 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .worth { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; border-radius: 8px; color: var(--light); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .worth b { color: var(--glow); font-family: var(--loud); font-size: 1.7em; line-height: 1; }
 /* The tile you would take */
-.moves .tile.marked { box-shadow: var(--back), 0 0 0 2px var(--glow); }
+.moves .tile.marked { box-shadow: var(--back), 0 0 0 2.5px var(--mark); }
 .moves .hu .tile.marked { box-shadow: var(--back), 0 0 0 2px var(--ink); }
 .countdown {
-  display: inline-block; min-width: 3em; padding: 1px 6px; border-radius: 10px; background: var(--glow); color: var(--ink);
+  display: inline-block; min-width: 3em; padding: 1px 6px; border-radius: 10px; background: var(--pill); color: var(--light);
   text-align: center; font-variant-numeric: tabular-nums;
 }
-.countdown.soon { background: #ff8a70; }
+.countdown.soon { background: var(--go); }
 
 .hand { --gap: 3px; --drawn: 9px; display: flex; justify-content: center; gap: var(--gap); padding-top: 8px; }
 /* Your sets always fit here: each takes less room than the three tiles it replaces. */
-.hand .shown { --small: 28px; flex: none; flex-wrap: nowrap; align-self: flex-end; margin-right: 8px; padding-bottom: 2px; }
 .hand button {
   /* An equal share of the row, for 14 tiles and the space before the drawn one. */
   flex: 0 0 clamp(44px, calc((100% - 13 * var(--gap) - var(--drawn)) / 14), 72px);
@@ -406,7 +497,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .hand button:not([aria-pressed='true']):hover::after { bottom: -4px; }
 }
 .hand button.drawn { margin-left: var(--drawn); }
-.hand button[aria-pressed='true'] { transform: translateY(-8px); box-shadow: inset 0 -5px 0 var(--jade), 0 0 0 3px var(--glow), 0 0 0 5px var(--pill); }
+.hand button[aria-pressed='true'] { transform: translateY(-8px); box-shadow: inset 0 -5px 0 var(--jade), 0 0 0 3px var(--mark); }
 .hand button .face { height: 100%; }
 
 /* ---------------------------------------------------------------- lobby and results */
@@ -417,7 +508,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .corner { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: 8px; }
 .lobby .actions { position: relative; justify-content: center; min-height: 46px; }
 /* The floor is patterned, so words on it get a sign of their own. */
-.lobby > p, .notice p, .joining span { position: relative; align-self: center; padding: 3px 14px; border-radius: 14px; background: var(--pill); color: var(--light); box-shadow: var(--lift); }
+.lobby > p, .notice p { position: relative; align-self: center; padding: 3px 14px; border-radius: 14px; background: var(--pill); color: var(--light); box-shadow: var(--lift); }
 .seating { position: relative; isolation: isolate; align-self: center; width: min(100%, 860px); padding: 14px 34px 18px; }
 .seats {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; color: var(--text);
@@ -440,7 +531,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seats .avatar { box-shadow: 0 0 0 3px var(--light), 3px 7px 9px #06201b80; }
 .seats .avatar:empty { background: #fff6; box-shadow: none; outline: 2px dashed var(--quiet); outline-offset: -2px; }
-.seats .yours .avatar { box-shadow: 0 0 0 4px var(--glow), 0 0 16px 4px #ffc84a80; }
+.seats .yours .avatar { box-shadow: 0 0 0 4px var(--mark); }
 .seats .avatar + .who { padding: 4px 14px; border-radius: 14px; background: var(--pill); color: var(--light); font-family: var(--loud); }
 .rules { margin: 0; padding: 8px 18px; border-radius: 16px; background: var(--ivory); color: var(--text); display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 4px 28px; text-align: left; }
 /* On a very short screen the list scrolls, so that the title and buttons stay clear of it. */
@@ -453,7 +544,6 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   background: var(--ivory); color: var(--text); font: inherit; /* 16px stops iPhones from zooming in */ font-size: 16px;
 }
 .notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--light); }
-.joining { color: var(--light); position: fixed; inset: 40vh 0 auto; text-align: center; }
 
 .result { height: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; }
 .details, .scores { padding: 14px 18px; border-radius: 20px; background: var(--ivory); color: var(--text); box-shadow: 0 8px 24px #0007; }
@@ -474,14 +564,14 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .scores th:first-child { text-align: left; }
 .person .avatar { outline: 1px solid #0000001a; outline-offset: -1px; }
 .person { --avatar: 22px; display: flex; align-items: center; gap: 6px; }
-.scores .won { background: #ffc84a59; }
+.scores .won { background: color-mix(in srgb, var(--go) 13%, transparent); }
 .scores .up { color: #14663a; font-weight: 700; }
 .scores .down { color: #a3261a; font-weight: 700; }
 .scores thead th { color: var(--quiet); font-weight: 400; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
-  .your-turn::after, .plate.yours:nth-child(n), .your-turn .hand button, .clock b { animation: none; }
+  .your-turn::after, .plate.yours:nth-child(n), .your-turn .hand button, .torn, .ellipsis i, .turning i, .bounce, .bounce > span, .bounce .cube, [role='status'].lost:not(:empty) { animation: none; }
   .hand button:nth-child(n):hover { translate: none; }
   .hand button:nth-child(n):hover::after { bottom: 0; }
 }
@@ -489,9 +579,9 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 /* ---------------------------------------------------------------- other sizes */
 
 @media (min-width: 1000px) and (min-height: 600px) {
-  :root { --small: 34px; --held: 20px; --clock: 52px; }
+  :root { --small: 34px; --held: 20px; --clock: 62px; }
   .table-top { --inset: 34px 104px -37px; --round: 170px; --lip: 13px; --thick: 26px; }
-  .table .table-top { --inset: -44px 74px -37px; transform: perspective(1700px) rotateX(18deg); }
+  .table .table-top { --inset: calc(46px - 12.5vh) 74px -37px; }
   .top { --who: 100px; --side: 262px; --pool: clamp(150px, 16vw, 190px); gap: 8px 12px; }
   .player header { --avatar: 64px; }
   .about { padding: 6px 18px 6px calc(var(--avatar) * 0.5 + 10px); border-radius: 0 14px 14px 0; }
@@ -502,6 +592,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .about strong, .player:is(.left, .right) .about strong { font-size: 16px; }
   .mine { min-height: 66px; }
   .mine > .bonus { --small: 34px; }
+  .mine > .shown { --small: 38px; }
+  .mine:has(> .shown) .moves { bottom: 72px; }
   .moves { --small: 34px; height: 66px; }
   .moves.full { --small: 34px; }
   .moves button:has(.tile) { padding: 4px 12px 6px; }
@@ -518,26 +610,27 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .seconds { font-size: 30px; }
   .your-turn .prompt { font-size: 28px; }
   .seats li { --avatar: 84px; min-height: 230px; }
-  .hand .shown { --small: 36px; }
   .hand button { height: 92px; font-size: 40px; }
   body { font-size: 16px; }
   .result { align-content: center; }
 }
 
 /* Less room between the discards at each side */
-@media (min-width: 1000px) and (max-width: 1150px) and (min-height: 600px) {
+@media (min-width: 1000px) and (max-width: 1260px) and (min-height: 600px) {
   .top { --who: 88px; --side: 212px; --pool: 146px; }
   .player { --small: 28px; }
   .player.far .bonus { --small: 28px; }
   .player:is(.left, .right) .about strong { font-size: 13px; }
-  .your-turn .plate { --clock: 44px; }
+  .your-turn .plate { --clock: 52px; }
   .your-turn .plate:nth-child(n) { padding: 10px 14px 10px 9px; column-gap: 9px; }
   .your-turn .prompt { font-size: 25px; }
 }
 
 /* Tighter gaps keep 14 tiles in one row on small phones. */
 @media (max-width: 720px) {
-  :root { --held: 12px; --clock: 30px; }
+  :root { --held: 12px; --clock: 34px; }
+  /* Four gangs must still fit. */
+  .mine > .shown:has(> :nth-child(4)) { --small: 22px; gap: 6px; }
   .hand { --gap: 2px; --drawn: 6px; }
   .top { --who: 68px; --side: 158px; --pool: 84px; gap: 4px; }
   .player header { --avatar: 38px; }
@@ -557,7 +650,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .plate.taking { --small: 32px; --clock: 30px; padding: 3px 2px; column-gap: 7px; }
   .moves.full { --small: 22px; }
   .table-top { --inset: 20px 52px -27px; }
-  .table .table-top { --inset: -14px 32px -27px; }
+  .table .table-top { --inset: calc(34px - 12.5vh) 32px -27px; }
 }
 
 /* Too narrow for one row: 14 x 44 px, the gaps and the page edges come to 664 px. */
@@ -566,7 +659,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .lobby { padding-top: 52px; }
   .lobby h1 { padding: 0; }
   .table-top { --inset: 52px 13px -27px; --round: 70px; }
-  .table .table-top { --inset: 0 4px -27px; transform: perspective(1900px) rotateX(16deg); }
+  .table .table-top { --inset: calc(70px - 9vh) 4px -27px; transform: perspective(243vh) rotateX(16deg); }
   .seating { padding-inline: 20px; }
   .seats li { min-height: 150px; }
   /* Side players have less width but more height, so their discards go below their sets. */
@@ -599,10 +692,12 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .plate.taking small { font-size: 12px; white-space: nowrap; }
   .mine { grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; }
   .mine > .bonus { --small: 22px; }
+  .mine > .shown { --small: 24px; grid-area: 3 / 1 / auto / 3; gap: 7px; }
+  .mine > .shown:has(> :nth-child(4)) { --small: 20px; }
   .moves { grid-area: 2 / 1 / 3 / 3; justify-self: center; height: 60px; justify-content: center; }
+  .mine:has(> .shown) .moves { grid-column: 1 / 3; bottom: 0; }
   .moves:empty { display: flex; }
   .hand { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); }
-  .hand .shown { --small: 24px; grid-column: 1 / -1; justify-content: center; margin: 0; }
   .hand button.drawn { margin-left: 0; }
   .hand button.drawn:not([aria-pressed='true']) { box-shadow: inset 0 -5px 0 var(--accent), 0 2px 3px #0005; }
   .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -618,6 +713,7 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   .plate.watching .prompt { position: static; width: auto; height: auto; clip-path: none; }
   .plate.watching .clock { display: grid; }
   .plate.watching .detail { color: var(--dim); }
+  .plate.watching .left-over.low b { color: var(--soon); }
   .prompt, .your-turn .prompt { font-size: 22px; }
   .lobby .actions, .corner, .avatar, .seating .table-top { display: none; }
   .lobby { padding-top: 0; }

@@ -12,7 +12,7 @@ Four people play a full game from a Discord voice channel, on desktop and phone.
 
 ## Server
 
-- `POST /api/login` swaps Discord's login code for the user's ID, name and avatar, and returns a signed session token. The client secret, bot token and Discord access token never reach the client.
+- `POST /api/login` swaps Discord's login code for the user's ID, name and avatar, and returns a signed session token. The client secret and bot token never reach the client. Since Rich Presence was added, players who allow it get their own Discord access token, because the SDK needs it.
 - `identify(token)` checks that signature. The token lasts 24 hours.
 - The table ID is Discord's instance ID. Before someone joins, the table asks Discord's Activity Instance API whether they are in that session. A player who already has a seat skips this, so a Discord outage cannot lock them out of their game.
 - Discord's signed proxy headers would replace both steps, but they are in beta.
@@ -21,7 +21,7 @@ Four people play a full game from a Discord voice channel, on desktop and phone.
 
 ## Client: `apps/web`
 
-- Inside Discord, log in through the Embedded App SDK with the `identify` scope. In a browser, stay a guest.
+- Inside Discord, log in through the Embedded App SDK with the `identify` scope, and `rpc.activities.write` for Rich Presence. In a browser, stay a guest.
 - Lock phones to landscape and use Discord's safe-area sizes.
 - Lobby: Discord names and avatars.
 

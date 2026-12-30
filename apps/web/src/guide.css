@@ -1,7 +1,7 @@
 /* The how-to-play guide. Colours and tiles come from style.css, which loads after this file. */
 .guide {
   --small: 30px;
-  --here: #ffc84a59; /* What this table has chosen */
+  --here: color-mix(in srgb, var(--go) 13%, transparent); /* What this table has chosen */
   display: grid; grid-template: 'topics bar' auto 'topics page' minmax(0, 1fr) / 116px minmax(0, 1fr);
   min-height: 0; overflow: hidden; border-radius: 16px; background: var(--ivory); color: var(--text); text-align: left; box-shadow: 0 8px 24px #0008;
 }
@@ -27,7 +27,7 @@
 .guide .topics { grid-area: topics; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--stone); overflow-y: auto; }
 .guide .topics button { flex: 0 1 44px; min-height: 26px; padding: 0 10px; white-space: nowrap; line-height: 1.2; border-radius: 10px; background: none; color: var(--text); font-family: var(--plain); font-weight: 700; text-align: left; }
 .guide .topics button[aria-selected='true'] { background: var(--pill); color: var(--light); }
-.guide .topics button:focus-visible, .guide .page:focus-visible { outline: 3px solid var(--glow); outline-offset: -3px; }
+.guide .topics button:focus-visible, .guide .page:focus-visible { outline: 3px solid var(--mark); outline-offset: -3px; }
 
 .guide .page { grid-area: page; overflow-y: auto; overscroll-behavior: contain; padding: 10px 18px 20px; font-size: 16px; line-height: 1.5; text-wrap: pretty; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .top > .guide .page { padding-top: 0; font-size: 15px; line-height: 1.45; }
@@ -85,10 +85,10 @@
 .guide-button { position: relative; }
 .guide-button .pointer {
   position: absolute; z-index: 1; top: calc(100% + 7px); right: 0; padding: 3px 12px; pointer-events: none;
-  border-radius: 12px; background: var(--glow); color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: var(--lift);
+  border-radius: 12px; background: var(--go); color: var(--light); font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: var(--lift);
 }
 .guide-button .pointer::before {
-  content: ''; position: absolute; bottom: 100%; right: 16px; border: 6px solid transparent; border-top: 0; border-bottom-color: var(--glow);
+  content: ''; position: absolute; bottom: 100%; right: 16px; border: 6px solid transparent; border-top: 0; border-bottom-color: var(--go);
 }
 
 @media (min-width: 1000px) and (min-height: 600px) {

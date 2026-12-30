@@ -17,15 +17,15 @@ beforeAll(async () => {
     DISCORD_CLIENT_ID: 'app', DISCORD_CLIENT_SECRET: 'test-secret', DISCORD_BOT_TOKEN: 'test-bot',
   });
 }, 60_000);
-beforeEach(() => { discord.state.down = false; });
+beforeEach(() => { discord.state.down = false; discord.state.scope = 'identify'; });
 afterAll(async () => { await server?.close(); await discord?.close(); });
 
 const post = (body: string) => fetch(new URL('/api/login', server.url), { method: 'POST', body });
 async function logIn(n: number): Promise<string> {
   const response = await post(JSON.stringify({ code: `code-${n}` }));
   expect(response.status).toBe(200);
-  const body = await response.json() as { token: string };
-  expect(Object.keys(body)).toEqual(['token']);
+  const body = await response.json() as { token: string; discordToken: string | null };
+  expect(body).toEqual({ token: expect.any(String), discordToken: null });
   return body.token;
 }
 const dropped = (p: Player) => vi.waitFor(() => expect(p.dropped).toBe(true), 4_000);
@@ -66,6 +66,16 @@ it('logs people in with Discord and starts a game in their session', async () =>
   for (const p of [...players, phone]) p.close();
   // The test tool alone takes about three seconds to restart a table.
 }, 20_000);
+
+it('gives players their own Discord token only if they allowed Rich Presence', async () => {
+  discord.state.scope = 'identify rpc.activities.write';
+  const response = await post('{"code":"code-1"}');
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  const { token, discordToken } = await response.json() as { token: string; discordToken: string };
+  expect(discordToken).toBe('access-code-1');
+  // The session token goes to the table, so the Discord one must not be inside it.
+  expect(atob(token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).not.toContain(discordToken);
+});
 
 it('keeps out anyone who is not in the session', async () => {
   discord.sessions.set('i-elsewhere', ['101']);

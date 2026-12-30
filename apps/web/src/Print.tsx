@@ -103,33 +103,38 @@ export function PrintTile({ children }: { children: ReactNode }) {
   );
 }
 
-/** An arm and a hand that holds the tile by its top edge: fingers behind it, thumb in front */
+/** An arm and a hand that pinches the tile by its top edge: bent fingers behind it, thumb in front */
 export const Arm = () => (
   <Print
     w={8}
     colour={<>
-      <path d="M150 -80Q150 -210 262 -310L520 -640L760 -470L420 -160Q360 -70 300 -20Q210 20 150 -10Z" fill={SKIN} />
+      <path d="M396 -470L290 -322Q236 -262 176 -238L150 -120L216 -84L300 26Q396 -44 432 -124Q442 -154 462 -178Q500 -220 590 -284L640 -400Z" fill={SKIN} />
       <path d="M400 -520L520 -700L900 -560L620 -300Q470 -380 400 -520Z" fill={RED} />
       <path d="M382 -494L416 -546Q490 -404 640 -326L596 -278Q450 -356 382 -494Z" fill={PAPER} />
     </>}
-    ink={<><path d="M396 -470L262 -310Q150 -210 150 -80M572 -270L420 -160Q360 -70 300 -20" /><path d="M382 -494L416 -546Q490 -404 640 -326L596 -278Q450 -356 382 -494ZM416 -546L520 -700M640 -326L900 -560" /></>}
+    ink={<><path d="M396 -470L290 -322Q236 -262 176 -238M590 -284Q500 -220 462 -178Q442 -154 432 -124" /><path d="M382 -494L416 -546Q490 -404 640 -326L596 -278Q450 -356 382 -494ZM416 -546L520 -700M640 -326L900 -560" /></>}
   />
 );
+/** Ring, middle and index, each in front of the last. Every one runs from its knuckle to a bend, then down behind the tile. */
+const FINGERS = [
+  'M158 -240Q60 -226 -16 -158Q-52 -126 -50 -84L-46 -20Q-40 8 -14 4L10 -10L0 -76L130 -150',
+  'M168 -240Q80 -216 8 -148Q-28 -116 -24 -74L-20 18Q-14 48 14 42L40 30L30 -70L150 -140',
+  'M178 -238Q104 -204 38 -138Q6 -108 10 -66L16 30H88L84 -54Q86 -72 106 -76Q162 -92 216 -84',
+];
 export const Fingers = () => (
-  <Print
-    w={8}
-    colour={<path d="M-22 44Q-52 30 -40 -4Q-20 -60 40 -100Q110 -170 200 -190L330 -60Q290 20 226 40Z" fill={SKIN} />}
-    ink={<><path d="M-22 44Q-52 30 -40 -4Q-20 -60 40 -100Q110 -170 200 -190" /><path d="M-8 -14Q30 -54 84 -72M28 0Q62 -34 110 -46" /></>}
-  />
+  <>{FINGERS.map((d) => <Print key={d} w={8} colour={<path d={d} fill={SKIN} />} ink={<path d={d} />} />)}</>
 );
 export const Thumb = () => (
   <Print
     w={8}
     colour={<>
-      <path d="M330 -70Q300 40 236 82Q190 128 146 136Q104 140 100 104Q102 74 146 50Q170 6 196 -60Z" fill={SKIN} />
-      <path d="M112 104Q114 86 140 76Q152 92 146 112Q118 126 112 104Z" fill={PAPER} />
+      <path d="M432 -124Q396 -44 318 14Q270 42 232 76Q196 112 160 124Q120 134 104 108Q92 82 120 54Q150 30 174 -8Q196 -50 216 -84L330 -160Z" fill={SKIN} />
+      <path d="M113 106Q104 84 128 64Q146 58 158 76Q164 94 146 110Q124 122 113 106Z" fill={PAPER} />
     </>}
-    ink={<><path d="M330 -70Q300 40 236 82Q190 128 146 136Q104 140 100 104Q102 74 146 50Q170 6 186 -40" /><path d="M112 104Q114 86 140 76Q152 92 146 112" strokeWidth={5} /><path d="M196 62Q214 66 222 80" strokeWidth={5} /></>}
+    ink={<>
+      <path d="M432 -124Q396 -44 318 14Q270 42 232 76Q196 112 160 124Q120 134 104 108Q92 82 120 54Q150 30 174 -8Q196 -50 216 -84Q236 -108 262 -116" />
+      <path d="M110 102Q106 82 128 64Q146 58 158 76Q164 94 146 110M196 26Q212 32 218 46M212 12Q226 16 234 28" strokeWidth={5} />
+    </>}
   />
 );
 

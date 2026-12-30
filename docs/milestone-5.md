@@ -28,7 +28,7 @@ Discord's help pages could not be read automatically, so the portal's own checkl
 
 1. Release the game, then open `/privacy` and `/terms` on the live address.
 2. In the [Developer Portal](https://discord.com/developers/applications), under General Information, add the icon, a description and both page addresses.
-3. Under Activities, Art Assets, upload `cover.png` and `background.png` from `docs/listing`. The cover shows mahjong tiles and Chui Niu dice, and names neither game. All three pictures are in the style of an old printed label, drawn by `art.tsx`. A preview video is optional: 640 x 360 mp4, under 10 seconds and 1 MB.
+3. Under Activities, Art Assets, upload `cover.png` and `background.png` from `docs/listing`. The cover shows mahjong tiles and Chui Niu dice, and names neither game. All the pictures are in the style of an old printed label, drawn by `art.tsx`. A preview video is optional: 640 x 360 mp4, under 10 seconds and 0.5 MB. Under Rich Presence, use `invite.png` as the invite image, or `invite-square.png` if it wants a square, and add `lobby.png`, `mahjong.png` and `hu.png` as assets with those names as keys. The keys must match `presence.ts` in `apps/web/src`.
 4. Open App Verification and complete its list. It includes confirming the owner's identity, which only the owner can do.
 5. Once verified, open Discovery, Discovery Status and complete that list. The listing can take a day to appear.
 

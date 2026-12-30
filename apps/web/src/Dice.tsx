@@ -90,16 +90,19 @@ const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5
 const TURNS = [[0, 0], [-90, 0], [0, -90], [0, 90], [90, 0], [0, 180]];
 
 function Die({ value }: { value: number }) {
+  return <span className="die"><Cube value={value} /></span>;
+}
+
+/** The six sides, turned so that `value` faces you. The size is `--die`. */
+export function Cube({ value }: { value: number }) {
   const [x, y] = TURNS[value - 1];
   return (
-    <span className="die">
-      <span className="cube" style={{ '--x': `${x}deg`, '--y': `${y}deg` } as React.CSSProperties}>
-        {PIPS.map((pips, i) => (
-          <span key={i} className={`side side-${i + 1}`}>
-            {Array.from({ length: 9 }, (_, n) => <i key={n} className={pips.includes(n) ? 'pip' : undefined} />)}
-          </span>
-        ))}
-      </span>
+    <span className="cube" style={{ '--x': `${x}deg`, '--y': `${y}deg` } as React.CSSProperties}>
+      {PIPS.map((pips, i) => (
+        <span key={i} className={`side side-${i + 1}`}>
+          {Array.from({ length: 9 }, (_, n) => <i key={n} className={pips.includes(n) ? 'pip' : undefined} />)}
+        </span>
+      ))}
     </span>
   );
 }

@@ -32,7 +32,14 @@ npm run release
 npx wrangler secret bulk packages/server/.dev.vars -c packages/server/wrangler.jsonc
 ```
 
-`npm run release` prints an address ending in `workers.dev`. Run it again after each change; the secrets stay.
+`npm run release` prints an address ending in `workers.dev`. Later releases keep the secrets.
+
+After that, every merge to `main` goes live by itself if the tests pass (`.github/workflows/deploy.yml`). To deploy `main` again by hand, use **Actions > Deploy > Run workflow** on GitHub. A deploy briefly disconnects anyone playing. The workflow needs two repository secrets, under **Settings > Secrets and variables > Actions**:
+
+| Secret | Where it is |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard, My Profile > API Tokens, from the "Edit Cloudflare Workers" template |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard, Workers & Pages |
 
 **From your computer (for quick tests).** `npm run discord` builds the client, runs the server and opens a temporary public address ending in `trycloudflare.com`. The address changes every time, so update step 4 each time, and clear it when you finish.
 
@@ -46,6 +53,10 @@ In **Activities > URL Mappings**, set the root mapping `/` to the address, witho
 2. In Discord, turn on Developer Mode under Advanced settings, join a voice channel and open the game from the Activities (rocket) button.
 3. Everyone else joins the same activity, takes a seat, and somebody presses Start.
 
+## 6. Show the game on profiles
+
+Under Rich Presence, upload `lobby.png`, `mahjong.png` and `hu.png` from `docs/listing` with the keys `lobby`, `mahjong` and `hu`. Discord asks each player to allow this when they open the game. The game works without it.
+
 ## If something goes wrong
 
 | You see | Check |
@@ -53,6 +64,7 @@ In **Activities > URL Mappings**, set the root mapping `/` to the address, witho
 | Blank screen | The URL mapping, and that the server is running |
 | Could not log in with Discord | The client ID and secret |
 | Discord does not show you in this game | Close the game and open it again from the voice channel |
+| No picture on your profile | The three asset keys, and that Discord shares your activity (User Settings, Activity Privacy) |
 | Connection lost, over and over | The bot token |
 
 On Cloudflare, `npx wrangler tail -c packages/server/wrangler.jsonc` shows the server's errors. They never include tokens.

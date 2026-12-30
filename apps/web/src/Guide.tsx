@@ -367,7 +367,7 @@ const Controls: Topic = ({ settings }) => (
     <h4>Tapping or clicking</h4>
     <ul>
       <li><b>Discard:</b> tap a tile to lift it, then tap it again. A double-click does the same.</li>
-      <li><b>Chi, pong, gang, hu:</b> the buttons above your hand show every set you could make. The tile you would take has a gold outline. Hu shows how many tai you would win with.</li>
+      <li><b>Chi, pong, gang, hu:</b> the buttons above your hand show every set you could make. The tile you would take has a red outline. Hu shows how many tai you would win with.</li>
       <li><b>Tile names:</b> tap a tile on the table to see its name.</li>
       <li><b>Bonus tiles:</b> everyone's lie face up beside them. Yours are above your hand.</li>
       <li><b>Menu:</b> everyone's points, the house rules, music, sound and this guide.</li>
@@ -382,7 +382,7 @@ const Controls: Topic = ({ settings }) => (
       </tbody>
     </table>
     <h4>Time</h4>
-    <p>Yellow marks whose turn it is and what you can do. The clock in the middle counts down your seconds.</p>
+    <p>A cream ring marks whose turn it is. Red marks the tile you can take and the main buttons. The calendar in the middle counts down your seconds.</p>
     <Here>
       {settings.turn === null ? 'there is no limit on a turn' : `you have ${seconds(settings.turn)} for a turn`}, and {seconds(settings.claim)} to take a tile.
     </Here>

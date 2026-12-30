@@ -19,7 +19,13 @@ const call = (env: DiscordEnv, path: string, init: RequestInit = {}) =>
     signal: AbortSignal.timeout(TIME_LIMIT),
   });
 
-/** POST /api/login: swaps the code from Discord's login for a session token. Discord's own token goes no further. */
+/** What Rich Presence needs from the player */
+const PRESENCE = 'rpc.activities.write';
+
+/**
+ * POST /api/login: swaps the code from Discord's login for a session token.
+ * Players who allow Rich Presence also get their own Discord token, because Discord's SDK asks for it. It is never stored.
+ */
 export async function logIn(request: Request, env: DiscordEnv): Promise<Response> {
   const { DISCORD_CLIENT_ID: id, DISCORD_CLIENT_SECRET: secret } = env;
   if (!id || !secret) {
@@ -35,7 +41,7 @@ export async function logIn(request: Request, env: DiscordEnv): Promise<Response
       body: new URLSearchParams({ client_id: id, client_secret: secret, grant_type: 'authorization_code', code }),
     });
     if (!exchange.ok) return refused('the login code', exchange);
-    const { access_token } = await exchange.json<{ access_token: string }>();
+    const { access_token, scope } = await exchange.json<{ access_token: string; scope?: string }>();
     const me = await call(env, '/users/@me', { headers: { Authorization: `Bearer ${access_token}` } });
     if (!me.ok) return refused('the user', me);
     const user = await me.json<{ id: string; username: string; global_name: string | null; avatar: string | null }>();
@@ -44,7 +50,8 @@ export async function logIn(request: Request, env: DiscordEnv): Promise<Response
       name: user.global_name || user.username,
       avatar: user.avatar && `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=256`,
     };
-    return Response.json({ token: await signToken(player, secret) }, { headers: { 'Cache-Control': 'no-store' } });
+    const discordToken = scope?.split(' ').includes(PRESENCE) ? access_token : null;
+    return Response.json({ token: await signToken(player, secret), discordToken }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('Discord did not answer the login:', String(error));
     return new Response('Discord did not answer', { status: 502 });

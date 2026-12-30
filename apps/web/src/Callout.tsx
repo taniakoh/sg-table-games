@@ -3,7 +3,7 @@ import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import { playerName } from './names.js';
-import { GOLD, INK, RED, line, reseed, star, word, type P } from './Print.js';
+import { GREEN, INK, RED, line, reseed, star, word, type P } from './Print.js';
 import { HiddenTile, SmallTile } from './Tile.js';
 import './callout.css';
 
@@ -140,8 +140,8 @@ export function Callout({ call, you, table, from, done }: Props) {
         <svg className="strip" viewBox="0 0 1000 300" preserveAspectRatio="none">
           <clipPath id="strip"><path d={line(STRIP)} /></clipPath>
           <path d={line(STRIP)} fill={INK} stroke={INK} strokeWidth="16" />
-          <path d={line(STRIP)} fill={GOLD} />
-          <path d={RAYS} fill="#f8cd6a" clipPath="url(#strip)" />
+          <path d={line(STRIP)} fill={GREEN} />
+          <path d={RAYS} fill="#2b7a63" clipPath="url(#strip)" />
         </svg>
         <div className="caller">
           <svg className="burst" viewBox="0 0 200 200"><path d={BURST} fill={INK} transform="translate(4 5)" /><path d={BURST} fill={RED} stroke={INK} strokeWidth="3" /></svg>

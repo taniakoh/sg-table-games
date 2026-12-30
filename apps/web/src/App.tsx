@@ -3,7 +3,9 @@ import { Callout, newCall, startOf, tileSpots, type Call, type Spots } from './C
 import { Dice, justStarted, rollText } from './Dice.js';
 import { ERRORS, announcement } from './names.js';
 import { HandResult } from './HandResult.js';
+import { Loading } from './Loading.js';
 import { Lobby } from './Lobby.js';
+import { presenceFor } from './presence.js';
 import { browserSession, discordSession, inDiscord, type Session } from './session.js';
 import { cuesFor, play } from './sound.js';
 import { Table } from './Table.js';
@@ -25,7 +27,7 @@ export function App() {
           <p role="alert">Could not log in with Discord.</p>
           <button className="main" onClick={() => setFailed(false)}>Try again</button>
         </>
-      ) : <p>Logging in with Discord…</p>}
+      ) : <Loading>Logging in with Discord</Loading>}
     </main>
   );
 }
@@ -39,6 +41,16 @@ function Game({ session }: { session: Session }) {
     cuesFor(last.current, game).forEach(play);
     last.current = game;
   }, [game]);
+
+  // Most moves change nothing on the profile, so Discord hears only about those that do.
+  const shown = useRef('');
+  useEffect(() => {
+    if (!current || !session.present) return;
+    const presence = presenceFor(current), key = JSON.stringify(presence);
+    if (key === shown.current) return;
+    shown.current = key;
+    session.present(presence);
+  }, [current, session]);
 
   // Before the screen is painted, so that the table does not flash up ahead of the dice
   const seen = useRef(current);
@@ -66,14 +78,14 @@ function Game({ session }: { session: Session }) {
 
   return (
     <main>
-      <p role="status">
-        {status === 'lost' ? 'Connection lost. Reconnecting…' : error && ERRORS[error]}
+      <p role="status" className={status === 'lost' ? 'lost' : undefined}>
+        {status === 'lost' ? <Loading>Connection lost. Reconnecting</Loading> : error && ERRORS[error]}
       </p>
       {/* Always on the page, because screen readers only announce changes to something already there. */}
       <p className="announcement" aria-live="polite">
         {status === 'live' && current?.game && `${rolling ? `${rollText(current.table, current.game)} ` : ''}${announcement(current.table, current.game)}`}
       </p>
-      {!current && status === 'joining' && !error && <p className="joining"><span>Joining the table…</span></p>}
+      {!current && status === 'joining' && !error && <Loading>Joining the table</Loading>}
       {/* Shows the last known table while reconnecting, with every button off. */}
       <fieldset disabled={status !== 'live'}>
         {current && !current.game && <Lobby title={session.title} table={current.table} lobby={lobby} />}

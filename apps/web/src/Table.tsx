@@ -3,7 +3,7 @@ import { SEATS, type Action, type PlayerView, type Seat, type SeatView, type Til
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import { Bonus, usePlacing } from './Bonus.js';
-import { Clock, TimeRing } from './Countdown.js';
+import { Clock, TimeRing, WhenLeft } from './Countdown.js';
 import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
 import { MusicButton } from './MusicButton.js';
@@ -40,9 +40,25 @@ export function Table({ table, game, endsAt, waiting, act, rolling = false }: Pr
     return () => clearTimeout(timer);
   }, [named]);
 
+  /** Your move has been on its way for a while. Most land at once, and a word then would only flicker. */
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setSlow(true), SLOW);
+    return () => { clearTimeout(timer); setSlow(false); };
+  }, [waiting]);
+
   const me = game.seats[game.you];
   const discards = game.legal.filter((a) => a.type === 'discard');
   const choices = game.legal.filter((a) => a.type !== 'discard');
+  /** You have discarded before. Your pile alone cannot say so, because someone may have taken the tile. */
+  const discarding = discards.length > 0;
+  const began = useRef(false);
+  const [discarded, setDiscarded] = useState(false);
+  useEffect(() => {
+    if (discarding) began.current = true;
+    else if (began.current) setDiscarded(true);
+  }, [discarding]);
   /** You first, then everyone in the order they play, which is how PLACES seats them. */
   const order = SEATS.map((i) => ((game.you + i) % 4) as Seat);
   const claiming = game.phase === 'claim';
@@ -66,10 +82,14 @@ export function Table({ table, game, endsAt, waiting, act, rolling = false }: Pr
   else if (claiming) prompt = 'Waiting…';
   else if (discards.length) prompt = 'Your turn';
   else if (choices.length) prompt = 'Last tile!';
-  if (waiting) prompt = 'Sending…';
+  if (slow) prompt = 'Wait ah…';
 
-  let detail = `${game.tilesLeft} tiles left`;
-  if (discards.length && game.handNumber === 0 && !game.winning) detail = 'Tap twice to discard';
+  let detail: ReactNode = <TilesLeft count={game.tilesLeft} />;
+  if (discards.length && !game.winning && !slow) {
+    // How to discard, the first time and then only if you seem stuck
+    const how = 'Tap twice to discard';
+    detail = game.handNumber === 0 && !me.discards.length && !discarded ? how : <WhenLeft endsAt={endsAt} ms={STUCK} before={detail}>{how}</WhenLeft>;
+  }
   if (named) detail = named.name;
 
   const nameTile = (e: MouseEvent) => {
@@ -126,10 +146,27 @@ export function Table({ table, game, endsAt, waiting, act, rolling = false }: Pr
       <div className="mine">
         {player(game.you, 'near')}
         <Bonus name={playerName(table, game.you)} tiles={me.bonus} />
+        {me.melds.length > 0 && <div className="shown"><Sets melds={me.melds} /></div>}
         <Moves choices={choices} game={game} waiting={waiting} act={act} />
       </div>
-      <Hand version={game.version} melds={me.melds} tiles={me.hand ?? []} drawn={game.drawn} discards={discards} waiting={waiting} act={act} />
+      <Hand version={game.version} tiles={me.hand ?? []} drawn={game.drawn} discards={discards} waiting={waiting} act={act} />
     </section>
+  );
+}
+
+/** Milliseconds before a move on its way gets a word */
+const SLOW = 1000;
+
+/** Milliseconds left when you are reminded how to discard */
+const STUCK = 7000;
+
+/** The wall, drawn shorter as it runs out. When it is gone nobody wins, so the last few are in red. */
+function TilesLeft({ count }: { count: number }) {
+  return (
+    <span className={count <= 12 ? 'left-over low' : 'left-over'} role="img" aria-label={`${count} tiles left`} title={`${count} tiles left`}>
+      <span className="stacks">{Array.from({ length: Math.ceil(count / 14) }, (_, i) => <i key={i} />)}</span>
+      <span><b>{count}</b> left</span>
+    </span>
   );
 }
 
@@ -256,7 +293,6 @@ function Discards({ place, name, tiles, claimable, latest }: DiscardsProps) {
 
 interface HandProps {
   version: number;
-  melds: SeatView['melds'];
   tiles: Tile[];
   drawn: Tile | null;
   discards: Extract<Action, { type: 'discard' }>[];
@@ -264,7 +300,7 @@ interface HandProps {
   act: (action: Action) => void;
 }
 
-function Hand({ version, melds, tiles, drawn, discards, waiting, act }: HandProps) {
+function Hand({ version, tiles, drawn, discards, waiting, act }: HandProps) {
   // A pick lasts until the table changes, so an old one can never turn a single tap into a discard.
   const [pick, setPick] = useState<{ tile: Tile; version: number } | null>(null);
   const picked = pick?.version === version ? pick.tile : null;
@@ -286,7 +322,6 @@ function Hand({ version, melds, tiles, drawn, discards, waiting, act }: HandProp
 
   return (
     <div className="hand" ref={row} role="group" aria-label="Your hand">
-      {melds.length > 0 && <div className="shown"><Sets melds={melds} /></div>}
       {sorted.map((t, index) => {
         const discard = discards.find((a) => a.tile === t);
         return (
