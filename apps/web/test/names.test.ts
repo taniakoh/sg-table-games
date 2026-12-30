@@ -12,8 +12,8 @@ it('announces discards, claims and your turn', () => {
   for (let i = 0; i < 60 && !state.result; i++) {
     const text = announcement(table, viewFor(state, 0));
     const mine = legalActions(state, 0).length > 0;
-    expect(/Your turn|^Claim /.test(text)).toBe(mine);
-    heard.add(text.replace(/(discarded|drew|Claim) [^.?]+?(?= from|[.?])/g, '$1 a tile'));
+    expect(/Your turn|Take it\?/.test(text)).toBe(mine);
+    heard.add(text.replace(/(discarded|drew) [^.?]+?(?=[.?])/g, '$1 a tile'));
     const actor = ([0, 1, 2, 3] as const).find((s) => legalActions(state, s).length)!;
     const legal = legalActions(state, actor);
     state = apply(state, actor, legal.find((a) => a.type === 'pass') ?? legal.find((a) => a.type === 'discard')!).state;

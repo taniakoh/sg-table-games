@@ -7,6 +7,8 @@ export interface Timings {
   claim: number;
   /** How long the next hand waits for people who have not pressed Ready */
   ready: number;
+  /** Added to the first move of a game, while the opening is shown, so that it costs nobody their time */
+  opening: number;
   /** How long bots appear to think */
   bot: Range;
   /** How long the result of a discard is held back from everyone */

@@ -4,6 +4,7 @@ import {
   type HouseRules, type Kind, type Tile,
 } from '@sg-table-games/mahjong';
 import type { Settings } from '@sg-table-games/server/settings';
+import { Icon, IconButton } from './Icon.js';
 import { rowsFor } from './Rules.js';
 import { SmallTile } from './Tile.js';
 import './guide.css';
@@ -59,7 +60,7 @@ function Tiles({ sets }: { sets: Kind[][] }) {
 
 /** Tiles with their names written below, for those that show no number */
 const Named = ({ tiles }: { tiles: [Kind, string][] }) => (
-  <ul className="named">
+  <ul className="labelled">
     {tiles.map(([k, chinese]) => <li key={k}><Tiles sets={[[k]]} />{kindName(k)} <Zh>{chinese}</Zh></li>)}
   </ul>
 );
@@ -94,7 +95,7 @@ const Combinations = ({ rows }: { rows: Combination[] }) => (
 const CheatSheet: Topic = ({ settings: { rules } }) => (
   <>
     <p className="beginner">A hand is four sets and a pair. Add up its tai. If you are new, start with Goal.</p>
-    <Here>you need at least {rules.minTai} tai to hu, and {rules.taiLimit} is the most that counts.</Here>
+    <Here>you need at least {rules.minTai} tai to hu, and {rules.taiLimit} is the maximum.</Here>
     <Combinations rows={[
       { name: 'Pong pong hu', chinese: '碰碰胡', tai: 2, sets: EXAMPLES.pongPongHu.sets, note: 'All pongs or gangs' },
       { name: 'Mixed suit', chinese: '混一色', tai: 2, sets: EXAMPLES.mixedSuit.sets, note: 'One suit and honours' },
@@ -109,19 +110,19 @@ const CheatSheet: Topic = ({ settings: { rules } }) => (
     <h4>Extra tai for any hand</h4>
     <Combinations rows={[
       { name: 'Dragon pong', tai: '1 each', sets: [pong(RED), pong(GREEN), pong(WHITE)] },
-      { name: 'Wind pong', tai: '1 each', sets: [pong(EAST)], note: 'Seat or prevailing wind. 2 if it is both' },
+      { name: 'Wind pong', tai: '1 each', sets: [pong(EAST)], note: 'Your own wind or the round wind. 2 if both' },
       { name: 'Animals', tai: '1 each', sets: [[CAT, RAT, ROOSTER, CENTIPEDE]], note: '1 more for all four' },
-      { name: 'Seat flower, season', tai: '1 each', sets: [[FLOWER, SEASON]], note: '1 East, 2 South, 3 West, 4 North' },
+      { name: 'Own flower', tai: '1 each', sets: [[FLOWER, SEASON]], note: '1 East, 2 South, 3 West, 4 North' },
     ]} />
-    {rules.concealedHandTai > 0 && <p>Men qing <Zh>门清</Zh>, with no claimed sets: {rules.concealedHandTai} tai.</p>}
-    <h4>Limit hands, {rules.taiLimit} tai each</h4>
+    {rules.concealedHandTai > 0 && <p>Men qing <Zh>门清</Zh>, with no chi, pong or open gang: {rules.concealedHandTai} tai.</p>}
+    <h4>Always the maximum, {rules.taiLimit} tai</h4>
     <Combinations rows={[
       { name: 'Big three dragons', chinese: '大三元', sets: LIMIT_HANDS.bigDragons },
       { name: 'Big four winds', chinese: '大四喜', sets: LIMIT_HANDS.bigWinds },
       { name: 'All honours', chinese: '字一色', sets: LIMIT_HANDS.allHonours, note: 'Only winds and dragons' },
       { name: 'Pure terminals', chinese: '清么九', sets: LIMIT_HANDS.pureTerminals, note: 'Only 1s and 9s' },
       { name: 'Pure green', chinese: '绿一色', sets: LIMIT_HANDS.pureGreen },
-      { name: 'Four concealed triplets', chinese: '四暗刻', sets: LIMIT_HANDS.concealedTriplets, note: 'Win on a tile you draw, or on the pair' },
+      { name: 'Four concealed triplets', chinese: '四暗刻', sets: LIMIT_HANDS.concealedTriplets, note: 'Zimo, or hu on the pair' },
       { name: 'Nine gates', chinese: '九莲宝灯', sets: LIMIT_HANDS.nineGates, note: 'Plus any tile of the suit' },
       { name: 'Thirteen Wonders', chinese: '十三幺', sets: LIMIT_HANDS.thirteenWonders, note: 'Plus a second of any' },
       { name: 'Eight flowers', sets: [[0, 1, 2, 3].map((n) => FLOWER + n), [0, 1, 2, 3].map((n) => SEASON + n)], note: 'Whatever is in your hand' },
@@ -146,7 +147,7 @@ const Goal: Topic = ({ settings: { rules } }) => (
     <p>{EXAMPLES.first.tai} tai: 1 for the pong of Hong Zhong and 2 for using only one suit with winds or dragons.</p>
     <h4>Complete, but not enough</h4>
     <Tiles sets={EXAMPLES.nothing.sets} />
-    <p>This is four sets and a pair, but nothing in it scores{rules.concealedHandTai ? ' if you claimed one of its sets' : ''}. You cannot hu with 0 tai.</p>
+    <p>This is four sets and a pair, but nothing in it scores{rules.concealedHandTai ? ' if you took a tile for one of its sets' : ''}. You cannot hu with 0 tai.</p>
     <p>Thirteen Wonders and eight flowers win without four sets and a pair. The Tai page explains both.</p>
   </>
 );
@@ -169,7 +170,7 @@ const TilesTopic: Topic = () => (
       <div><dt>Flowers <Zh>花</Zh></dt><dd><Tiles sets={[[0, 1, 2, 3].map((n) => FLOWER + n)]} /></dd></div>
       <div><dt>Seasons <Zh>季</Zh></dt><dd><Tiles sets={[[0, 1, 2, 3].map((n) => SEASON + n)]} /></dd></div>
     </dl>
-    <p>A flower or season is yours when its number matches your seat wind: 1 East, 2 South, 3 West, 4 North. The letter on your picture is your seat wind.</p>
+    <p>A flower or season is yours when its number matches your own wind: 1 East, 2 South, 3 West, 4 North. The letter on your picture is your wind.</p>
     <Named tiles={[[CAT, '猫'], [RAT, '老鼠'], [ROOSTER, '公鸡'], [CENTIPEDE, '蜈蚣']]} />
     <p>An animal adds 1 tai for any player.</p>
   </>
@@ -185,10 +186,10 @@ const Turns: Topic = ({ settings: { rules } }) => (
       <li><b>Hu</b> if your hand is complete, or <b>gang</b> if you hold four the same or the fourth tile of a pong you have shown.</li>
       <li><b>Discard</b> one tile. Then the player on your right goes.</li>
     </ol>
-    <h4>Claiming a discard</h4>
-    <p>When somebody discards, you may take that tile instead of drawing. If several players want it, the claim highest in this table gets it.</p>
+    <h4>Taking a discard</h4>
+    <p>When somebody discards, you may take that tile instead of drawing. If a few players want it, the highest in this list gets it.</p>
     <table>
-      <thead><tr><th scope="col">Claim</th><th scope="col">Who can</th></tr></thead>
+      <thead><tr><th scope="col">Take it for</th><th scope="col">Who can</th></tr></thead>
       <tbody>
         <tr><th scope="row">1. Hu <Zh>胡</Zh></th><td>Anyone who completes a hand of at least {rules.minTai} tai with it</td></tr>
         <tr><th scope="row">2. Pong <Zh>碰</Zh> or gang <Zh>杠</Zh></th><td>Anyone holding two of it for a pong, or three for a gang</td></tr>
@@ -196,15 +197,15 @@ const Turns: Topic = ({ settings: { rules } }) => (
       </tbody>
     </table>
     <p>If two players call hu, the one whose turn would come first wins. Only one player wins a hand.</p>
-    <p>Everyone sees a set you claim, and you cannot change it. You then discard, and play goes on from you, so players in between miss a turn. After a gang you draw a tile before you discard.</p>
+    <p>Everyone sees a set you make this way, and you cannot change it. You then discard, and play goes on from you, so players in between miss a turn. After a gang you draw a tile before you discard.</p>
     <h4>Easy to miss</h4>
     <ul>
       <li>If you discard a tile or pass on it, you cannot hu, pong or gang on the same tile again until after your next turn. You can still win by drawing it yourself.</li>
-      <li>When you add the fourth tile to a pong you have shown, others can hu on that tile. This is called robbing a gang <Zh>抢杠</Zh>. Four tiles from your own hand make a concealed gang. Only Thirteen Wonders can rob that.</li>
+      <li>When you add the fourth tile to a pong you have shown, others can hu on that tile. This is qiang gang <Zh>抢杠</Zh>. Four tiles from your own hand make a concealed gang, and only Thirteen Wonders can hu on that.</li>
       <li>Straight after a chi or pong you must discard. You cannot gang from your hand.</li>
     </ul>
     <h4>The end of a hand</h4>
-    <p>A hand ends when somebody wins. It is a draw if nobody has won when {DEAD_WALL} tiles are left. Whoever draws the last playable tile can win with it but does not discard.</p>
+    <p>A hand ends when somebody wins. It is a draw if nobody has won when {DEAD_WALL} tiles are left. Whoever draws the last tile can hu with it but does not discard.</p>
     <p>The dealer stays after winning or after a draw. Otherwise the deal passes to the right. Once all four players have lost the deal, the next wind's round starts.</p>
     <Here>the game ends after {rules.winds === 1 ? 'the East round' : `${rules.winds} rounds, one for each wind`}.</Here>
   </>
@@ -227,20 +228,20 @@ const Patterns = ({ rows }: { rows: Pattern[] }) => (
 const Tai: Topic = ({ settings: { rules } }) => (
   <>
     <p>Add up the tai for everything below that your hand has. The cheat sheet shows these hands in tiles.</p>
-    <Here>you need at least {rules.minTai} tai to hu, and anything over {rules.taiLimit} counts as {rules.taiLimit}.</Here>
+    <Here>you need at least {rules.minTai} tai to hu, and {rules.taiLimit} is the maximum.</Here>
     <h4>From single sets and bonus tiles</h4>
     <Patterns rows={[
       { name: 'Dragon', tai: '1 each', note: 'A pong or gang of Hong Zhong, Fa Cai or Bai Ban.' },
-      { name: 'Seat wind', tai: '1', note: 'A pong or gang of your own wind.' },
-      { name: 'Prevailing wind', tai: '1', note: 'The first round is East, so a pong or gang of East scores for everyone. The next round is South, then West and North. If the prevailing wind is also your seat wind, the pong is worth 2. Menu shows the round.' },
+      { name: 'Own wind', tai: '1', note: 'A pong or gang of your own wind.' },
+      { name: 'Round wind', tai: '1', note: 'The first round is East, so a pong or gang of East scores for everyone. The next round is South, then West and North. If the round wind is also your own wind, the pong is worth 2. Menu shows the round.' },
       { name: 'Animal', tai: '1 each', note: 'And 1 more for having all four.' },
-      { name: 'Seat flower or season', tai: '1 each', note: 'Only those matching your seat wind.' },
-      { name: 'All four flowers, or all four seasons', tai: '1 extra', note: 'On top of the one that matches your seat.' },
+      { name: 'Own flower', tai: '1 each', note: 'A flower or season with the number of your own wind.' },
+      { name: 'All four flowers, or all four seasons', tai: '1 extra', note: 'On top of your own flower.' },
     ]} />
     <h4>From the whole hand</h4>
     <Patterns rows={[
       { name: <>Ping hu <Zh>平胡</Zh></>, tai: '4', sets: EXAMPLES.pingHu.sets,
-        note: 'Four chi and no bonus tiles at all. The winning tile must finish a chi that could be finished at either end. Here 6 and 7 waited for a 5 or an 8. The pair cannot be a dragon, your seat wind or the prevailing wind.' },
+        note: 'Four chi and no bonus tiles at all. The winning tile must finish a chi that could be finished at either end. Here 6 and 7 waited for a 5 or an 8. The pair cannot be a dragon, your own wind or the round wind.' },
       { name: <>Chou ping hu <Zh>臭平胡</Zh></>, tai: '1', note: 'A ping hu with any bonus tile, even one that adds no tai.' },
       { name: <>Pong pong hu <Zh>碰碰胡</Zh></>, tai: '2', note: 'Every set is a pong or gang.' },
       { name: <>Mixed suit <Zh>混一色</Zh></>, tai: '2', note: 'One suit, with winds or dragons.' },
@@ -248,25 +249,25 @@ const Tai: Topic = ({ settings: { rules } }) => (
       { name: <>Small three dragons <Zh>小三元</Zh></>, tai: '3 in total', note: 'Pongs of two dragons and a pair of the third. The 3 tai include the two pongs.' },
       { name: <>Mixed terminals <Zh>混么九</Zh></>, tai: '4 in total', note: 'All pongs, using only 1s, 9s, winds and dragons. The 4 tai include pong pong hu.' },
       { name: <>Small four winds <Zh>小四喜</Zh></>, tai: '4 in total', note: 'Pongs of three winds and a pair of the fourth. The 4 tai include the wind pongs. The other set makes it a mixed suit too, for 2 more.' },
-      { name: <>Men qing <Zh>门清</Zh></>, tai: rules.concealedHandTai ? String(rules.concealedHandTai) : 'Off', note: 'No claimed sets. You may have concealed gangs, and you may win on a discard. This is a house rule.' },
+      { name: <>Men qing <Zh>门清</Zh></>, tai: rules.concealedHandTai ? String(rules.concealedHandTai) : 'Off', note: 'No chi, pong or open gang. You may have concealed gangs, and you may win on a discard. This is a house rule.' },
     ]} />
     <h4>From how you win</h4>
     <Patterns rows={[
-      { name: 'Replacement tile', tai: '1', note: 'You win on the tile drawn after a gang or a bonus tile.' },
-      { name: <>Last tile <Zh>海底捞月</Zh></>, tai: '1', note: 'You draw the last playable tile and win with it.' },
-      { name: <>Robbing a gang <Zh>抢杠</Zh></>, tai: '1', note: 'You win on the tile somebody was adding to a pong.' },
+      { name: 'Hu after a flower or gang', tai: '1', note: 'You win on the extra tile you draw after a gang or a bonus tile.' },
+      { name: <>Hu on the last tile <Zh>海底捞月</Zh></>, tai: '1', note: 'You draw the last tile of the hand and win with it.' },
+      { name: <>Qiang gang <Zh>抢杠</Zh></>, tai: '1', note: 'You win on the tile somebody was adding to a pong.' },
     ]} />
     <p>Zimo <Zh>自摸</Zh> is winning on a tile you drew. It adds no tai, but all three others pay.</p>
-    <h4>Limit hands</h4>
-    <p>Each of these is worth this table's limit of {rules.taiLimit} tai, whatever else is in the hand.</p>
+    <h4>Always the maximum</h4>
+    <p>Each of these is worth this table's maximum of {rules.taiLimit} tai, whatever else is in the hand.</p>
     <Patterns rows={[
       { name: <>Big three dragons <Zh>大三元</Zh></>, tai: rules.taiLimit, note: 'Pongs of all three dragons.' },
       { name: <>Big four winds <Zh>大四喜</Zh></>, tai: rules.taiLimit, note: 'Pongs of all four winds.' },
       { name: <>All honours <Zh>字一色</Zh></>, tai: rules.taiLimit, note: 'Only winds and dragons.' },
       { name: <>Pure terminals <Zh>清么九</Zh></>, tai: rules.taiLimit, note: 'Only 1s and 9s.' },
       { name: <>Pure green <Zh>绿一色</Zh></>, tai: rules.taiLimit, note: 'Only 2, 3, 4, 6 and 8 bamboo and Fa Cai.' },
-      { name: <>Four concealed triplets <Zh>四暗刻</Zh></>, tai: rules.taiLimit, note: 'Four pongs or gangs with none claimed. You must win by zimo, or on the pair.' },
-      { name: <>Nine gates <Zh>九莲宝灯</Zh></>, tai: rules.taiLimit, note: '1112345678999 of one suit and one more tile of it, with no claimed sets or gangs.' },
+      { name: <>Four concealed triplets <Zh>四暗刻</Zh></>, tai: rules.taiLimit, note: 'Four pongs or gangs, all from your own draws. You must win by zimo, or on the pair.' },
+      { name: <>Nine gates <Zh>九莲宝灯</Zh></>, tai: rules.taiLimit, note: '1112345678999 of one suit and one more tile of it, with no chi, pong or gang.' },
       { name: <>Thirteen Wonders <Zh>十三幺</Zh></>, tai: rules.taiLimit, note: 'One of every 1, 9, wind and dragon, and a second of any of them.' },
       { name: 'Eight flowers', tai: rules.taiLimit, note: 'All the flowers and seasons. You win at once, whatever is in your hand, and everyone pays as for a zimo.' },
       { name: <>Heavenly hand <Zh>天胡</Zh></>, tai: rules.taiLimit, note: 'You are the dealer and your first 14 tiles are a complete hand.' },
@@ -309,7 +310,7 @@ const Paying: Topic = ({ settings: { rules } }) => (
     <p>Each extra tai doubles what a win pays. You play for points only, not money.</p>
     <ul>
       <li><b>Zimo</b> <Zh>自摸</Zh>: the winner drew the tile, so all three others pay.</li>
-      <li><b>Shooter</b> <Zh>放炮</Zh>: the player who discarded the winning tile. If you rob a gang, the player making the gang is the shooter.</li>
+      <li><b>Shooter</b> <Zh>放炮</Zh>: the player who discarded the winning tile. In a qiang gang, the player making the gang is the shooter.</li>
     </ul>
     <Here>
       shooter pays all is {rules.shooterPaysAll ? 'on, so on a discard the shooter pays for everyone and the other two pay nothing' : 'off, so on a discard all three pay, and the shooter pays twice what each of the other two pays'}. The winner gets the same total either way.
@@ -323,28 +324,28 @@ const Paying: Topic = ({ settings: { rules } }) => (
       <thead><tr><th scope="col">You get</th><th scope="col">Each player pays</th></tr></thead>
       <tbody>
         <tr><th scope="row">Cat and rat, or rooster and centipede</th><td>2, or 4 if you were dealt both</td></tr>
-        <tr><th scope="row">The flower and the season of your seat</th><td>2, or 4 if you were dealt both</td></tr>
+        <tr><th scope="row">Both your own flowers</th><td>2, or 4 if you were dealt both</td></tr>
         <tr><th scope="row">All four animals</th><td>4 more, on top of the two pairs</td></tr>
         <tr><th scope="row">All four flowers, or all four seasons</th><td>4</td></tr>
         <tr><th scope="row">Gang that others can see</th><td>2</td></tr>
         <tr><th scope="row">Concealed gang</th><td>4</td></tr>
       </tbody>
     </table>
-    <p>Nobody pays for a robbed gang.</p>
+    <p>Nobody pays for a gang that somebody hu on.</p>
   </>
 );
 
 /** Keyed by setting, so that a new house rule cannot be added without explaining it */
 const MEANINGS: Record<ReturnType<typeof rowsFor>[number]['key'], string> = {
   minTai: 'The least a hand must be worth before you can hu. A higher minimum makes winning harder.',
-  taiLimit: 'The most a hand can count for. Limit hands always score exactly this. Each tai added to the limit doubles the biggest win.',
+  taiLimit: 'The most a hand can count for. Each extra tai here doubles the biggest win.',
   shooterPaysAll: 'On: whoever discards the winning tile pays for all three losers. Off: all three pay, and the shooter pays twice what each of the other two pays.',
   instantPayouts: 'On: players pay for gangs, animal pairs and sets of flowers as soon as they appear. Off: only winning a hand earns points.',
-  concealedHandTai: 'Extra tai for winning without claiming any sets.',
+  concealedHandTai: 'Extra tai for winning with no chi, pong or open gang.',
   winds: 'One wind ends when all four players have lost the deal once. A game of four winds does that four times.',
   startingPoints: 'What everyone begins with. You keep playing if you drop below zero.',
   turn: 'How long you have to discard. If it runs out, the tile you just drew is discarded for you.',
-  claim: 'How long you have to claim a discard. If it runs out, you pass.',
+  claim: 'How long you have to take a discard. If it runs out, you pass.',
 };
 
 const HouseRulesTopic: Topic = ({ settings }) => (
@@ -366,10 +367,10 @@ const Controls: Topic = ({ settings }) => (
     <h4>Tapping or clicking</h4>
     <ul>
       <li><b>Discard:</b> tap a tile to lift it, then tap it again. A double-click does the same.</li>
-      <li><b>Claim:</b> the buttons above your hand show every set you could make. The tile you would take has a red outline. Hu shows how many tai you would win with.</li>
+      <li><b>Chi, pong, gang, hu:</b> the buttons above your hand show every set you could make. The tile you would take has a gold outline. Hu shows how many tai you would win with.</li>
       <li><b>Tile names:</b> tap a tile on the table to see its name.</li>
-      <li><b>Bonus tiles:</b> tap the number beside a player's points to see their bonus tiles.</li>
-      <li><b>Menu:</b> the house rules, the sound and this guide.</li>
+      <li><b>Bonus tiles:</b> tap the number under a player's name to see their bonus tiles.</li>
+      <li><b>Menu:</b> everyone's points, the house rules, music, sound and this guide.</li>
     </ul>
     <h4>Keyboard</h4>
     <table className="keys">
@@ -381,9 +382,9 @@ const Controls: Topic = ({ settings }) => (
       </tbody>
     </table>
     <h4>Time</h4>
-    <p>Yellow marks whose turn it is and what you can do. The bar in the middle shows the time left.</p>
+    <p>Yellow marks whose turn it is and what you can do. The clock in the middle counts down your seconds.</p>
     <Here>
-      {settings.turn === null ? 'there is no limit on a turn' : `you have ${seconds(settings.turn)} for a turn`}, and {seconds(settings.claim)} to claim a tile.
+      {settings.turn === null ? 'there is no limit on a turn' : `you have ${seconds(settings.turn)} for a turn`}, and {seconds(settings.claim)} to take a tile.
     </Here>
     <p>The game goes on while you read this. If you lose your connection, a bot plays for you after 30 seconds until you come back.</p>
   </>
@@ -457,7 +458,7 @@ export function Guide({ settings, now, yours = false, close }: Props) {
       {close && (
         <div className="bar">
           <div className={yours ? 'now yours' : 'now'}>{now}</div>
-          <button onClick={close}>Close</button>
+          <IconButton icon="close" label="Close" onClick={close} />
         </div>
       )}
       <div className="topics" role="tablist" aria-label="Topics" ref={tabs} onKeyDown={onTabKey}>
@@ -496,9 +497,12 @@ export function markGuideSeen() {
 export function GuideButton({ open, toggle }: { open: boolean; toggle: () => void }) {
   const id = useId();
   const pointer = !seen && !open;
+  const label = open ? 'Back to seats' : 'How to play';
   return (
     <span className="guide-button">
-      <button aria-expanded={open} aria-describedby={pointer ? id : undefined} onClick={toggle}>{open ? 'Back to seats' : 'How to play'}</button>
+      <button className="icon" aria-label={label} title={label} aria-describedby={pointer ? id : undefined} onClick={toggle}>
+        <Icon icon={open ? 'back' : 'help'} />
+      </button>
       {pointer && <span className="pointer" id={id}>New to mahjong? Start here</span>}
     </span>
   );

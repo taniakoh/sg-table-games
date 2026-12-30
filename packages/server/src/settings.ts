@@ -10,4 +10,4 @@ export interface Settings {
 }
 
 export const TURN_OPTIONS: readonly (number | null)[] = [10_000, 20_000, 40_000, null];
-export const CLAIM_OPTIONS: readonly number[] = [5_000, 8_000, 12_000];
+export const CLAIM_OPTIONS: readonly number[] = [5_000, 8_000, 12_000, 15_000];

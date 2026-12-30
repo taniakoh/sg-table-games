@@ -3,6 +3,9 @@ import type { Kind, Tile } from './tiles.js';
 export type Seat = 0 | 1 | 2 | 3;
 export const SEATS: readonly Seat[] = [0, 1, 2, 3];
 
+/** Two dice, each 1 to 6 */
+export type Dice = [number, number];
+
 export interface HouseRules {
   minTai: number;
   taiLimit: number;
@@ -101,6 +104,8 @@ export interface GameState {
   /** 0 East to 3 North */
   prevailingWind: number;
   dealer: Seat;
+  /** The roll that picked the first dealer. Missing from games saved before there were dice. */
+  dice?: Dice;
   /** How many times the deal has passed in this wind */
   dealPasses: number;
   wall: Tile[];
@@ -122,6 +127,7 @@ export interface GameState {
 }
 
 export type GameEvent =
+  | { type: 'rolled'; dice: Dice; dealer: Seat }
   | { type: 'hand-started'; handNumber: number; dealer: Seat; prevailingWind: number }
   | { type: 'drew'; seat: Seat; tile: Tile | null; replacement: boolean }
   | { type: 'bonus'; seat: Seat; tile: Tile }

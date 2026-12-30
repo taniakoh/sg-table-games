@@ -35,11 +35,12 @@ A hand is won with four sets and a pair worth at least the minimum tai. Thirteen
 
 ### Hand flow
 
-1. The server shuffles and deals 13 tiles each. The dealer gets a 14th.
-2. Starting with the dealer, players reveal flowers and animals and draw replacements from the back of the wall. This repeats until no bonus tiles remain in hand.
-3. The dealer discards first. Play runs counterclockwise: draw, optionally win or gang, then discard.
-4. After each discard, eligible players may claim it.
-5. The hand ends on a win, or as a draw when 15 tiles are left in the wall. Whoever draws the last playable tile can win with it, but does not discard.
+1. When a game starts, the server rolls two dice to pick the first dealer. Add them and count round the table in playing order, with the first seat as 1: 5 and 9 pick the first seat, 2, 6 and 10 the second, 3, 7 and 11 the third, and 4, 8 and 12 the fourth. They are not rolled again in that game, and do not affect the wall.
+2. The server shuffles and deals 13 tiles each. The dealer gets a 14th.
+3. Starting with the dealer, players reveal flowers and animals and draw replacements from the back of the wall. This repeats until no bonus tiles remain in hand.
+4. The dealer discards first. Play runs counterclockwise: draw, optionally win or gang, then discard.
+5. After each discard, eligible players may claim it.
+6. The hand ends on a win, or as a draw when 15 tiles are left in the wall. Whoever draws the last playable tile can win with it, but does not discard.
 
 ### Claims
 
@@ -129,14 +130,14 @@ The host picks these in the lobby. They lock when the first hand is dealt, and e
 | Setting | Default | Options |
 | --- | --- | --- |
 | Minimum tai | 1 | 1 to 3 |
-| Tai limit | 5 | 5, 8, 10 |
+| Maximum tai | 5 | 5, 8, 10 |
 | Shooter pays all | On | On, off |
 | Instant payouts | On | On, off |
 | Extra tai for men qing (门清), a fully concealed hand | Off | Off, 1 |
 | Game length | One wind | One wind, four winds |
 | Starting points | 1,000 | 500, 1,000, 2,000 |
-| Turn timer | 20 seconds | 10, 20, 40, off |
-| Claim timer | 8 seconds | 5, 8, 12 |
+| Your turn (time to discard) | 20 seconds | 10, 20, 40, off |
+| Take tile (time to pong, chi or hu) | 15 seconds | 5, 8, 12, 15 |
 
 Points may go below zero, so nobody is knocked out mid-game. Limit hands always score the table’s limit.
 

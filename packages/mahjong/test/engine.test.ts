@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  IllegalAction, apply, createGame, eventFor, kindOf, legalActions, nextHand, timeoutAction, viewFor,
+  IllegalAction, apply, botAction, createGame, eventFor, firstDealer, kindOf, legalActions, nextHand, timeoutAction, viewFor,
   type Action, type GameState, type Seat,
 } from '../src/index.js';
+import { shuffledWall } from '../src/random.js';
 import { kind, table, testSeed, tileIn } from './helpers.js';
 
 const types = (s: GameState, seat: Seat) => [...new Set(legalActions(s, seat).map((a) => a.type))].sort();
@@ -160,9 +161,69 @@ describe('special deals', () => {
   });
 });
 
+describe('the first dealer', () => {
+  const rolls = Array.from({ length: 200 }, (_, i) => createGame({}, testSeed(i)));
+  it('is picked by counting the dice round the table from seat 0', () => {
+    const picks = { 2: 1, 3: 2, 4: 3, 5: 0, 6: 1, 7: 2, 8: 3, 9: 0, 10: 1, 11: 2, 12: 3 };
+    for (const [total, seat] of Object.entries(picks)) {
+      for (let a = 1; a <= 6; a++) {
+        const b = Number(total) - a;
+        if (b >= 1 && b <= 6) expect(firstDealer([a, b])).toBe(seat);
+      }
+    }
+  });
+  it('deals, holds 14 tiles, sits East and moves first', () => {
+    for (const { state, events } of rolls) {
+      const dealer = firstDealer(state.dice!);
+      expect(state).toMatchObject({ dealer, handNumber: 0, prevailingWind: 0, dealPasses: 0 });
+      expect(events[0]).toEqual({ type: 'rolled', dice: state.dice, dealer });
+      if (state.result) continue;
+      expect(state.turn).toBe(dealer);
+      expect(state.players.map((p) => p.hand.length)).toEqual([0, 1, 2, 3].map((s) => (s === dealer ? 14 : 13)));
+      expect(viewFor(state, 2).seats[dealer].wind).toBe(0);
+    }
+    expect(new Set(rolls.map((r) => r.state.dealer))).toEqual(new Set([0, 1, 2, 3]));
+    for (const die of [0, 1]) expect(new Set(rolls.map((r) => r.state.dice![die]))).toEqual(new Set([1, 2, 3, 4, 5, 6]));
+  });
+  it('is the same for the same seed, and everyone sees the roll', () => {
+    expect(createGame({}, testSeed(9)).state.dice).toEqual(createGame({}, testSeed(9)).state.dice);
+    const { state, events } = createGame({}, testSeed(9));
+    for (const s of [0, 1, 2, 3] as Seat[]) {
+      expect(viewFor(state, s).dice).toEqual(state.dice);
+      expect(eventFor(events[0], s)).toEqual(events[0]);
+    }
+    const { dice: _, ...older } = state;
+    expect(viewFor(older, 0).dice).toBeNull();
+  });
+  it('does not change the shuffle', () => {
+    // The first ten tiles for this seed before there were dice
+    expect(shuffledWall(testSeed(1), 0).slice(0, 10)).toEqual([22, 39, 131, 97, 115, 33, 1, 143, 80, 122]);
+  });
+  it('rolls once: later hands keep the roll and pass the deal as before', () => {
+    const { state } = rolls.find((r) => r.state.dealer === 3 && !r.state.result)!;
+    const next = nextHand({ ...state, phase: 'hand-over', result: { type: 'win', winner: 1, tile: 0, from: null, tai: 1, lines: [], payments: [0, 0, 0, 0] } });
+    expect(next.state).toMatchObject({ dealer: 0, dealPasses: 1, prevailingWind: 0, dice: state.dice });
+    expect(next.events.some((e) => e.type === 'rolled')).toBe(false);
+  });
+  it.each([0, 1, 2, 3] as Seat[])('a whole game ends after the deal has passed four times, starting from seat %i', (first) => {
+    let s = rolls.find((r) => r.state.dealer === first)!.state;
+    const dealers = [s.dealer];
+    for (;;) {
+      while (s.phase === 'turn' || s.phase === 'claim') {
+        const seat = ([0, 1, 2, 3] as Seat[]).find((x) => legalActions(s, x).length)!;
+        s = act(s, seat, botAction(viewFor(s, seat))!);
+      }
+      if (s.phase === 'game-over') break;
+      s = nextHand(s).state;
+      if (s.dealer !== dealers.at(-1)) dealers.push(s.dealer);
+    }
+    expect(dealers).toEqual([0, 1, 2, 3].map((n) => (first + n) % 4));
+  });
+});
+
 describe('dealer and rounds', () => {
   const ended = (winner: Seat | null, extra: Partial<GameState> = {}): GameState => ({
-    ...createGame({}, testSeed(3)).state, phase: 'hand-over', claim: null,
+    ...createGame({}, testSeed(3)).state, phase: 'hand-over', claim: null, dealer: 0,
     result: winner === null ? { type: 'draw' } : { type: 'win', winner, tile: 0, from: null, tai: 1, lines: [], payments: [0, 0, 0, 0] },
     ...extra,
   });
@@ -177,8 +238,9 @@ describe('dealer and rounds', () => {
 });
 
 describe('safety', () => {
+  const dealtBySeat0 = () => Array.from({ length: 50 }, (_, i) => createGame({}, testSeed(i)).state).find((s) => s.dealer === 0 && !s.result)!;
   it('rejects illegal actions and leaves the state untouched', () => {
-    const s = createGame({}, testSeed(5)).state;
+    const s = dealtBySeat0();
     const before = JSON.stringify(s);
     expect(() => apply(s, 1, { type: 'discard', tile: s.players[1].hand[0] })).toThrow(IllegalAction);
     expect(() => apply(s, 0, { type: 'discard', tile: s.players[1].hand[0] })).toThrow(IllegalAction);
@@ -188,18 +250,19 @@ describe('safety', () => {
     expect(JSON.stringify(s)).toBe(before);
   });
   it('a view does not change when hidden tiles change', () => {
-    const s = createGame({}, testSeed(6)).state;
+    // Seats 1 and 2 must hold the same number of tiles, so neither may deal.
+    const s = dealtBySeat0();
     const other = structuredClone(s);
     const swap = other.players[1].hand;
     other.players[1].hand = other.players[2].hand;
     other.players[2].hand = swap;
     other.wall.reverse();
-    other.seed = testSeed(7);
+    other.seed = testSeed(999);
     expect(viewFor(other, 0)).toEqual(viewFor(s, 0));
     expect(JSON.stringify(viewFor(s, 0))).not.toContain(s.seed);
   });
   it('timeouts discard the drawn tile or pass', () => {
-    const s = createGame({}, testSeed(8)).state;
+    const s = dealtBySeat0();
     expect(timeoutAction(s, 0)).toEqual({ type: 'discard', tile: s.drawn });
     expect(timeoutAction(s, 1)).toBeNull();
   });

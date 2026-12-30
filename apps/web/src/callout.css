@@ -1,0 +1,29 @@
+/* A call, such as pong, in front of whoever made it. It lies over the table for about a second and lets every tap through. */
+.callout {
+  --small: clamp(32px, 11vh, 68px);
+  position: fixed; z-index: 3; inset: 0 max(0px, 50vw - 600px); display: grid; place-items: center; pointer-events: none;
+}
+.callout > div { position: relative; display: grid; justify-items: center; animation: call-out var(--call) linear forwards; }
+/* Clear of the picture of whoever called, and of your hand */
+.callout.near { align-items: end; padding-bottom: calc(33vh + var(--bottom)); }
+.callout.far { align-items: start; padding-top: calc(17vh + var(--top)); }
+.callout.left { justify-items: start; padding-left: calc(15vw + var(--left)); }
+.callout.right { justify-items: end; padding-right: calc(15vw + var(--right)); }
+.three { position: relative; display: flex; gap: calc(var(--small) * 0.14); }
+.three .taken { position: relative; z-index: 1; }
+.callout .word { position: relative; z-index: 2; width: calc(var(--small) * 3); margin-top: calc(var(--small) * -0.04); overflow: visible; }
+
+/* The pair is there first. When the taken tile lands between them, they jump and the word appears. */
+.held { animation: call-hop 0.24s var(--fly) ease-out; }
+.word { animation: call-pop 0.28s var(--fly) cubic-bezier(0.2, 1.8, 0.4, 1) backwards; }
+@keyframes call-pop { from { transform: scale(0.2); opacity: 0; } 40% { opacity: 1; } }
+@keyframes call-hop { 40% { transform: translateY(-16%); } }
+@keyframes call-out { 0%, 86% { opacity: 1; } 100% { opacity: 0; } }
+/* It still appears and leaves, but nothing moves. */
+@media (prefers-reduced-motion: reduce) { .callout *, .callout > div { animation: none; } }
+
+/* On an upright phone the players at the sides sit near the top. */
+@media (max-width: 663px) {
+  .callout { --small: 40px; }
+  .callout.left, .callout.right { align-items: start; padding: calc(30vh + var(--top)) 24px 0; }
+}

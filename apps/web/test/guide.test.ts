@@ -6,7 +6,7 @@ import { EXAMPLES, LIMIT_HANDS, TOPICS } from '../src/Guide.js';
 
 const text = (name: string, rules: Partial<HouseRules> = {}) =>
   renderToStaticMarkup(createElement(TOPICS.find((t) => t.name === name)!.Body, {
-    settings: { rules: { ...DEFAULT_RULES, ...rules }, turn: 20_000, claim: 8_000 },
+    settings: { rules: { ...DEFAULT_RULES, ...rules }, turn: 20_000, claim: 15_000 },
   })).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 const score = (sets: number[][]) => {
@@ -51,8 +51,8 @@ describe('the table’s settings', () => {
 
   it('follows the other house rules', () => {
     expect(text('Goal', { minTai: 3 })).toContain('at least 3 tai');
-    expect(text('Tai', { taiLimit: 8 })).toContain('anything over 8 counts as 8');
-    expect(text('Cheat sheet', { minTai: 2, taiLimit: 8 })).toContain('at least 2 tai to hu, and 8 is the most');
+    expect(text('Tai', { taiLimit: 8 })).toContain('8 is the maximum');
+    expect(text('Cheat sheet', { minTai: 2, taiLimit: 8 })).toContain('at least 2 tai to hu, and 8 is the maximum');
     expect(text('Cheat sheet')).not.toContain('门清');
     expect(text('Cheat sheet', { concealedHandTai: 1 })).toContain('门清');
     expect(text('Tai')).toContain('门清 Off');
@@ -64,6 +64,6 @@ describe('the table’s settings', () => {
 
 it('opens on the cheat sheet', () => expect(TOPICS[0].name).toBe('Cheat sheet'));
 
-it('uses Singapore terms', () => {
-  for (const { name } of TOPICS) expect(text(name)).not.toMatch(/kong|self-draw|discarder|\bdots\b|flush/i);
+it('uses Singapore terms and plain words', () => {
+  for (const { name } of TOPICS) expect(text(name)).not.toMatch(/kong|self-draw|discarder|\bdots\b|flush|claim|prevailing|seat wind|seat flower|replacement|robb/i);
 });

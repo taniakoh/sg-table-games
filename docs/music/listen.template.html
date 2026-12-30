@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahjong table music</title>
+<style>
+  body { margin: 0; background: #f3ead6; color: #2b2a24; font: 17px/1.5 Georgia, serif; }
+  main { max-width: 36rem; margin: 0 auto; padding: 2rem 1rem; }
+  h1 { font-size: 1.7rem; margin: 0 0 .5rem; }
+  h2 { font-size: 1.2rem; margin: 0; }
+  p { margin: .2rem 0 0; }
+  section { display: flex; gap: 1rem; align-items: center; padding: 1rem 0; border-top: 1px solid #b9ab8a; }
+  section div { flex: 1; }
+  button { min-width: 5.5rem; min-height: 44px; font: inherit; color: #fff; background: #1f5c4a; border: 0; border-radius: 6px; cursor: pointer; }
+  button[aria-pressed=true] { background: #9c2f22; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #d08a1d; outline-offset: 2px; }
+  label { display: flex; gap: .75rem; align-items: center; min-height: 44px; }
+  input[type=range] { flex: 1; accent-color: #1f5c4a; }
+  input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: #1f5c4a; }
+</style>
+<main>
+  <h1>Mahjong table music</h1>
+  <p>Three original loops. Set the volume to where you would keep it while talking.</p>
+  <label>Volume <input id="volume" type="range" min="0" max="100" value="45"></label>
+  <label><input id="tiles" type="checkbox"> Add tile sounds, as in a game</label>
+  <div id="list"></div>
+  <p id="status" role="status"></p>
+</main>
+<script type="module">
+/* SYNTH */
+const $ = (id) => document.getElementById(id), made = new Map();
+let audio, out, playing = null, source = null, wanted = 0;
+const level = () => ($('volume').value / 100) ** 2;
+$('volume').oninput = () => { if (out) out.gain.value = level(); };
+
+function mark() { for (const b of document.querySelectorAll('button')) { const on = b.id === playing; b.textContent = on ? 'Stop' : 'Play'; b.setAttribute('aria-pressed', on); } }
+function stop() { source?.stop(); source = null; playing = null; mark(); }
+
+async function start(piece) {
+  const me = ++wanted, same = playing === piece.id;
+  stop();
+  if (same) { $('status').textContent = ''; return; }
+  audio ??= new AudioContext();
+  audio.resume();
+  if (!out) { out = audio.createGain(); out.gain.value = level(); out.connect(audio.destination); }
+  playing = piece.id; mark();
+  if (!made.has(piece.id)) {
+    $('status').textContent = 'Getting the band ready. This takes a few seconds.';
+    await new Promise((r) => setTimeout(r, 50));
+    const [l, r] = render(piece), buffer = audio.createBuffer(2, l.length, 44100);
+    buffer.copyToChannel(l, 0); buffer.copyToChannel(r, 1);
+    made.set(piece.id, buffer);
+  }
+  if (me !== wanted) return;
+  $('status').textContent = '';
+  source = audio.createBufferSource();
+  source.buffer = made.get(piece.id); source.loop = true; source.connect(out); source.start();
+}
+
+// The discard sound from apps/web/src/sound.ts, at its in-game level
+function clack() {
+  const t = audio.currentTime + 0.01, pitch = 2400 + Math.random() * 500, b = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.05), audio.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 6;
+  const fade = (length, v) => { const g = audio.createGain(); g.gain.setValueAtTime(v * 0.22, t); g.gain.exponentialRampToValueAtTime(0.0001, t + length); g.connect(audio.destination); return g; };
+  const s = audio.createBufferSource(), f = audio.createBiquadFilter(), o = audio.createOscillator();
+  s.buffer = b; f.type = 'bandpass'; f.frequency.value = pitch; f.Q.value = 1.4; s.connect(f).connect(fade(0.05, 2.2)); s.start(t);
+  o.type = 'triangle'; o.frequency.value = pitch * 0.42; o.connect(fade(0.04, 0.5)); o.start(t); o.stop(t + 0.04);
+}
+(function next() { setTimeout(() => { if (source && $('tiles').checked) clack(); next(); }, 1500 + Math.random() * 2500); })();
+
+for (const piece of PIECES) {
+  const row = document.createElement('section');
+  row.innerHTML = `<div><h2 id="${piece.id}-name">${piece.title}</h2><p>${piece.about}</p></div><button id="${piece.id}" aria-pressed="false" aria-describedby="${piece.id}-name">Play</button>`;
+  row.querySelector('button').onclick = () => start(piece);
+  $('list').append(row);
+}
+</script>
+</html>

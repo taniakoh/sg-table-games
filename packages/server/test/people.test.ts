@@ -10,6 +10,13 @@ const version = (p: Player) => p.latest!.game!.version;
 const settings: Settings = { rules: { ...DEFAULT_RULES, minTai: 2, startingPoints: 500 }, turn: null, claim: 5_000 };
 const rules = (p: Player, s: unknown = settings) => p.sendRaw(JSON.stringify({ type: 'lobby', op: 'rules', settings: s }));
 const visitor = (server: Server, id: string) => new Player(server.url.href, id).join();
+/** Four people, so that no bot can move. The dice pick who deals; they come first, then the others. */
+async function dealerFirst(server: Server, id: string): Promise<[Player, ...Player[]]> {
+  const players = await server.seated(id, 4);
+  await begin(players);
+  const dealer = players[players[0].latest!.game!.turn];
+  return [dealer, ...players.filter((p) => p !== dealer)];
+}
 const finish = (p: Player) => p.until(() => p.latest?.game?.phase === 'game-over', 'the end of the game', 60_000);
 
 describe('hosts and house rules', () => {
@@ -66,29 +73,31 @@ describe('dropping out', () => {
 
   it('has a bot play for someone who is gone, until they come back', async () => {
     const id = server.newTable();
-    const [gone, here] = await server.seated(id, 2);
-    await begin([gone, here]);
-    // Seat 0 deals, so nothing can move until somebody plays for them.
+    // They deal, so nothing can move until somebody plays for them.
+    const [gone, ...others] = await dealerFirst(server, id);
+    const [here] = others;
+    const seat = table(gone).you!;
     const before = version(here);
     gone.close();
-    await here.until(() => !table(here).seats[0].connected, 'the drop');
-    expect(table(here).seats[0].away).toBe(false);
+    await here.until(() => !table(here).seats[seat].connected, 'the drop');
+    expect(table(here).seats[seat].away).toBe(false);
     expect(version(here)).toBe(before);
-    await here.until(() => table(here).seats[0].away && version(here) > before, 'a bot to play for them');
+    await here.until(() => table(here).seats[seat].away && version(here) > before, 'a bot to play for them');
 
     const back = await new Player(server.url.href, id, gone.token).join();
-    expect(table(back)).toMatchObject({ you: 0, seats: [{ away: false, bot: false }, {}, {}, {}] });
-    expect(back.latest!.game!.seats[0].hand).not.toBeNull();
+    expect(table(back).you).toBe(seat);
+    expect(table(back).seats[seat]).toMatchObject({ away: false, bot: false });
+    expect(back.latest!.game!.seats[seat].hand).not.toBeNull();
     // It is theirs again: the game now stops and waits for them.
-    here.play();
-    here.brain = (v) => v.legal.find((a) => a.type === 'pass') ?? v.legal.find((a) => a.type === 'discard') ?? null;
-    here.play();
+    for (const p of others) {
+      p.brain = (v) => v.legal.find((a) => a.type === 'pass') ?? v.legal.find((a) => a.type === 'discard') ?? null;
+      p.play();
+    }
     await back.until(() => back.latest!.game!.legal.length > 0 || back.latest!.game!.phase === 'hand-over', 'their next decision', 20_000);
     const theirs = version(back);
     await wait(300);
     expect(version(back)).toBe(theirs);
-    back.close();
-    here.close();
+    for (const p of [back, ...others]) p.close();
   }, 30_000);
 
   it('finishes a game around someone who never returns', async () => {
@@ -103,10 +112,10 @@ describe('dropping out', () => {
 
   it('stops the clock when everyone is gone, then closes the table', async () => {
     const id = server.newTable();
-    const [me] = await server.seated(id, 1);
-    await begin([me]);
+    const players = await dealerFirst(server, id);
+    const [me] = players;
     const before = me.latest!;
-    me.close();
+    for (const p of players) p.close();
     await wait(900);
     await me.reconnect();
     expect(me.latest!.game).toEqual(before.game);
@@ -120,8 +129,7 @@ describe('dropping out', () => {
 
   it('holds seats through a restart', async () => {
     const id = server.newTable();
-    const [me] = await server.seated(id, 1);
-    await begin([me]);
+    const [me] = await dealerFirst(server, id);
     const before = me.latest!.game!;
     await server.restart(id);
     await vi.waitFor(() => expect(me.dropped).toBe(true), 4_000);

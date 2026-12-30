@@ -29,7 +29,7 @@ nextHand(state);               // when state.phase is 'hand-over'
 
 `GameState` is plain JSON, so it can be saved after every action.
 
-`RULE_OPTIONS` lists the choices for each house rule. `best` in the state and view is the highest-scoring win so far; the first keeps the title if another equals it. `latestDiscard` is the last tile discarded this hand, or null once somebody claims it.
+`RULE_OPTIONS` lists the choices for each house rule. `best` in the state and view is the highest-scoring win so far; the first keeps the title if another equals it. `dice` is the roll that picked the first dealer, or null in a game saved before there were dice. `latestDiscard` is the last tile discarded this hand, or null once somebody claims it.
 
 ## What the server must do
 
