@@ -1,6 +1,6 @@
 # SG Table Games
 
-Singapore table games for friends, played inside a Discord call. Mahjong comes first. "SG Table Games" is a working title.
+Singapore table games for friends, played inside a Discord call. Mahjong comes first.
 
 | Path | What it is | Status |
 | --- | --- | --- |
@@ -23,6 +23,7 @@ npm run play      # or watch four automated players finish a hand
 - [Milestone 2 brief](docs/milestone-2.md)
 - [Milestone 3 brief](docs/milestone-3.md)
 - [Milestone 4 brief](docs/milestone-4.md)
+- [Milestone 5 brief](docs/milestone-5.md)
 - [Discord setup](docs/discord-setup.md)
 - [Mahjong engine guide](packages/mahjong/README.md)
 - [Server guide](packages/server/README.md)

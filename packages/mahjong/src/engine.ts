@@ -121,7 +121,7 @@ function deal(state: GameState, events: GameEvent[]) {
   state.wall = shuffledWall(state.seed, state.handNumber);
   Object.assign(state, {
     phase: 'turn', turn: state.dealer, drawn: null, drawnAsReplacement: false,
-    discardCount: 0, interrupted: false, claim: null, result: null,
+    discardCount: 0, interrupted: false, claim: null, result: null, latestDiscard: null,
   });
   events.push({ type: 'hand-started', handNumber: state.handNumber, dealer: state.dealer, prevailingWind: state.prevailingWind });
   for (const p of state.players) {
@@ -202,6 +202,7 @@ function takeTurn(state: GameState, seat: Seat, action: Action, events: GameEven
     case 'discard': {
       p.hand.splice(p.hand.indexOf(action.tile), 1);
       p.discards.push(action.tile);
+      state.latestDiscard = action.tile;
       p.barred = [kindOf(action.tile)];
       state.drawn = null;
       state.discardCount++;
@@ -331,6 +332,7 @@ function resolveClaim(state: GameState, events: GameEvent[]) {
     : p.hand.filter((t) => kindOf(t) === kind).slice(0, action.type === 'pong' ? 2 : 3);
   p.hand = p.hand.filter((t) => !used.includes(t));
   state.players[claim.from].discards.pop();
+  state.latestDiscard = null;
   const tiles = [...used, claim.tile].sort((a, b) => a - b);
   const meld: Meld = {
     type: action.type as Meld['type'], kind: kindOf(tiles[0]), tiles, concealed: false, from: claim.from,

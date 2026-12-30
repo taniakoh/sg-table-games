@@ -1,38 +1,27 @@
-import { EAST, FLOWER, CAT, SEASON, isDragon, kindOf, rankOf, suitOf, type Tile } from '@sg-table-games/mahjong';
+import { CAT, EAST, FLOWER, SEASON, kindOf, rankOf, type Tile } from '@sg-table-games/mahjong';
+import { SuitPicture, Symbol } from './Art.js';
 import { tileName } from './names.js';
 
-const SUITS = [['筒', 'dots'], ['索', 'bamboo'], ['萬', 'characters']] as const;
-const HONOURS = ['東', '南', '西', '北', '中', '發', '白'];
-const DRAGONS = ['red', 'green', 'white'];
-const ANIMALS = ['貓', '鼠', '雞', '蜈'];
-
-function face(tile: Tile): { number?: number; sign: string; look: string } {
+/** The printed side only. Give the element around it a name. Big tiles show the whole picture; tiles without a number add their English name. */
+export function TileFace({ tile, big = false }: { tile: Tile; big?: boolean }) {
   const k = kindOf(tile);
-  if (k < EAST) {
-    const [sign, look] = SUITS[suitOf(k)];
-    return { number: rankOf(k), sign, look };
-  }
-  if (k < FLOWER) return { sign: HONOURS[k - EAST], look: isDragon(k) ? DRAGONS[k - EAST - 4] : 'ink' };
-  if (k < SEASON) return { number: k - FLOWER + 1, sign: '花', look: 'bonus' };
-  if (k < CAT) return { number: k - SEASON + 1, sign: '季', look: 'bonus' };
-  return { sign: ANIMALS[k - CAT], look: 'bonus' };
-}
-
-/** The printed side only. Give the element around it a name. */
-export function TileFace({ tile }: { tile: Tile }) {
-  const { number, sign, look } = face(tile);
+  if (big && k < EAST) return <span className="face" aria-hidden="true"><SuitPicture kind={k} /></span>;
+  const number = k < EAST ? rankOf(k) : k < FLOWER || k >= CAT ? null : k < SEASON ? k - FLOWER + 1 : k - SEASON + 1;
+  const look = k < EAST ? ['dots', 'bamboo', 'characters'][Math.floor(k / 9)] : k < SEASON ? 'flower' : 'season';
   return (
-    <span className={`face ${look}`} lang="zh-Hant" aria-hidden="true">
-      {number !== undefined && <b>{number}</b>}
-      <span>{sign}</span>
+    <span className={`face ${look}`} aria-hidden="true">
+      {number !== null && <b>{number}</b>}
+      <Symbol kind={k} />
+      {number === null && <small>{tileName(tile)}</small>}
     </span>
   );
 }
 
-/** A small tile on the table. */
-export function SmallTile({ tile, marked = false }: { tile: Tile; marked?: boolean }) {
+/** A small tile on the table. `marked` stands out more than `latest`. */
+export function SmallTile({ tile, marked = false, latest = false }: { tile: Tile; marked?: boolean; latest?: boolean }) {
+  const name = latest ? `${tileName(tile)}, latest discard` : tileName(tile);
   return (
-    <span className={marked ? 'tile marked' : 'tile'} role="img" aria-label={tileName(tile)} title={tileName(tile)}>
+    <span className={marked ? 'tile marked' : latest ? 'tile latest' : 'tile'} role="img" aria-label={name} title={name}>
       <TileFace tile={tile} />
     </span>
   );

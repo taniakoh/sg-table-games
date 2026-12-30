@@ -1,0 +1,98 @@
+import type { PlayerView } from '@sg-table-games/mahjong';
+
+/** Every sound is made here from noise and tones, so there are no recordings to license or load. */
+export type Cue = 'discard' | 'claim' | 'turn' | 'win' | 'draw';
+
+const tilesClaimed = (g: PlayerView) => g.seats.reduce((n, s) => n + s.melds.reduce((m, set) => m + (set.tiles.length || 4), 0), 0);
+
+/** What to play when the view changes. Everything here can also be seen on the table. */
+export function cuesFor(was: PlayerView | null, now: PlayerView | null): Cue[] {
+  if (!was || !now || was.version === now.version) return [];
+  if (now.result) return was.result ? [] : [now.result.type === 'win' ? 'win' : 'draw'];
+  if (was.result) return [];
+  const cues: Cue[] = [];
+  if (tilesClaimed(now) > tilesClaimed(was)) cues.push('claim');
+  else if (now.latestDiscard !== null && now.latestDiscard !== was.latestDiscard) cues.push('discard');
+  // Also for a claim, which runs out sooner than a turn.
+  if (now.legal.length && !was.legal.length) cues.push('turn');
+  return cues;
+}
+
+const KEY = 'sound';
+/** Kept low, because people are talking over it. */
+const VOLUME = 0.22;
+
+let on = read();
+let audio: AudioContext | null = null;
+const listeners = new Set<() => void>();
+
+/** Storage can be blocked inside Discord. The choice then lasts until the game is closed. */
+function read(): boolean {
+  try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; }
+}
+
+export const soundOn = () => on;
+export const onSoundChange = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+
+export function setSound(value: boolean) {
+  on = value;
+  try { localStorage.setItem(KEY, value ? 'on' : 'off'); } catch { /* see read() */ }
+  listeners.forEach((f) => f());
+  if (value) { wake(); play('discard'); }
+}
+
+/** Browsers only allow sound after a tap or a key press, and phones can pause it again. */
+function wake() {
+  if (!on) return;
+  audio ??= new AudioContext();
+  if (audio.state !== 'running') audio.resume().catch(() => {});
+}
+if (typeof window !== 'undefined') for (const type of ['pointerup', 'keydown']) window.addEventListener(type, wake);
+
+/** One hard tile hitting a stone table: a burst of filtered noise and a short knock. */
+function clack(a: AudioContext, at: number, pitch: number, level = 1) {
+  const noise = a.createBuffer(1, Math.ceil(a.sampleRate * 0.05), a.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 6;
+  const source = a.createBufferSource();
+  source.buffer = noise;
+  const filter = a.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = pitch;
+  filter.Q.value = 1.4;
+  source.connect(filter).connect(fade(a, at, 0.05, 2.2 * level));
+  source.start(at);
+  tone(a, at, pitch * 0.42, 0.04, 0.5 * level);
+}
+
+function tone(a: AudioContext, at: number, frequency: number, length: number, level: number) {
+  const o = a.createOscillator();
+  o.type = 'triangle';
+  o.frequency.value = frequency;
+  o.connect(fade(a, at, length, level));
+  o.start(at);
+  o.stop(at + length);
+}
+
+function fade(a: AudioContext, at: number, length: number, level: number) {
+  const gain = a.createGain();
+  gain.gain.setValueAtTime(level * VOLUME, at);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  gain.connect(a.destination);
+  return gain;
+}
+
+export function play(cue: Cue) {
+  const a = audio;
+  if (!on || !a || a.state !== 'running') return;
+  const t = a.currentTime + 0.01;
+  switch (cue) {
+    case 'discard': return clack(a, t, 2400 + Math.random() * 500);
+    case 'claim': return [0, 0.07, 0.13].forEach((d, i) => clack(a, t + d, 2000 + i * 350, 0.8));
+    case 'turn': return [[0.12, 660], [0.24, 880]].forEach(([d, f]) => tone(a, t + d, f, 0.22, 0.5));
+    case 'win':
+      [523, 659, 784, 1047].forEach((f, i) => tone(a, t + 0.15 + i * 0.11, f, 0.45, 0.5));
+      return [0, 0.05, 0.09].forEach((d) => clack(a, t + d, 1900, 0.8));
+    case 'draw': return [[0, 392], [0.18, 330]].forEach(([d, f]) => tone(a, t + d, f, 0.4, 0.45));
+  }
+}

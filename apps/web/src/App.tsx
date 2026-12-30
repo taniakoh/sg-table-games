@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { ERRORS } from './names.js';
+import { useEffect, useRef, useState } from 'react';
+import { ERRORS, announcement } from './names.js';
 import { HandResult } from './HandResult.js';
 import { Lobby } from './Lobby.js';
 import { browserSession, discordSession, inDiscord, type Session } from './session.js';
+import { cuesFor, play } from './sound.js';
 import { Table } from './Table.js';
 import { useTable } from './useTable.js';
 
@@ -30,10 +31,21 @@ export function App() {
 function Game({ session }: { session: Session }) {
   const { current, status, error, waiting, act, lobby } = useTable(session);
 
+  const game = current?.game ?? null;
+  const last = useRef(game);
+  useEffect(() => {
+    cuesFor(last.current, game).forEach(play);
+    last.current = game;
+  }, [game]);
+
   return (
     <main>
       <p role="status">
         {status === 'lost' ? 'Connection lost. Reconnecting…' : error && ERRORS[error]}
+      </p>
+      {/* Always on the page, because screen readers only announce changes to something already there. */}
+      <p className="announcement" aria-live="polite">
+        {status === 'live' && current?.game && announcement(current.table, current.game)}
       </p>
       {!current && status === 'joining' && !error && <p className="joining">Joining the table…</p>}
       {/* Shows the last known table while reconnecting, with every button off. */}

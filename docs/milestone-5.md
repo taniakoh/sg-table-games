@@ -1,0 +1,39 @@
+# Milestone 5: public release
+
+Final art and sound, a privacy policy and terms, then verification and discovery.
+
+## Done when
+
+- [ ] The app is verified and can be launched in a server with 25 or more members.
+- [x] Every picture and sound is original, so nothing needs a licence or credit.
+- [ ] The privacy policy and terms are public.
+
+Milestones 3 and 4 still need their group game with real people. Play it before applying, because reviewers may open the game.
+
+## Look and sound
+
+- The name stays SG Table Games.
+- The look is a void deck in the afternoon: painted walls, terrazzo tables with mosaic edges, a patch of sun. `apps/web/src/style.css` holds the colours. All text has a contrast of at least 4.5:1.
+- `apps/web/src/Art.tsx` draws all 46 faces. The Chinese characters are strokes, so they do not depend on a device's fonts. 1 bamboo is a mynah.
+- Big tiles in your hand show the whole picture. Small ones show a number and a symbol, to stay readable at 28 px.
+- `apps/web/src/sound.ts` makes every sound from noise and tones. There is no music. The Sound button is remembered on the device.
+
+## Pages
+
+`apps/web/public` holds the privacy policy and terms, served at `/privacy` and `/terms`. They describe what the server does today. Change them in the same commit as anything that stores, shares or logs more about a player. Nobody with legal training has reviewed them.
+
+## Discord steps, for the app's owner
+
+Discord's help pages could not be read automatically, so the portal's own checklist has the final say.
+
+1. Release the game, then open `/privacy` and `/terms` on the live address.
+2. In the [Developer Portal](https://discord.com/developers/applications), under General Information, add the icon, a description and both page addresses.
+3. Under Activities, Art Assets, upload `cover.png` and `background.png` from `docs/listing`. Keep `cover-with-chui-niu.png` until that game can be played, because the listing should only show what people get. A preview video is optional: 640 x 360 mp4, under 10 seconds and 1 MB.
+4. Open App Verification and complete its list. It includes confirming the owner's identity, which only the owner can do.
+5. Once verified, open Discovery, Discovery Status and complete that list. The listing can take a day to appear.
+
+Leave the Gambling label off while the game is points only: [Discord defines gambling](https://discord.com/safety/gambling-policy-explainer) as staking something of value. Labelled apps are [adults only and hidden from discovery](https://docs.discord.com/developers/platform/age-restricted-labels-for-apps). Discord makes the final decision and there is an appeal link.
+
+## Not in this milestone
+
+Chui Niu, music, tile themes, tile movement animations, statistics.

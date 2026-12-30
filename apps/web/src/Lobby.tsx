@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Rules } from './Rules.js';
+import { SoundButton } from './SoundButton.js';
 import type { LobbyMessage } from './useTable.js';
 
 interface Props { title: string; table: Snapshot['table']; lobby: (m: LobbyMessage) => void }
@@ -24,6 +25,7 @@ export function Lobby({ title, table, lobby }: Props) {
       <header>
         <h1>{title}</h1>
         <button aria-expanded={showRules} onClick={() => setShowRules(!showRules)}>{showRules ? 'Back to seats' : 'House rules'}</button>
+        <SoundButton />
       </header>
       {showRules ? (
         <>

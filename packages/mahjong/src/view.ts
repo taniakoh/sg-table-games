@@ -32,6 +32,8 @@ export interface PlayerView {
   tilesLeft: number;
   /** The tile you may claim */
   claimable: { tile: Tile; from: Seat } | null;
+  /** The last tile discarded, while it is still on the table */
+  latestDiscard: Tile | null;
   legal: Action[];
   /** Tai you would score by choosing hu now */
   winning: Score | null;
@@ -60,6 +62,7 @@ export function viewFor(state: GameState, seat: Seat): PlayerView {
     drawn: state.turn === seat && state.phase === 'turn' ? state.drawn : null,
     tilesLeft: Math.max(0, state.wall.length - DEAD_WALL),
     claimable: state.claim && legal.length ? { tile: state.claim.tile, from: state.claim.from } : null,
+    latestDiscard: state.latestDiscard ?? null,
     legal,
     winning: availableWin(state, seat),
     seats: SEATS.map((s) => {

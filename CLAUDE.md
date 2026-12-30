@@ -1,6 +1,6 @@
 # SG Table Games
 
-Singapore table games as one Discord Activity, starting with mahjong. Read `docs/games.md` for the plan, `docs/mahjong-spec.md` for the product and `docs/milestone-4.md` for the current work. If the spec disagrees with the engine's tests, ask.
+Singapore table games as one Discord Activity, starting with mahjong. Read `docs/games.md` for the plan, `docs/mahjong-spec.md` for the product and `docs/milestone-5.md` for the current work. If the spec disagrees with the engine's tests, ask.
 
 ## Commands
 
