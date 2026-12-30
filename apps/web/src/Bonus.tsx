@@ -18,11 +18,13 @@ const PLACE = { time: 850, lands: 0.82, apart: 130 };
 
 const shown = (game: PlayerView) => game.seats.flatMap((s) => s.bonus);
 
+/** True until the first move of a hand */
+export const unplayed = (game: PlayerView) => game.latestDiscard === null && !game.seats.some((s) => s.discards.length || s.melds.length);
+
 /** The bonus tiles to show being placed. `seen` is null when the table first appears: only a hand nobody has played in is new. */
 export function newBonus(seen: ReadonlySet<Tile> | null, game: PlayerView): Tile[] {
   if (seen) return shown(game).filter((t) => !seen.has(t));
-  const played = game.latestDiscard !== null || game.seats.some((s) => s.discards.length || s.melds.length);
-  return played ? [] : shown(game);
+  return unplayed(game) ? shown(game) : [];
 }
 
 /** Holds each new bonus tile up in front of its owner, large, and then lays it down beside them. */

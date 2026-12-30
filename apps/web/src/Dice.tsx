@@ -6,7 +6,7 @@ import { playerName } from './names.js';
 import { play } from './sound.js';
 import './dice.css';
 
-/** Milliseconds. The longest roll, 12, must end before the server's `opening` time does. */
+/** Milliseconds. The longest roll, 12, and the deal after it must end before the server's `opening` time does. */
 export const TIMES = { tumble: 1150, step: 110, hold: 1700 };
 
 /** True if a game has just begun in front of this player. Someone who joins or comes back later does not see the roll. */
@@ -86,7 +86,7 @@ export function Dice({ table, game, done }: Props) {
 
 /** Which of the nine places on a face have a pip */
 const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
-/** How to turn the die so that each number faces you. Opposite faces add up to 7. */
+/** How to turn the die so that each number ends up on top, once dice.css has tipped it. Opposite faces add up to 7. */
 const TURNS = [[0, 0], [-90, 0], [0, -90], [0, 90], [90, 0], [0, 180]];
 
 function Die({ value }: { value: number }) {

@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "apps/web/src/deal.css"
+        ],
+        "createdAt": "2026-12-30T16:57:07.347Z",
+        "reason": "Claude decided: the inset ivory edge is the side of a face-down mahjong tile, as on .tile.back in style.css, not a card accent"
+      }
+    ]
+  }
+}

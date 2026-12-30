@@ -57,8 +57,12 @@ export const samePrompt = (before: GameState, after: GameState): boolean =>
 export const needsPause = (before: GameState, action: Action): boolean =>
   before.phase === 'turn' && (action.type === 'discard' || action.type === 'kong');
 
-/** True if everyone is shown something before the first move: the dice that pick the dealer. */
-export const hasOpening = (step: Step): boolean => step.events.some((e) => e.type === 'rolled');
+/** What everyone is shown before the first move: the dice and the deal in a new game, only the deal in a later hand. A hand that ends while it is dealt goes straight to its result. */
+export function openingOf({ state, events }: Step): 'opening' | 'deal' | null {
+  if (stage(state) !== 'turn') return null;
+  if (events.some((e) => e.type === 'rolled')) return 'opening';
+  return events.some((e) => e.type === 'hand-started') ? 'deal' : null;
+}
 
 export const view = (state: GameState, seat: Seat): PlayerView => viewFor(state, seat);
 export const filterEvent = (event: GameEvent, seat: Seat): GameEvent => eventFor(event, seat);
