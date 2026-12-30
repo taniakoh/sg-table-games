@@ -3,7 +3,7 @@ import { CAT, EAST, FLOWER, RED, SEASON, WHITE, rankOf, suitOf, type Kind } from
 
 /**
  * Every tile face, drawn for this game. The characters are strokes, not a font, so they look the same on every device.
- * Symbols fill a 40 x 40 square. Pictures, for the big tiles in your hand, are 40 x 52.
+ * Symbols fill a 40 x 40 square. Pictures, for the big tiles in your hand, are 40 x 52 and add a figure in the corner.
  */
 const BLUE = '#1d4fa3';
 const GREEN = '#14713c';
@@ -23,31 +23,17 @@ const HONOURS = [
   'M7 6H16Q14 13 5 17M9 10L13 13M24 4Q26 12 35 16M34 5L28 10M6 20H16V25H7V30H17V35Q17 38 12 37M23 20V23Q23 26 20 27M23 20H31V25H35M21 30H33Q30 36 20 39M23 31Q28 37 35 39',
 ];
 
-const NUMERALS = [
-  'M5 20H35', 'M10 11H30M5 30H35', 'M8 7H32M11 20H29M5 33H35',
-  'M6 8H34V33H6ZM15 9V17Q15 23 10 26M24 9V20Q24 24 30 24', 'M7 7H33M19 7L15 34M10 19H28V34M4 34H36',
-  'M20 3V10M5 14H35M15 20L7 35M25 20L33 35', 'M5 21L35 14M17 5V29Q17 34 22 34H34V28',
-  'M16 8Q15 24 5 34M23 7Q25 24 35 34', 'M5 14H26V30Q26 35 30 35H35V29M15 4V14Q15 28 5 36',
-];
+/** Figures and wind letters, 14 x 20 */
+const FIGURES: Record<string, string> = {
+  1: 'M2.5 4.5L8 0V20', 2: 'M1 5Q1 0 7 0Q13 0 13 5.5Q13 9 8 13L1 20H13', 3: 'M1 3Q3 0 7 0Q12 0 12 5Q12 9 6 9Q13 9 13 14.5Q13 20 7 20Q2 20 .5 16.5',
+  4: 'M10 20V0L0 14H14', 5: 'M12 0H3L2 9Q4 7 7 7Q13 7 13 13.5Q13 20 7 20Q2 20 1 16.5', 6: 'M11 0Q1 4 1 13.5Q1 20 7 20Q13 20 13 14Q13 8.5 7 8.5Q2 8.5 1 13.5',
+  7: 'M1 0H13L5 20', 8: 'M7 9Q2 9 2 4.5Q2 0 7 0Q12 0 12 4.5Q12 9 7 9Q1 9 1 14.5Q1 20 7 20Q13 20 13 14.5Q13 9 7 9',
+  9: 'M3 20Q13 16 13 6.5Q13 0 7 0Q1 0 1 6Q1 11.5 7 11.5Q12 11.5 13 6.5',
+  E: 'M12 0H1V20H12M1 10H10', S: 'M13 3.5Q11 0 7 0Q1 0 1 5Q1 9 7 10Q13 11 13 15Q13 20 7 20Q2 20 .5 16.5', W: 'M0 0L3.5 20L7 5L10.5 20L14 0', N: 'M1 20V0L13 20V0',
+};
 
 const Strokes = ({ d, color, width = 3.6 }: { d: string; color: string; width?: number }) => (
   <path d={d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
-);
-
-const Dot = ({ x, y, r, color }: { x: number; y: number; r: number; color: string }) => (
-  <>
-    <circle cx={x} cy={y} r={r * 0.8} fill="none" stroke={color} strokeWidth={r * 0.4} />
-    <circle cx={x} cy={y} r={r * 0.28} fill={color} />
-  </>
-);
-
-/** One length of bamboo, with a joint in the middle. */
-const Stick = ({ x, y, h, color, w = 5.4 }: { x: number; y: number; h: number; color: string; w?: number }) => (
-  <>
-    <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={w / 2.4} fill={color} />
-    <rect x={x - w / 2 - 0.9} y={y - 1} width={w + 1.8} height={2} rx={1} fill={color} />
-    <rect x={x - 0.6} y={y - h / 2 + 2} width={1.2} height={Math.max(1, h / 2 - 4)} rx={0.6} fill="#fbf7ea" />
-  </>
 );
 
 const petals = (n: number, petal: ReactNode) =>
@@ -79,36 +65,44 @@ const SEASONS = [
   <>{petals(6, <Strokes d="M20 20V3M15 6L20 11L25 6" color={BLUE} width={3} />)}</>,
 ];
 
-/** The centipede's segments, tail first: where each is and which way it faces */
-const BODY = [[5, 33, -10], [11, 32, -10], [17, 30, -25], [22, 26, -40], [26, 21, -45], [30, 16, -50], [34, 12, -40]] as const;
+/** The centipede's segments, tail first */
+const BODY = [[27, 36], [20, 33.5], [15.5, 28], [17.5, 21.5]] as const;
 
-/** Cat, rat, rooster, centipede */
+/** Cat, rat, rooster, centipede: one bold shape each, shaded on the right because the light comes from the left */
 const ANIMALS = [
   <>
-    <path d="M6 4L16 11H24L34 4V23Q34 37 20 37Q6 37 6 23Z" fill="#c2571a" />
-    <circle cx={14} cy={21} r={2.6} fill={INK} /><circle cx={26} cy={21} r={2.6} fill={INK} />
-    <Strokes d="M20 26V28Q17 32 14 29M20 28Q23 32 26 29M2 24H9M3 31L10 28M38 24H31M37 31L30 28" color={INK} width={1.8} />
+    <path d="M4 3Q5 1 7.5 2.5L15 8H25L32.5 2.5Q35 1 36 3V22Q36 38 20 38Q4 38 4 22Z" fill="#e07a2c" />
+    <path d="M25 8L32.5 2.5Q35 1 36 3V22Q36 38 20 38Q31 34 30 20Q29.5 12 25 8Z" fill="#c2571a" />
+    <path d="M20 8V14M14.5 9V12.5M25.5 9V12.5" stroke="#8f3c10" strokeWidth={2.6} strokeLinecap="round" />
+    <ellipse cx={20} cy={30} rx={9} ry={6.5} fill="#fff3df" />
+    <ellipse cx={12.5} cy={21} rx={3} ry={3.8} fill={INK} /><ellipse cx={27.5} cy={21} rx={3} ry={3.8} fill={INK} />
+    <circle cx={11.5} cy={19.5} r={1.1} fill="#fff" /><circle cx={26.5} cy={19.5} r={1.1} fill="#fff" />
+    <path d="M17 26H23L20 29.5Z" fill={CRIMSON} /><Strokes d="M20 29.5Q19 33 15.5 32M20 29.5Q21 33 24.5 32" color={INK} width={1.6} />
   </>,
   <>
-    <circle cx={9} cy={11} r={8} fill="#5b6470" /><circle cx={31} cy={11} r={8} fill="#5b6470" />
-    <circle cx={9} cy={11} r={4} fill="#e8a9a0" /><circle cx={31} cy={11} r={4} fill="#e8a9a0" />
-    <path d="M7 18Q9 9 20 9Q31 9 33 18Q31 28 20 38Q9 28 7 18Z" fill="#5b6470" />
-    <circle cx={14.5} cy={20} r={2.4} fill="#fff" /><circle cx={25.5} cy={20} r={2.4} fill="#fff" /><circle cx={20} cy={35.5} r={3} fill="#e8a9a0" />
+    <circle cx={9} cy={11} r={9} fill="#66717f" /><circle cx={31} cy={11} r={9} fill="#4d5764" />
+    <circle cx={9} cy={11} r={5} fill="#f0b4aa" /><circle cx={31} cy={11} r={5} fill="#f0b4aa" />
+    <path d="M6 20Q7 8 20 8Q33 8 34 20Q33 29 20 39Q7 29 6 20Z" fill="#7b8794" />
+    <path d="M20 8Q33 8 34 20Q33 29 20 39Q29 27 27 17Q25 10 20 8Z" fill="#5f6a77" />
+    <circle cx={13.5} cy={20} r={3} fill={INK} /><circle cx={26.5} cy={20} r={3} fill={INK} />
+    <circle cx={12.5} cy={19} r={1} fill="#fff" /><circle cx={25.5} cy={19} r={1} fill="#fff" />
+    <circle cx={20} cy={35.5} r={3.4} fill="#e58a80" /><Strokes d="M13 31L5 29M13 34L6 36M27 31L35 29M27 34L34 36" color={INK} width={1.3} />
   </>,
   <>
-    <path d="M11 13Q8 4 14 6Q16 0 20 5Q25 1 26 7Q31 7 27 14Z" fill={CRIMSON} />
-    <path d="M10 21Q10 10 19 10Q28 10 28 20Q28 28 35 38H7Q12 30 10 21Z" fill="#b05a00" />
-    <path d="M27 16L38 20L27 24Z" fill="#e0a100" /><path d="M23 24Q30 25 26 33Q20 32 23 24Z" fill={CRIMSON} />
-    <circle cx={21} cy={17} r={2.4} fill={INK} />
+    <path d="M9 15Q3 7 9.5 6Q9 0 15 2.5Q19 -1.5 22 3Q28 1 27 7.5Q31 9 27 15Z" fill={CRIMSON} />
+    <path d="M7 20Q7 9 18 9Q29 9 29 20Q29 30 36 39H3Q9 30 7 20Z" fill="#f3ead6" />
+    <path d="M18 9Q29 9 29 20Q29 30 36 39H22Q26 30 24 20Q23 11 18 9Z" fill="#dccbaa" />
+    <path d="M3 39Q7 33 7.5 28L13 34L18 28L23 34L29.5 28Q31 33 36 39Z" fill="#b8551b" />
+    <path d="M27.5 14L39 19.5L27.5 23Z" fill="#eda81c" /><path d="M24 22Q32 23 29 31.5Q22 31 24 22Z" fill={CRIMSON} />
+    <circle cx={20.5} cy={17} r={3} fill={INK} /><circle cx={19.6} cy={16} r={1} fill="#fff" />
   </>,
   <>
-    {BODY.map(([x, y, turn], i) => (
-      <g key={i} transform={`translate(${x} ${y}) rotate(${turn})`}>
-        <Strokes d="M0 0L-2 -8.5M0 0L-2 8.5" color={BROWN} width={2} />
-        <circle r={i === BODY.length - 1 ? 5.4 : 4.2} fill={i % 2 ? '#d4553f' : CRIMSON} />
-      </g>
-    ))}
-    <Strokes d="M33 9L32 2M37 10L39 4" color={BROWN} width={2} /><circle cx={35.5} cy={12} r={1.5} fill="#fff" />
+    <Strokes d="M31 28L27 36L33 39M20 25L20 33.5L14 39M7 24L15.5 28L6 33M27 25L17.5 21.5L7 17" color={BROWN} width={2.4} />
+    {BODY.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={5.4} fill={i % 2 ? CRIMSON : '#e0654a'} />)}
+    <Strokes d="M17 6Q15 1 9 2M27 6Q29 1 35 2" color={BROWN} width={2.4} />
+    <circle cx={22} cy={12} r={9} fill={CRIMSON} />
+    <circle cx={18.5} cy={11} r={2.8} fill="#fff" /><circle cx={26} cy={11} r={2.8} fill="#fff" />
+    <circle cx={18.8} cy={11.4} r={1.5} fill={INK} /><circle cx={25.7} cy={11.4} r={1.5} fill={INK} />
   </>,
 ];
 
@@ -122,54 +116,36 @@ const MYNAH = (
   </>
 );
 
-/** Where the dots or sticks go: rows of positions from 0 to 1 */
-const spread = (...rows: number[][]) => rows.flatMap((xs, y) => xs.map((x) => [x, rows.length === 1 ? 0.5 : y / (rows.length - 1)] as const));
-const PAIR = [0.12, 0.88];
-const THREE = [0, 0.5, 1];
-const FOUR = [0, 0.333, 0.667, 1];
-const DOTS = [
-  spread([0.5]), spread([0.5], [0.5]), spread([0], [0.5], [1]), spread(PAIR, PAIR), spread(PAIR, [0.5], PAIR), spread(PAIR, PAIR, PAIR),
-  [[0, 0], [0.5, 0.17], [1, 0.34], [0.12, 0.67], [0.88, 0.67], [0.12, 1], [0.88, 1]] as const, spread(PAIR, PAIR, PAIR, PAIR), spread(THREE, THREE, THREE),
-];
-const STICKS = [
-  [], spread([0.5], [0.5]), spread([0.5], PAIR), spread(PAIR, PAIR), [...spread(PAIR, PAIR), [0.5, 0.5] as const], spread(THREE, THREE),
-  spread([0.5], THREE, THREE), spread(FOUR, FOUR), spread(THREE, THREE, THREE),
-];
+/** The marks for circles and bamboo */
+const COIN = (
+  <>
+    <circle cx={20} cy={20} r={19} fill={BLUE} /><circle cx={20} cy={20} r={14} fill="none" stroke="#fdfaf0" strokeWidth={2.4} />
+    {petals(8, <ellipse cx={20} cy={13.6} rx={2} ry={3.6} fill="#fdfaf0" />)}<circle cx={20} cy={20} r={3.4} fill={CRIMSON} />
+  </>
+);
+const CANE = (
+  <>
+    <path d="M25 15Q27 5 38 4Q38 15 25 18Z" fill="#2f9a57" />
+    {[2, 14.5, 27].map((y) => <rect key={y} x={13} y={y} width={13} height={11} rx={3.5} fill={GREEN} />)}
+    {[2, 14.5, 27].map((y) => <rect key={y} x={15.5} y={y + 2.5} width={2.6} height={6} rx={1.3} fill="#8fd0a4" />)}
+    <path d="M14 27Q3 28 2 17Q13 17 14 27Z" fill="#2f9a57" />
+  </>
+);
 
-function dots(rank: number) {
-  const r = [11, 7.5, 6.2, 6.2, 5.8, 5.4, 4.7, 4.5, 5.2][rank - 1];
-  const spots = DOTS[rank - 1];
-  return spots.map(([x, y], i) => {
-    const color = i === (spots.length - 1) / 2 ? CRIMSON : i % 2 ? GREEN : BLUE;
-    return <Dot key={i} x={3 + r + x * (34 - 2 * r)} y={17 + r + y * (34 - 2 * r)} r={r} color={color} />;
-  });
+/** One figure or letter in the corner, like the index on a playing card. */
+export function Figure({ name }: { name: string | number }) {
+  return <svg className="figure" viewBox="-2.5 -2.5 19 25"><Strokes d={FIGURES[name]} color="currentColor" width={4.6} /></svg>;
 }
 
-function sticks(rank: number) {
-  if (rank === 1) return MYNAH;
-  const rows = rank === 7 || rank === 9 ? 3 : 2;
-  const h = 34 / rows - 1;
-  return STICKS[rank - 1].map(([x, y], i) => {
-    const middle = (rank === 5 && x === 0.5) || (rank === 7 && y === 0) || (rank === 9 && x === 0.5);
-    return <Stick key={i} x={7 + x * 26} y={17 + h / 2 + y * (34 - h)} h={h} w={rows === 3 ? 4.2 : 5.4} color={middle ? CRIMSON : GREEN} />;
-  });
-}
-
-/** The full face of a dots, bamboo or characters tile. */
-export function SuitPicture({ kind }: { kind: Kind }) {
-  const rank = rankOf(kind);
+/** The face of a tile in your hand: a figure in the corner and one large mark, like a playing card. */
+export function Picture({ kind }: { kind: Kind }) {
   const suit = suitOf(kind);
+  const corner = kind < EAST ? rankOf(kind) : 'ESWN'[kind - EAST];
+  const place = !corner ? 'translate(3 9) scale(.85)' : suit < 2 ? 'translate(8.5 20) scale(.7)' : 'translate(7 19.5) scale(.7)';
   return (
     <svg className="picture" viewBox="0 0 40 52">
-      <text x={1} y={14} fontSize={17} fontWeight={700} fill={[BLUE, GREEN, CRIMSON][suit]}>{rank}</text>
-      {suit === 0 && dots(rank)}
-      {suit === 1 && sticks(rank)}
-      {suit === 2 && (
-        <>
-          <g transform="translate(15 1) scale(.47)"><Strokes d={NUMERALS[rank - 1]} color={INK} width={5} /></g>
-          <g transform="translate(4 20) scale(.8)"><Strokes d={WAN} color={CRIMSON} /></g>
-        </>
-      )}
+      {corner && <g transform="translate(4.2 4.4) scale(.7)"><Strokes d={FIGURES[corner]} color={[BLUE, GREEN, CRIMSON, INK][suit]} width={5} /></g>}
+      {kind === 9 ? <g transform="translate(4 3) scale(.87)">{MYNAH}</g> : <g transform={place}>{symbol(kind)}</g>}
     </svg>
   );
 }
@@ -181,7 +157,7 @@ export function Symbol({ kind }: { kind: Kind }) {
 
 function symbol(k: Kind): ReactNode {
   if (k < EAST) {
-    return [<Dot x={20} y={20} r={17} color={BLUE} />, <Stick x={20} y={20} h={38} w={14} color={GREEN} />, <Strokes d={WAN} color={CRIMSON} />][suitOf(k)];
+    return [COIN, CANE, <Strokes d={WAN} color={CRIMSON} />][suitOf(k)];
   }
   if (k === WHITE) return <><rect x={6} y={3} width={28} height={34} rx={2} fill="none" stroke={BLUE} strokeWidth={3} /><rect x={12} y={9} width={16} height={22} rx={1} fill="none" stroke={BLUE} strokeWidth={1.8} /></>;
   if (k < FLOWER) return <Strokes d={HONOURS[k - EAST]} color={k < RED ? INK : k === RED ? CRIMSON : GREEN} />;

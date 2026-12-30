@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
+import { IconButton } from './Icon.js';
 import { Rules } from './Rules.js';
 import { SoundButton } from './SoundButton.js';
 import { TableTop } from './TableTop.js';
@@ -24,11 +25,11 @@ export function Lobby({ title, table, lobby }: Props) {
 
   return (
     <section className="lobby">
-      <header>
-        <h1>{title}</h1>
-        <button aria-expanded={showRules} onClick={() => setShowRules(!showRules)}>{showRules ? 'Back to seats' : 'House rules'}</button>
+      <h1>{title}</h1>
+      <div className="corner">
+        <IconButton icon={showRules ? 'back' : 'rules'} label={showRules ? 'Back to seats' : 'House rules'} onClick={() => setShowRules(!showRules)} />
         <SoundButton />
-      </header>
+      </div>
       {showRules ? (
         <>
           <Rules settings={table.settings} change={youHost && !playing ? (settings) => lobby({ type: 'lobby', op: 'rules', settings }) : undefined} />
@@ -46,16 +47,16 @@ export function Lobby({ title, table, lobby }: Props) {
                   {s.name && <small>{i === you ? 'You' : s.away ? 'Away, bot playing' : s.connected ? 'Here' : 'Away'}</small>}
                   {s.next && <small className="who">{i === waitingFor ? 'You are next' : `${s.next} is next`}</small>}
                   {canSit(i) && (
-                    <button onClick={() => lobby({ type: 'lobby', op: 'sit', seat: i as Seat })}>{playing ? 'Take over' : 'Sit'}</button>
+                    <IconButton icon="sit" label={playing ? `Take over from Bot ${i + 1}` : `Sit in seat ${i + 1}`} onClick={() => lobby({ type: 'lobby', op: 'sit', seat: i as Seat })} />
                   )}
                 </li>
               ))}
             </ol>
           </div>
           <div className="actions">
-            {you !== null && !playing && <button className="main" onClick={() => lobby({ type: 'lobby', op: 'start' })}>Start</button>}
-            {you !== null && !playing && <button onClick={() => lobby({ type: 'lobby', op: 'leave' })}>Leave seat</button>}
-            {waitingFor !== null && <button onClick={() => lobby({ type: 'lobby', op: 'leave' })}>Stop waiting</button>}
+            {you !== null && !playing && <IconButton icon="start" label="Start" className="main" onClick={() => lobby({ type: 'lobby', op: 'start' })} />}
+            {you !== null && !playing && <IconButton icon="leave" label="Leave seat" onClick={() => lobby({ type: 'lobby', op: 'leave' })} />}
+            {waitingFor !== null && <IconButton icon="close" label="Stop waiting" onClick={() => lobby({ type: 'lobby', op: 'leave' })} />}
           </div>
           <p>{hint}</p>
         </>

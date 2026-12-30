@@ -4,8 +4,6 @@ import type { ErrorCode, Snapshot } from '@sg-table-games/server/messages';
 export const WINDS = ['East', 'South', 'West', 'North'];
 
 export const tileName = (t: Tile) => kindName(kindOf(t));
-/** Fits on the face of a tile in your hand. */
-export const shortName = (t: Tile) => ({ 'Hong Zhong': 'Zhong', 'Fa Cai': 'Fa', 'Bai Ban': 'Bai' })[tileName(t)] ?? tileName(t);
 /** The name of a tai pattern without its Chinese, for where there is little room */
 export const shortLine = (name: string) => name.replace(/ \(.+\)$/, '');
 export const tileNames = (tiles: Tile[]) => tiles.map(tileName).join(', ');

@@ -30,16 +30,20 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 
 ## Layout
 
-`src/style.css` is built for a phone held sideways, 844 x 390. The look is a marble kopitiam table on a tiled floor, lit from the upper left; `docs/references.md` says where the ideas came from.
+`src/style.css` is built for a phone held sideways, 844 x 390. The look is a marble kopitiam table on a green-tiled floor, lit from the upper left; `docs/references.md` says where the ideas came from.
+
+Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. The files in `src/fonts` hold Latin letters only, with digits changed to one width so that timers and scores do not shift. Chinese words use the device's font, because these fonts lack some simplified characters. `public/fonts-licence.txt` must ship with them.
 
 - The page never scrolls. Your hand is one row of up to 14 tiles, each at least 44 px wide, on screens from 664 px wide between the notch margins.
 - The screen is a table seen from your seat. The next player sits on your right, then across, then on your left, each on the rim (`src/TableTop.tsx`). Discards lie in the middle in even rows, each player's on their own side.
-- The plate in the centre says what is happening and shows the time left as a bar. The seconds appear for the last five.
+- A ring runs down round the picture of whoever everyone is waiting for. The plate in the centre says what is happening, with a bar for the time left when it is up to you. The seconds appear for the last five when it is up to you.
+- What matters most stands out most: first your choice and your hand, then what was just discarded, then everything else. When you can take a tile, the rest of the table dims. On someone else's turn the middle only counts the tiles left.
+- Buttons are icons (`src/Icon.tsx`), each with a name for screen readers and mouse users. Hu, Pong, Gang and Chi stay words, because no icon is widely known for them, and Pass has both. Only Hu and the main step on a screen are solid yellow.
 - Yellow means "look here": whose turn it is, the tile you can claim, the tile you picked and the moves you can make. The latest discard has a dark outline.
-- The table shows only what you need to play. Bonus tiles are a count that opens when tapped. The house rules and sound are under Menu. Hidden tiles are not drawn.
-- Tiles on the table show no English names. Tapping one writes its name on the plate. Tiles in your hand and in the results do show them.
+- The table shows only what you need to play. Points and the round are in the menu. Bonus tiles are a count that opens when tapped. The house rules and sound are under Menu. Other players' tiles stand with their faces to their owner and their backs to the table, so you can see how many each one holds. Those at the sides are drawn at an angle, because a flat column of them looks like tiles lying down.
+- Tiles show no English names, only a number or wind letter and one large symbol, like a playing card. Tapping one on the table writes its name on the plate.
 - Every way to chi, pong or gang has its own button, which shows the whole set with the tile you would take outlined in red. If there are too many for one line they stack upwards.
-- When there is a tile to claim, the plate shows its picture and who played it, not its name.
+- When there is a tile to claim, the plate shows its picture and who discarded it, not its name.
 - When you can hu, a dark button with a gold edge shows the winning tile and the tai. The results list each pattern's tai, and shade the winner's row.
 - Everything a player reads uses Singapore terms, such as gang, zimo and shooter. The code still says `kong`, because saved games and messages use it.
 - Your sets lie beside your hand. All table tiles are one size, but `useFit` in `src/Table.tsx` shrinks those in a full part of the table until they fit.

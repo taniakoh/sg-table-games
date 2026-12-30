@@ -2,6 +2,7 @@ import type { PlayerView, Seat, SeatView } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import { Countdown } from './Countdown.js';
+import { IconButton } from './Icon.js';
 import { Sets } from './Sets.js';
 import { SmallTile } from './Tile.js';
 import { playerName, shortLine } from './names.js';
@@ -37,15 +38,15 @@ export function HandResult({ table, game, endsAt, lobby }: Props) {
                 <h2>{name(winner.seat)} won</h2>
                 <p>{result.from === null ? 'Zimo (自摸)' : `Shooter: ${name(result.from)}`}</p>
               </div>
-              <p className="worth"><b>{result.tai}</b> tai</p>
+              <p className="worth"><span><b>{result.tai}</b> tai</span></p>
             </header>
             <div className="shown">
-              <Sets melds={winner.melds} named />
+              <Sets melds={winner.melds} />
               <span className="meld">
-                {[...(winner.hand ?? [])].filter((t) => t !== result.tile).sort((a, b) => a - b).map((t) => <SmallTile key={t} tile={t} named />)}
+                {[...(winner.hand ?? [])].filter((t) => t !== result.tile).sort((a, b) => a - b).map((t) => <SmallTile key={t} tile={t} />)}
               </span>
-              {result.tile !== null && <span className="meld"><SmallTile tile={result.tile} marked named /></span>}
-              {winner.bonus.length > 0 && <span className="meld">{winner.bonus.map((t) => <SmallTile key={t} tile={t} named />)}</span>}
+              {result.tile !== null && <span className="meld"><SmallTile tile={result.tile} marked /></span>}
+              {winner.bonus.length > 0 && <span className="meld">{winner.bonus.map((t) => <SmallTile key={t} tile={t} />)}</span>}
             </div>
             <ul className="tai">{result.lines.map((l) => <li key={l.name}><span>{l.name}</span> <b>{l.tai}</b></li>)}</ul>
             {result.lines.reduce((sum, l) => sum + l.tai, 0) > result.tai && <p className="limit">This table counts {result.tai} tai at most.</p>}
@@ -71,15 +72,13 @@ export function HandResult({ table, game, endsAt, lobby }: Props) {
         )}
         {over ? (
           <div className="actions">
-            <button className="main" onClick={() => lobby({ type: 'lobby', op: 'start' })}>Play again</button>
-            <button onClick={() => lobby({ type: 'lobby', op: 'back' })}>Back to lobby</button>
+            <IconButton icon="again" label="Play again" className="main" onClick={() => lobby({ type: 'lobby', op: 'start' })} />
+            <IconButton icon="leave" label="Back to lobby" onClick={() => lobby({ type: 'lobby', op: 'back' })} />
           </div>
         ) : (
           <div className="actions">
-            <button className="main" disabled={ready} onClick={() => lobby({ type: 'lobby', op: 'ready' })}>
-              {ready ? 'Waiting for the others' : 'Ready'}
-            </button>
-            <span>Next hand in <Countdown endsAt={endsAt} /></span>
+            <IconButton icon="ready" label="Ready" className="main" disabled={ready} onClick={() => lobby({ type: 'lobby', op: 'ready' })} />
+            <span>{ready ? 'Waiting for the others' : 'Ready?'} Next hand in <Countdown endsAt={endsAt} /></span>
           </div>
         )}
       </div>

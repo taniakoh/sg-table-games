@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, type CSSProperties, type ReactNode } from 'react';
 
 /** Milliseconds until `endsAt`, kept up to date. */
 function useTimeLeft(endsAt: number | null): number | null {
@@ -18,8 +18,15 @@ export function Countdown({ endsAt }: { endsAt: number | null }) {
   return <span className={left <= SOON ? 'countdown soon' : 'countdown'}>{Math.ceil(left / 1000)} s</span>;
 }
 
+/** The time left as a ring round someone's picture. */
+export function TimeRing({ endsAt, total }: { endsAt: number | null; total: number | null }) {
+  const left = useTimeLeft(endsAt);
+  const share = left === null ? 1 : Math.min(1, left / (total ?? (left || 1)));
+  return <span className={left !== null && left <= SOON ? 'timer soon' : 'timer'} style={{ '--t': share } as CSSProperties} aria-hidden="true" />;
+}
+
 /** The time left as a bar, with the seconds written beside `children` once there are few. */
-export function TimeBar({ endsAt, total, children }: { endsAt: number | null; total: number | null; children: string }) {
+export function TimeBar({ endsAt, total, children }: { endsAt: number | null; total: number | null; children: ReactNode }) {
   const left = useTimeLeft(endsAt);
   const soon = left !== null && left <= SOON;
   return (
