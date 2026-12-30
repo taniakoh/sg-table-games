@@ -2,7 +2,7 @@
 
 Games to learn from. Take ideas about styling and layout only. Names, art, sounds and scenes stay original, as `CLAUDE.md` requires, so do not add their screenshots to this repo.
 
-The setting is always ours: a kopitiam in the afternoon, with painted walls, a patch of sun and a terrazzo table with a mosaic edge.
+The setting is always ours: a kopitiam in the afternoon, looking down at a marble table with a dark wooden base on a clay-tiled floor, with sun falling through a window. [`depth-research.md`](depth-research.md) has the real tables and the lighting behind it.
 
 ## Poker Night
 
@@ -10,7 +10,7 @@ Discord's own poker Activity. Pictures are in the [Poker Night FAQ](https://supp
 
 | What it does well | How it fits here |
 | --- | --- |
-| One big rounded table fills the screen | A terrazzo top with a teak and mosaic rim, centred on the screen |
+| One big rounded table fills the screen | A marble top with a carved lip and a wooden base, centred on the screen |
 | Players sit on the rim, with a large picture and a name pill | The same for our four seats. You are at the middle of the near edge |
 | The one thing everyone watches, the pot, is in the middle | The timer, the prompt and the tiles left |
 | Bright cards on a plain surface | Tiles are the brightest thing on the table |

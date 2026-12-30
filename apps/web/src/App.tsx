@@ -47,7 +47,7 @@ function Game({ session }: { session: Session }) {
       <p className="announcement" aria-live="polite">
         {status === 'live' && current?.game && announcement(current.table, current.game)}
       </p>
-      {!current && status === 'joining' && !error && <p className="joining">Joining the table…</p>}
+      {!current && status === 'joining' && !error && <p className="joining"><span>Joining the table…</span></p>}
       {/* Shows the last known table while reconnecting, with every button off. */}
       <fieldset disabled={status !== 'live'}>
         {current && !current.game && <Lobby title={session.title} table={current.table} lobby={lobby} />}

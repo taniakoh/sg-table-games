@@ -3,13 +3,15 @@
  * Larger screens stretch it. Narrow ones split the hand into two rows of seven.
  */
 :root {
-  /* A kopitiam in the afternoon: painted walls, one patch of sun, and a terrazzo table with a teak and mosaic rim. */
-  --wall: #e7dfce;
-  --sun: #f6ecd2;
+  /*
+   * A kopitiam in the afternoon, looking down at a marble table on a clay-tiled floor. The floor is darkest, the marble
+   * is in between and the tiles are brightest. All light comes from the upper left, so shadows fall to the lower right.
+   */
+  --floor: #683e30;
   /* Dark as kopi, for names and signs */
   --pill: #3b2419;
-  --stone: #d6cebe;
-  --rim: #6b3f24;
+  --stone: #bdbdb4;
+  --wood: #4a2a1a;
   --light: #fdf6e3;
   --dim: #dccfb9;
   /* Only for what to look at: whose turn, the tile to claim, the tile you picked, the main moves */
@@ -22,8 +24,6 @@
   --jade: #2f8a68;
   --ink: #22262a;
   --accent: #c2412a;
-  /* Chips of stone set in the table top */
-  --terrazzo: url('./terrazzo.svg');
   --small: 24px;
   /* Discord's phone app sets its own names for these. */
   --top: var(--discord-safe-area-inset-top, env(safe-area-inset-top));
@@ -31,12 +31,19 @@
   --bottom: var(--discord-safe-area-inset-bottom, env(safe-area-inset-bottom));
   --left: var(--discord-safe-area-inset-left, env(safe-area-inset-left));
   /* Buttons stand up from the table, and sink when pressed. */
-  --edge: inset 0 -3px 0 #0003, 0 2px 4px #0005;
+  --edge: inset 0 -3px 0 #0003, inset 0 1px 0 #fff4, 1px 2px 2px #1d0f0866, 3px 6px 9px #1d0f084d;
+  /* For signs and pills lying on the table */
+  --lift: inset 0 1px 0 #fff2, 1px 2px 2px #1d0f0880, 3px 6px 10px #1d0f0859;
+  --tile-shadow: 1px 2px 1px #1d0f0870, 2px 4px 5px #1d0f0840;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
 html {
-  background: linear-gradient(112deg, transparent 0 46%, var(--sun) 46.2% 78%, transparent 78.2%) fixed, var(--wall);
+  background:
+    radial-gradient(ellipse at 42% 38%, transparent 45%, #1d0f08a6 115%) fixed,
+    url('./sun.svg') center / cover fixed,
+    url('./floor.svg') center / 288px fixed,
+    var(--floor);
   -webkit-text-size-adjust: 100%;
 }
 body { margin: 0; color: var(--text); font: 14px/1.3 system-ui, sans-serif; overscroll-behavior: none; }
@@ -92,7 +99,7 @@ button.main:disabled { opacity: 0.6; }
   /* A long name such as Centipede makes its tile wider. */
   min-width: var(--small); height: calc(var(--small) * 1.3);
   /* Ivory on a jade back, seen from slightly above */
-  padding-bottom: 2px; border-radius: 3px; background: var(--ivory); box-shadow: inset 0 -2px 0 var(--jade), 0 1px 1px #0004;
+  padding-bottom: 2px; border-radius: 3px; background: var(--ivory); box-shadow: inset 0 -2px 0 var(--jade), var(--tile-shadow);
   font-size: calc(var(--small) * 0.52);
 }
 .face small { font: 600 clamp(9px, calc(var(--small) * 0.36), 12px)/1 system-ui, sans-serif; }
@@ -100,7 +107,7 @@ button.main:disabled { opacity: 0.6; }
 /* Winds, dragons and animals have no number, so their picture is larger. */
 .tile .face:not(:has(b)) { padding: 0 2px; font-size: 1.6em; }
 .tile .face:has(small) { font-size: 1.4em; }
-.tile.back { background: var(--jade); box-shadow: inset 0 -2px 0 var(--ivory), 0 1px 1px #0004; }
+.tile.back { background: var(--jade); box-shadow: inset 0 -2px 0 var(--ivory), var(--tile-shadow); }
 .tile.latest { outline: 2px solid var(--text); outline-offset: 1px; }
 .tile.marked { box-shadow: inset 0 -2px 0 var(--jade), 0 0 0 4px var(--glow), 0 0 0 6px var(--pill); }
 
@@ -109,19 +116,26 @@ button.main:disabled { opacity: 0.6; }
 .table { position: relative; isolation: isolate; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; gap: 4px; }
 
 /* Its edge runs under the four players, so each sits on the rim. Yours is half of your row below. */
-.table-top {
-  --inset: 24px 68px -27px; --round: 96px; --width: 18px;
-  position: absolute; z-index: -1; inset: var(--inset);
-  border-radius: var(--round); box-shadow: 0 8px 16px 6px #3b241940;
-  /* The stone chips are faded, so that the tiles stand out from them. */
-  background: linear-gradient(#d6cebeb3, #d6cebeb3), var(--terrazzo), var(--stone);
+.table-top { --inset: 24px 68px -27px; --round: 96px; --lip: 9px; --thick: 17px; position: absolute; z-index: -1; inset: var(--inset); }
+.table-top i { position: absolute; border-radius: var(--round); }
+/* The wood shows only below the near edge, set in a little from the marble. */
+.table-top .base {
+  inset: 20px 5px calc(-1 * var(--thick)); border-radius: calc(var(--round) - 5px);
+  background: linear-gradient(100deg, #fff1 10%, #0000 40%, #0007 95%), repeating-linear-gradient(91deg, #0000 0 17px, #0002 18px 19px, #fff1 21px 22px, #0000 23px 34px), linear-gradient(#7d4a2d 70%, #6b3d25 calc(100% - 6px), #351c10);
+  /* Close and dark where it meets the air below, then wide and soft across the floor */
+  box-shadow: 2px 5px 5px #1d0f08a6, 16px 26px 34px 4px #1d0f0899;
 }
-.table-top svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.table-top rect { x: 0; y: 0; width: 100%; height: 100%; rx: var(--round); fill: none; }
-.table-top .rim { stroke: var(--rim); stroke-width: var(--width); }
-.table-top .chips { stroke: #7fb8ab; stroke-width: 7px; stroke-dasharray: 7px 1.5px; }
-.table-top .amber { stroke: #e5a53a; stroke-dasharray: 7px 27px; }
-.table-top .red { stroke: #c2412a; stroke-dasharray: 7px 61px; stroke-dashoffset: -17px; }
+.table-top .slab {
+  inset: 0;
+  background: radial-gradient(ellipse at 30% 18%, #fff6, #fff0 55%), linear-gradient(135deg, #0000 55%, #2a241c30), url('./marble.svg') center / cover;
+  /* A lit upper edge, a shaded lower one, and the side of the slab */
+  box-shadow: inset 1px 2px 1px #fffc, inset -1px -2px 2px #3a34294d, 0 2px 0 #a3a297, 0 4px 0 #85847a, 0 7px 4px 1px #1d0f08cc;
+}
+/* The step cut into the marble all the way round */
+.table-top .slab::after {
+  content: ''; position: absolute; inset: var(--lip); border-radius: calc(var(--round) - var(--lip));
+  box-shadow: inset 1px 2px 2px #3a342959, inset -1px -1px 1px #fff9, 0 0 0 1px #fff3;
+}
 
 /*
  * The table seen from your seat. The other three sit on its sides, and everyone's discards lie in the middle, each on
@@ -139,7 +153,7 @@ button.main:disabled { opacity: 0.6; }
     'left pleft pnear pright right';
 }
 .menu {
-  position: absolute; top: 0; right: 0; min-height: 28px; padding: 0 14px; font-size: 13px;
+  position: absolute; top: 0; right: 0; min-height: 28px; padding: 0 14px; font-size: 13px; box-shadow: var(--lift);
   background: var(--pill); color: var(--light);
 }
 /* Small to look at, but the area that takes a tap reaches past it. */
@@ -158,10 +172,10 @@ button.main:disabled { opacity: 0.6; }
 /* A name pill, with the picture standing out past its end */
 .player header {
   --avatar: 40px; display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; padding: 2px 14px 2px 2px;
-  border-radius: 24px; background: var(--pill); color: var(--light);
+  border-radius: 24px; background: var(--pill); color: var(--light); box-shadow: var(--lift);
 }
 .player .avatar { box-shadow: 0 0 0 2px var(--light); }
-.player.active header { box-shadow: 0 0 0 3px var(--glow); }
+.player.active header { box-shadow: 0 0 0 3px var(--glow), var(--lift); }
 .portrait { position: relative; flex: none; }
 .wind {
   position: absolute; right: -4px; bottom: -3px; min-width: 18px; border-radius: 9px; background: var(--light); color: var(--ink);
@@ -182,7 +196,8 @@ button.main:disabled { opacity: 0.6; }
 .meld { display: inline-flex; gap: 1px; }
 .meld.concealed { outline: 1px dashed var(--quiet); outline-offset: 1px; }
 
-.player.left, .player.right { align-self: center; max-height: 100%; overflow-y: auto; scrollbar-width: none; padding: 3px; }
+/* The extra space above and below is for shadows, which would be cut off at the edge. */
+.player.left, .player.right { align-self: center; max-height: calc(100% + 24px); margin: -12px -5px; overflow-y: auto; scrollbar-width: none; padding: 15px 8px; }
 .player.left { grid-area: left; }
 .player.right { grid-area: right; }
 .player.right header { margin-left: auto; }
@@ -211,14 +226,21 @@ button.main:disabled { opacity: 0.6; }
 .plate {
   grid-area: plate; justify-self: center; display: grid; align-content: center; justify-items: center; gap: 3px;
   width: 100%; max-width: 380px; min-height: 52px; padding: 4px 16px; text-align: center;
-  border-radius: 26px; background: var(--pill); color: var(--light);
+  border-radius: 26px; background: var(--pill); color: var(--light); box-shadow: var(--lift);
 }
-.plate.yours { box-shadow: 0 0 0 3px var(--glow); }
+.plate.yours { box-shadow: 0 0 0 3px var(--glow), var(--lift); }
 .prompt { font-size: 17px; font-weight: 700; line-height: 1.15; }
 .detail { font-size: 12px; color: var(--dim); text-wrap: balance; }
 .time { width: min(150px, 80%); height: 4px; border-radius: 2px; background: #fff3; }
 .time i { display: block; height: 100%; border-radius: 2px; background: var(--glow); transition: width 0.25s linear; }
 .time.soon i { background: #ff8a70; }
+
+/* A tile to claim: its picture beside who played it */
+.plate.taking { --small: 34px; grid-template-columns: auto auto; justify-content: center; column-gap: 12px; }
+.plate.taking .tile { grid-row: 1 / span 2; }
+.plate.taking .prompt { align-self: end; }
+.plate.taking .time { align-self: start; }
+.plate.taking .detail { grid-column: 1 / -1; }
 
 /* Your own side: you in the middle of the near edge, what you can do on your right. */
 .mine { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 46px; }
@@ -243,13 +265,6 @@ button.main:disabled { opacity: 0.6; }
 .countdown {
   display: inline-block; min-width: 3em; padding: 1px 6px; border-radius: 10px; background: var(--glow); color: var(--ink);
   text-align: center; font-variant-numeric: tabular-nums;
-/* A tile to claim: its picture beside who played it */
-.plate.taking { --small: 34px; grid-template-columns: auto auto; justify-content: center; column-gap: 12px; }
-.plate.taking .tile { grid-row: 1 / span 2; }
-.plate.taking .prompt { align-self: end; }
-.plate.taking .time { align-self: start; }
-.plate.taking .detail { grid-column: 1 / -1; }
-
 }
 .countdown.soon { background: #ff8a70; }
 
@@ -260,7 +275,7 @@ button.main:disabled { opacity: 0.6; }
   /* An equal share of the row, for 14 tiles and the space before the drawn one. */
   flex: 0 0 clamp(44px, calc((100% - 13 * var(--gap) - var(--drawn)) / 14), 72px);
   height: 62px; min-width: 0; padding: 1px 1px 6px; border-radius: 8px;
-  background: var(--ivory); box-shadow: inset 0 -5px 0 var(--jade), 0 3px 5px #0006; font-size: 28px;
+  background: var(--ivory); box-shadow: inset 0 -5px 0 var(--jade), 1px 3px 2px #1d0f0880, 3px 7px 9px #1d0f0866; font-size: 28px;
   transition: transform 0.1s;
 }
 .hand button.drawn { margin-left: var(--drawn); }
@@ -271,16 +286,18 @@ button.main:disabled { opacity: 0.6; }
 
 /* ---------------------------------------------------------------- lobby and results */
 
-.lobby { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
+.lobby { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; color: var(--light); }
 /* Painted like the block number on the side of a flat */
-.lobby h1 { font: 800 30px/1 system-ui, sans-serif; letter-spacing: 0.01em; color: var(--paint); }
+.lobby h1 { font: 800 30px/1 system-ui, sans-serif; letter-spacing: 0.01em; text-shadow: 1px 2px 0 #1d0f08b3; }
 .lobby header { display: flex; align-items: center; justify-content: center; gap: 16px; }
-.lobby .actions { justify-content: center; min-height: 46px; }
+.lobby .actions { position: relative; justify-content: center; min-height: 46px; }
+/* The floor is patterned, so words on it get a sign of their own. */
+.lobby > p, .notice p, .joining span { position: relative; align-self: center; padding: 3px 14px; border-radius: 14px; background: var(--pill); color: var(--light); box-shadow: var(--lift); }
 .seating { position: relative; isolation: isolate; align-self: center; width: min(100%, 860px); padding: 14px 34px 18px; }
 .seats {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; color: var(--text);
 }
-.seating .table-top { --inset: 10px 12px; --round: 88px; }
+.seating .table-top { --inset: 8px 12px 14px; --round: 88px; }
 .seats li {
   --avatar: 60px;
   min-height: 176px; padding: 18px 4px 14px;
@@ -296,7 +313,7 @@ button.main:disabled { opacity: 0.6; }
 .avatar.seat-2 { background: #7d5210; }
 .avatar.seat-3 { background: #6b3f73; }
 .who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seats .avatar { box-shadow: 0 0 0 3px var(--light), 0 4px 8px #0006; }
+.seats .avatar { box-shadow: 0 0 0 3px var(--light), 3px 7px 9px #1d0f0880; }
 .seats .avatar:empty { background: #fff6; box-shadow: none; outline: 2px dashed var(--quiet); outline-offset: -2px; }
 .seats .yours .avatar { box-shadow: 0 0 0 4px var(--glow), 0 0 16px 4px #ffce5c80; }
 .seats .avatar + .who { padding: 2px 12px; border-radius: 12px; background: var(--pill); color: var(--light); font-weight: 700; }
@@ -307,45 +324,44 @@ button.main:disabled { opacity: 0.6; }
   min-height: 44px; min-width: 124px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--ivory); color: var(--text); font: inherit; /* 16px stops iPhones from zooming in */ font-size: 16px;
 }
-.notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-.joining { position: fixed; inset: 40vh 0 auto; text-align: center; }
+.notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--light); }
+.joining { color: var(--light); position: fixed; inset: 40vh 0 auto; text-align: center; }
 
 .result { height: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; }
 .details, .scores { padding: 14px 18px; border-radius: 20px; background: var(--ivory); color: var(--text); box-shadow: 0 8px 24px #0007; }
 .details { --small: 30px; max-height: 100%; overflow-y: auto; }
 .details h2 { font-size: 20px; }
+.details header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.details .worth { flex: none; min-height: 44px; padding: 0 14px; border-radius: 14px; background: var(--pill); font-size: 17px; }
 .details .shown { margin: 8px 0; padding: 8px 10px; border-radius: 12px; background: var(--stone); color: var(--light); gap: 5px 8px; }
 .details .meld { flex-wrap: wrap; }
 .tai { list-style: none; columns: 2; column-gap: 20px; }
 .tai li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 2px 0; break-inside: avoid; }
+.limit { margin-top: 6px; color: var(--quiet); }
 .scores { display: grid; gap: 12px; }
 .scores table { width: 100%; border-collapse: collapse; }
 .scores caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
 .scores th, .scores td { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
 .scores th:first-child { text-align: left; }
 .person { --avatar: 22px; display: flex; align-items: center; gap: 6px; }
+.scores .won { background: #ffce5c59; }
+.scores .up { color: #14663a; font-weight: 700; }
+.scores .down { color: #a3261a; font-weight: 700; }
 .scores thead th { color: var(--quiet); font-weight: 400; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
 
-.details header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.details .worth { flex: none; min-height: 44px; padding: 0 14px; border-radius: 14px; background: var(--pill); font-size: 17px; }
 /* ---------------------------------------------------------------- other sizes */
 
 @media (min-width: 1000px) and (min-height: 600px) {
   :root { --small: 34px; }
-.limit { margin-top: 6px; color: var(--quiet); }
-  .table-top { --inset: 34px 104px -37px; --round: 170px; --width: 28px; }
-  .table-top .chips { stroke-width: 11px; }
+  .table-top { --inset: 34px 104px -37px; --round: 170px; --lip: 13px; --thick: 26px; }
   .top { --side: clamp(190px, 19vw, 236px); --pool: clamp(150px, 16vw, 190px); gap: 8px 12px; }
   .player header { --avatar: 60px; border-radius: 34px; padding-right: 20px; }
   .player.far header { max-width: 260px; }
   .player.far { padding-inline: 100px; }
-.scores .won { background: #ffce5c59; }
-.scores .up { color: #14663a; font-weight: 700; }
-.scores .down { color: #a3261a; font-weight: 700; }
   .wind { min-width: 24px; border-radius: 12px; font-size: 15px; line-height: 24px; }
   .about p { font-size: 15px; }
   .bonus { font-size: 14px; line-height: 22px; border-radius: 11px; }
@@ -390,7 +406,7 @@ button.main:disabled { opacity: 0.6; }
     grid-template-rows: auto minmax(0, 1.2fr) auto minmax(0, 1fr);
     grid-template-areas: 'far far far' 'left pfar right' 'pleft plate pright' 'pleft pnear pright';
   }
-  .player.left, .player.right { align-self: start; padding-inline: 2px; }
+  .player.left, .player.right { align-self: start; padding-inline: 7px; }
   .player.left header, .player.right header { --avatar: 28px; gap: 6px; padding-right: 8px; }
   .player.left .wind, .player.right .wind { min-width: 15px; font-size: 10px; line-height: 15px; }
   .player.left .about p, .player.right .about p { gap: 3px; font-size: 12px; }

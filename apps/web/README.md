@@ -30,7 +30,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 
 ## Layout
 
-`src/style.css` is built for a phone held sideways, 844 x 390. The look is a kopitiam table; `docs/references.md` says where the ideas came from.
+`src/style.css` is built for a phone held sideways, 844 x 390. The look is a marble kopitiam table on a tiled floor, lit from the upper left; `docs/references.md` says where the ideas came from.
 
 - The page never scrolls. Your hand is one row of up to 14 tiles, each at least 44 px wide, on screens from 664 px wide between the notch margins.
 - The screen is a table seen from your seat. The next player sits on your right, then across, then on your left, each on the rim (`src/TableTop.tsx`). Discards lie in the middle in even rows, each player's on their own side.

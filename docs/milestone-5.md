@@ -13,7 +13,7 @@ Milestones 3 and 4 still need their group game with real people. Play it before 
 ## Look and sound
 
 - The name stays SG Table Games.
-- The look is a kopitiam in the afternoon: painted walls, a patch of sun, and one round-cornered terrazzo table with a teak and mosaic rim. `docs/references.md` has the ideas behind it. `apps/web/src/style.css` holds the colours. All text has a contrast of at least 4.5:1.
+- The look is a kopitiam in the afternoon: one round-cornered marble table on a dark wooden base, seen from above on a clay-tiled floor. The floor is darkest and the tiles are brightest. All light comes from the upper left, so shadows fall to the lower right. `marble.svg`, `floor.svg` and `sun.svg` in `apps/web/src` are drawn for this game. `docs/references.md` and `docs/depth-research.md` have the ideas behind it. `apps/web/src/style.css` holds the colours. All text has a contrast of at least 4.5:1.
 - `apps/web/src/Art.tsx` draws all 46 faces. The Chinese characters are strokes, so they do not depend on a device's fonts. 1 bamboo is a mynah.
 - Big tiles in your hand show the whole picture. Small ones show a number and a symbol, to stay readable at 28 px.
 - `apps/web/src/sound.ts` makes every sound from noise and tones. There is no music. The Sound button is remembered on the device.
