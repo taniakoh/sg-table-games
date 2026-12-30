@@ -6,11 +6,11 @@ import { Player } from '../scripts/player.js';
 const FAST: Timings = { turn: 60_000, claim: 60_000, ready: 60_000, bot: [1, 5], pause: [1, 5] };
 
 /** Runs the real Worker locally. Timers are short unless a test changes them. */
-export async function startServer(timings: Partial<Timings> = {}) {
+export async function startServer(timings: Partial<Timings> = {}, vars: Record<string, string> = {}) {
   const harness = createTestHarness({
     workers: [{
       configPath: fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)),
-      vars: { TIMINGS: { ...FAST, ...timings } },
+      vars: { TIMINGS: { ...FAST, ...timings }, GUESTS: 'on', ...vars },
     }],
   });
   const { url } = await harness.listen();

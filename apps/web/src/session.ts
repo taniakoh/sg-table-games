@@ -1,0 +1,24 @@
+/** Who this player is and which table they are at. */
+export interface Session { tableId: string; token: string; title: string }
+
+const params = new URLSearchParams(location.search);
+
+/** Discord adds these to the address when it opens the game. */
+export const inDiscord = params.has('frame_id') && params.has('instance_id');
+
+/** In a browser, for development: tabs with the same ?table= share a table, and sessionStorage keeps each tab a separate player. */
+export function browserSession(): Session {
+  const id = params.get('table') ?? '';
+  const tableId = /^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : 'main';
+  const token = sessionStorage.getItem('token') ?? crypto.randomUUID();
+  sessionStorage.setItem('token', token);
+  return { tableId, token, title: `Table ${tableId}` };
+}
+
+let signingIn: Promise<Session> | null = null;
+
+/** Logs in through Discord. Calls made while one is under way share it. */
+export function discordSession(): Promise<Session> {
+  signingIn ??= import('./discord.js').then((d) => d.signIn()).finally(() => { signingIn = null; });
+  return signingIn;
+}

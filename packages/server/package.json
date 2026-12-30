@@ -7,7 +7,9 @@
     "./messages": "./src/messages.ts"
   },
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --var GUESTS:on",
+    "discord": "wrangler dev --assets ../../apps/web/dist --tunnel",
+    "release": "wrangler deploy --assets ../../apps/web/dist",
     "play": "tsx scripts/play.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test",
     "test": "vitest run"

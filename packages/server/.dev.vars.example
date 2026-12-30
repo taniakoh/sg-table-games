@@ -1,0 +1,4 @@
+# Copy to .dev.vars, which Git ignores, and fill in. See docs/discord-setup.md.
+DISCORD_CLIENT_ID=
+DISCORD_CLIENT_SECRET=
+DISCORD_BOT_TOKEN=

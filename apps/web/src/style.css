@@ -12,6 +12,11 @@
   --ink: #22262a;
   --accent: #f4c64e;
   --small: 20px;
+  /* Discord's phone app sets its own names for these. */
+  --top: var(--discord-safe-area-inset-top, env(safe-area-inset-top));
+  --right: var(--discord-safe-area-inset-right, env(safe-area-inset-right));
+  --bottom: var(--discord-safe-area-inset-bottom, env(safe-area-inset-bottom));
+  --left: var(--discord-safe-area-inset-left, env(safe-area-inset-left));
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -23,14 +28,14 @@ main {
   height: 100dvh;
   max-width: 1200px;
   margin: 0 auto;
-  padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
-    max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  padding: max(6px, var(--top)) max(8px, var(--right))
+    max(6px, var(--bottom)) max(8px, var(--left));
 }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; height: 100%; }
 fieldset:disabled { opacity: 0.6; }
 
 [role='status']:not(:empty) {
-  position: fixed; z-index: 1; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: 1; top: max(6px, var(--top)); left: 50%; transform: translateX(-50%);
   padding: 4px 14px; border-radius: 14px; background: var(--accent); color: var(--ink); white-space: nowrap;
 }
 
@@ -121,6 +126,13 @@ button.main:disabled { opacity: 0.6; }
   min-height: 110px; padding: 10px; border-radius: 8px; background: var(--felt-deep);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
 }
+.avatar {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--line); font-size: 18px; font-weight: 600;
+}
+.who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby small { color: var(--quiet); }
+.notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .joining { padding-top: 40vh; text-align: center; }
 
 .result { height: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; }

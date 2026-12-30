@@ -9,6 +9,8 @@ export type ClientMessage =
 export interface SeatInfo {
   /** null for an empty seat */
   name: string | null;
+  /** Image address, or null to draw a placeholder */
+  avatar: string | null;
   bot: boolean;
   connected: boolean;
   /** Ready for the next round */
@@ -26,7 +28,7 @@ export interface Snapshot {
 }
 
 export type ErrorCode =
-  | 'bad-message' | 'not-joined' | 'bad-token' | 'wrong-table' | 'not-seated' | 'seat-taken'
+  | 'bad-message' | 'not-joined' | 'bad-token' | 'not-in-session' | 'wrong-table' | 'not-seated' | 'seat-taken'
   | 'not-now' | 'stale' | 'illegal';
 
 export type ServerMessage =
@@ -52,7 +54,7 @@ export function parseMessage(raw: string | ArrayBuffer): ClientMessage | null {
 
   switch (m.type) {
     case 'join':
-      return isText(m.token, 200) && isText(m.instanceId, 100)
+      return isText(m.token, 1000) && isText(m.instanceId, 100)
         ? { type: 'join', token: m.token, instanceId: m.instanceId }
         : null;
     case 'action': {

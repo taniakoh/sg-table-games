@@ -1,11 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import * as game from './game.js';
 import type { Action, GameEvent, GameState, Seat, Step } from './game.js';
-import { identify, type Identity } from './identity.js';
+import { inSession, type DiscordEnv } from './discord.js';
+import { identify, isGuest, type Identity } from './identity.js';
 import { parseMessage, type ClientMessage, type ErrorCode, type ServerMessage, type Snapshot } from './messages.js';
 import { between, resumeDeadline, type Timings } from './timings.js';
 
-export interface Env {
+export interface Env extends DiscordEnv {
   TABLES: DurableObjectNamespace<Table>;
   TIMINGS: Timings;
 }
@@ -95,8 +96,16 @@ export class Table extends DurableObject<Env> {
   private async join(ws: WebSocket, message: ClientMessage & { type: 'join' }) {
     const { tableId } = attachment(ws);
     if (message.instanceId !== tableId) return this.reject(ws, 'wrong-table');
-    const player = await identify(message.token);
+    const player = await identify(message.token, this.env);
     if (!player) return this.reject(ws, 'bad-token');
+    // Someone with a seat was checked when they first joined, so an outage at Discord cannot lock them out.
+    if (!isGuest(message.token) && this.seatOf(player) === null) {
+      const found = await inSession(this.env, tableId, player.playerId);
+      // Closing makes the client try again.
+      if (found === 'no answer') return ws.close(1013, 'Discord did not answer');
+      if (!found) return this.reject(ws, 'not-in-session');
+      if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
+    }
     ws.serializeAttachment({ tableId, player } satisfies Attachment);
     this.sendViews();
   }
@@ -263,6 +272,7 @@ export class Table extends DurableObject<Env> {
         you: seat,
         seats: t.seats.map((s) => ({
           name: s?.player?.name ?? null,
+          avatar: s?.player?.avatar ?? null,
           bot: !!s && !s.player,
           connected: !!s?.player && online.has(s.player.playerId),
           ready: !!s?.ready,
