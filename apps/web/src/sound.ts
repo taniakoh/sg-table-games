@@ -1,7 +1,7 @@
 import type { PlayerView } from '@sg-table-games/mahjong';
 
 /** Discards and claims play recordings of real tiles, credited in public/sounds-licence.txt. The rest is made here from noise and tones. */
-export type Cue = 'discard' | 'claim' | 'choice' | 'turn' | 'win' | 'draw' | 'dice';
+export type Cue = 'discard' | 'claim' | 'choice' | 'turn' | 'win' | 'draw' | 'dice' | 'touch';
 
 const tilesClaimed = (g: PlayerView) => g.seats.reduce((n, s) => n + s.melds.reduce((m, set) => m + (set.tiles.length || 4), 0), 0);
 
@@ -78,13 +78,13 @@ export function pick(count: number, last: number, random = Math.random()): numbe
 }
 
 /** Plays a recording at a slightly different speed each time. False if none has loaded. */
-function recorded(a: AudioContext, at: number, kind: keyof typeof recordings, level: number): boolean {
+function recorded(a: AudioContext, at: number, kind: keyof typeof recordings, level: number, speed = 1): boolean {
   const r = recordings[kind];
   if (!r.clips.length) return false;
   r.last = pick(r.clips.length, r.last);
   const source = a.createBufferSource();
   source.buffer = r.clips[r.last]!;
-  source.playbackRate.value = 0.97 + Math.random() * 0.06;
+  source.playbackRate.value = speed * (0.97 + Math.random() * 0.06);
   const gain = a.createGain();
   gain.gain.value = level * VOLUME;
   source.connect(gain).connect(a.destination);
@@ -125,12 +125,21 @@ function fade(a: AudioContext, at: number, length: number, level: number) {
   return gain;
 }
 
+/** Seconds between touches, so that sweeping along the hand ripples, and how long they keep out of the way of any other sound */
+const TOUCH_GAP = 0.05;
+const TOUCH_WAIT = 0.3;
+let touchFrom = 0;
+
 export function play(cue: Cue) {
   const a = audio;
   if (!on || !a || a.state !== 'running') return;
   const t = a.currentTime + 0.01;
+  if (cue === 'touch' && t < touchFrom) return;
+  touchFrom = t + (cue === 'touch' ? TOUCH_GAP : TOUCH_WAIT);
   switch (cue) {
     case 'discard': return recorded(a, t, 'tile', 2.2) || clack(a, t, 2400 + Math.random() * 500);
+    // The mouse over a tile in your hand: the same tiles, but soft and a little higher
+    case 'touch': return recorded(a, t, 'tile', 0.45, 1.25) || clack(a, t, 3200, 0.2);
     case 'claim': return recorded(a, t, 'set', 2.5) || [0, 0.07, 0.13].forEach((d, i) => clack(a, t + d, 2000 + i * 350, 0.8));
     // Quick and light, because a claim runs out soon
     case 'choice': return [[0.12, 660], [0.24, 880]].forEach(([d, f]) => tone(a, t + d, f, 0.22, 0.7));

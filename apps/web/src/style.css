@@ -386,7 +386,19 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
   flex: 0 0 clamp(44px, calc((100% - 13 * var(--gap) - var(--drawn)) / 14), 72px);
   height: 62px; min-width: 0; padding: 1px 1px 7px; border-radius: 9px;
   background: var(--face); box-shadow: inset 0 -5px 0 var(--jade), inset 0 -7px 0 #d8ceb6, inset 0 1px 0 #fff, 1px 3px 2px #06201b80, 3px 7px 9px #06201b66; font-size: 28px;
-  transition: transform 0.1s, filter 0.2s;
+  transition: transform 0.1s, translate 0.12s ease-out, filter 0.2s;
+}
+/* The tile under the mouse lifts half as far as a picked one. */
+@media (hover: hover) {
+  .hand button { position: relative; }
+  .hand button[aria-pressed='true'] { z-index: 1; }
+  .hand button:not([aria-pressed='true']):hover { translate: 0 -4px; }
+  /*
+   * Reaches down to where the tile stood, so that it does not drop and lift again under a mouse at its lower edge. It
+   * grows in step with the lift: any further could pass the edge of the screen, and the scrollbar would move the hand.
+   */
+  .hand button::after { content: ''; position: absolute; inset: 0; transition: bottom 0.12s ease-out; }
+  .hand button:not([aria-pressed='true']):hover::after { bottom: -4px; }
 }
 .hand button.drawn { margin-left: var(--drawn); }
 .hand button[aria-pressed='true'] { transform: translateY(-8px); box-shadow: inset 0 -5px 0 var(--jade), 0 0 0 3px var(--glow), 0 0 0 5px var(--pill); }
@@ -465,6 +477,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
   .your-turn::after, .plate.yours:nth-child(n), .your-turn .hand button, .clock b { animation: none; }
+  .hand button:nth-child(n):hover { translate: none; }
+  .hand button:nth-child(n):hover::after { bottom: 0; }
 }
 
 /* ---------------------------------------------------------------- other sizes */

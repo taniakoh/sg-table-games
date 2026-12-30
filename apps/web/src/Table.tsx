@@ -10,6 +10,7 @@ import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
 import { SoundButton } from './SoundButton.js';
 import { TableTop } from './TableTop.js';
+import { play } from './sound.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
 import { WINDS, actionName, playerName, setTiles, tileName } from './names.js';
 
@@ -305,6 +306,8 @@ function Hand({ version, melds, tiles, drawn, discards, waiting, act }: HandProp
             // Not `disabled`, which would drop the keyboard focus at the end of every turn.
             aria-disabled={!discard || waiting}
             onFocus={() => { focused.current = { tile: t, index }; }}
+            // A finger only enters a tile by tapping it.
+            onPointerEnter={(e) => { if (e.pointerType !== 'touch') play('touch'); }}
             onClick={() => {
               if (!discard || waiting) return;
               if (t === picked) act(discard);

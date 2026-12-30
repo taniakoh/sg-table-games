@@ -27,7 +27,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Print.tsx` | The old printed label style: lettering for the pong call-out, and the hand, tile and burst on the Discord cover |
 | `src/Callout.tsx` | The pong call-out: who sees it, and where |
 | `src/sound.ts`, `src/SoundButton.tsx` | Which sound goes with a change of view, the sounds themselves, and the mute button |
-| `src/sounds/` | Recordings of real tiles for discards and claims, by T-STUDIO. `public/sounds-licence.txt` has the credit and terms |
+| `src/sounds/` | Recordings of real tiles for discards, claims and the mouse over your hand, by T-STUDIO. `public/sounds-licence.txt` has the credit and terms |
 | `src/music.ts`, `src/MusicButton.tsx`, `src/music/` | The background music and its own on/off button. `docs/music` has the notes and the synth it was made with |
 | `public/` | Privacy policy and terms, at `/privacy` and `/terms` |
 | `src/HandResult.tsx` | Tai, payments, Ready and the final ranking |
@@ -43,6 +43,7 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - A ring runs down round the picture of whoever everyone is waiting for. The plate in the centre says what is happening. When it is up to you, or someone else can take a tile, a clock beside it shows the seconds. For the last five it turns red, and so does the edge of the screen if it is up to you; for the last three your sign shakes. On someone else's turn the last five seconds are written over their picture.
 - What matters most stands out most: first your choice and your hand, then what was just discarded, then everything else. When you can take a tile, the rest of the table dims. On someone else's turn the middle only counts the tiles left.
 - Your turn is hard to miss: a bell rings twice, the sign in the middle turns gold, your tiles light up in a wave and the edge of the screen glows. A tile you can claim has a lighter chime. With reduced motion switched on, everything lights up without moving.
+- With a mouse, the tile under the pointer in your hand lifts a little, half as far as a picked one, and makes a soft tile sound, on anyone's turn. Only you hear it. The sound keeps quiet for a moment after any other, so it never covers a discard or your turn. With reduced motion switched on there is only the sound. Touch screens have neither.
 - A pong is called out in front of whoever made it, for 1.3 seconds. The discard they took flies from where it lay to the two from their hand, and has the same gold edge as in the claim buttons. It lets taps through, and goes at once if you can claim a tile, so nobody has to wait for it. Someone who joins or reconnects does not see old ones. With reduced motion switched on it appears without moving.
 - Buttons are icons (`src/Icon.tsx`), each with a name for screen readers and mouse users. Hu, Pong, Gang and Chi stay words, because no icon is widely known for them, and Pass has both. Only Hu and the main step on a screen are solid yellow.
 - Yellow means "look here": whose turn it is, the tile you can claim, the tile you picked and the moves you can make. The latest discard has a dark outline.

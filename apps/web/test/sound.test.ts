@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PlayerView } from '@sg-table-games/mahjong';
 import { cuesFor, pick } from '../src/sound.js';
 
@@ -47,5 +47,57 @@ describe('sounds', () => {
     expect(next(0)).toEqual(new Set([1, 2, 3]));
     expect(next(2)).toEqual(new Set([0, 1, 3]));
     expect(pick(1, 0, 0.9)).toBe(0);
+  });
+});
+
+describe('the mouse over your hand', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
+
+  /** The real player on a pretend audio device, with no recordings, so each tile sound is one burst of noise. */
+  async function device() {
+    const audio = { state: 'running', currentTime: 1, sampleRate: 100, bursts: 0 };
+    const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+    const node = () => ({ connect: (to: unknown) => to, start() {}, stop() {}, gain: param(), frequency: param(), Q: param() });
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    vi.stubGlobal('AudioContext', function () {
+      return Object.assign(audio, {
+        createBuffer: () => ({ getChannelData: () => new Float32Array(5) }),
+        createBufferSource: () => { audio.bursts++; return node(); },
+        createBiquadFilter: node, createOscillator: node, createGain: node,
+      });
+    });
+    vi.resetModules();
+    const { play, setSound } = await import('../src/sound.js');
+    setSound(true);
+    audio.currentTime = 2;
+    audio.bursts = 0;
+    return { audio, play, setSound };
+  }
+
+  it('ripples when the mouse sweeps along, instead of sounding every tile at once', async () => {
+    const { audio, play } = await device();
+    for (let i = 0; i < 10; i++) { play('touch'); audio.currentTime += 0.02; }
+    expect(audio.bursts).toBeGreaterThan(1);
+    expect(audio.bursts).toBeLessThan(6);
+  });
+
+  it('waits after a discard, but never holds one up', async () => {
+    const { audio, play } = await device();
+    play('touch');
+    play('discard');
+    expect(audio.bursts).toBe(2);
+    audio.currentTime += 0.1;
+    play('touch');
+    expect(audio.bursts).toBe(2);
+    audio.currentTime += 0.3;
+    play('touch');
+    expect(audio.bursts).toBe(3);
+  });
+
+  it('is silent when sound is off', async () => {
+    const { audio, play, setSound } = await device();
+    setSound(false);
+    play('touch');
+    expect(audio.bursts).toBe(0);
   });
 });
