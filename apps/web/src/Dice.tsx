@@ -6,7 +6,7 @@ import { playerName } from './names.js';
 import { play } from './sound.js';
 import './dice.css';
 
-/** Milliseconds. The longest roll, 12, must end before the server's `opening` time does. */
+/** Milliseconds. The longest roll, 12, and the deal after it must end before the server's `opening` time does. */
 export const TIMES = { tumble: 1150, step: 110, hold: 1700 };
 
 /** True if a game has just begun in front of this player. Someone who joins or comes back later does not see the roll. */

@@ -98,6 +98,16 @@ describe('the mouse over your hand', () => {
     expect(audio.bursts).toBe(3);
   });
 
+  it('rattles for the shuffle, unless sound is off', async () => {
+    const { audio, play, setSound } = await device();
+    play('shuffle');
+    expect(audio.bursts).toBe(3);
+    setSound(false);
+    play('shuffle');
+    play('deal');
+    expect(audio.bursts).toBe(3);
+  });
+
   it('is silent when sound is off', async () => {
     const { audio, play, setSound } = await device();
     setSound(false);

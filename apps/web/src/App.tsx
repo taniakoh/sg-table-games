@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { PlayerView } from '@sg-table-games/mahjong';
+import { unplayed } from './Bonus.js';
 import { Callout, newCall, startOf, tileSpots, type Call, type Spots } from './Callout.js';
+import { Deal, justDealt } from './Deal.js';
 import { Dice, justStarted, rollText } from './Dice.js';
 import { ERRORS, announcement } from './names.js';
 import { HandResult } from './HandResult.js';
@@ -30,6 +33,13 @@ export function App() {
   );
 }
 
+/** What to show over the table before the first move, if this change of view began a hand */
+function openingOf(was: { game: PlayerView | null } | null, now: { game: PlayerView | null } | null): 'dice' | 'deal' | null {
+  if (justStarted(was, now)) return 'dice';
+  return justDealt(was, now) && !still() ? 'deal' : null;
+}
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function Game({ session }: { session: Session }) {
   const { current, status, error, waiting, act, lobby } = useTable(session);
 
@@ -40,15 +50,18 @@ function Game({ session }: { session: Session }) {
     last.current = game;
   }, [game]);
 
-  // Before the screen is painted, so that the table does not flash up ahead of the dice
-  const seen = useRef(current);
-  const [rolling, setRolling] = useState(false);
+  // Before the screen is painted, so that the table does not flash up ahead of the dice or the deal
+  /** What the last live view showed. A hand that began during a drop has no opening. */
+  const seen = useRef<typeof current>(null);
+  const [opening, setOpening] = useState<'dice' | 'deal' | null>(null);
   useLayoutEffect(() => {
-    if (justStarted(seen.current, current)) setRolling(true);
-    // Somebody skipped the dice and has already moved.
-    else if (!game || game.version > 0) setRolling(false);
+    if (status !== 'live') { seen.current = null; return; }
+    const next = openingOf(seen.current, current);
+    if (next) setOpening(next);
+    // Somebody skipped it and has already moved.
+    else if (!game || game.result || !unplayed(game)) setOpening(null);
     seen.current = current;
-  }, [current, game]);
+  }, [current, game, status]);
 
   // What the last live view showed. Anything called during a drop is old news, so it is forgotten.
   const known = useRef<typeof game>(null);
@@ -71,7 +84,7 @@ function Game({ session }: { session: Session }) {
       </p>
       {/* Always on the page, because screen readers only announce changes to something already there. */}
       <p className="announcement" aria-live="polite">
-        {status === 'live' && current?.game && `${rolling ? `${rollText(current.table, current.game)} ` : ''}${announcement(current.table, current.game)}`}
+        {status === 'live' && current?.game && `${opening === 'dice' ? `${rollText(current.table, current.game)} ` : ''}${announcement(current.table, current.game)}`}
       </p>
       {!current && status === 'joining' && !error && <p className="joining"><span>Joining the table…</span></p>}
       {/* Shows the last known table while reconnecting, with every button off. */}
@@ -80,11 +93,12 @@ function Game({ session }: { session: Session }) {
         {current?.game && (
           current.game.result
             ? <HandResult table={current.table} game={current.game} endsAt={current.endsAt} lobby={lobby} />
-            : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} rolling={rolling || justStarted(seen.current, current)} />
+            : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} rolling={opening !== null || openingOf(seen.current, current) !== null} />
         )}
       </fieldset>
       {call && current && game && <Callout key={call.version} call={call} you={game.you} table={current.table} from={call.from} done={() => setCall(null)} />}
-      {rolling && current?.game?.dice && <Dice table={current.table} game={current.game} done={() => setRolling(false)} />}
+      {opening === 'dice' && current?.game?.dice && <Dice table={current.table} game={current.game} done={() => setOpening(still() ? null : 'deal')} />}
+      {opening === 'deal' && game && <Deal key={game.handNumber} game={game} done={() => setOpening(null)} />}
     </main>
   );
 }

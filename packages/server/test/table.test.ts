@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { keenOnKongs, Player } from '../scripts/player.js';
+import { botAction } from '@sg-table-games/mahjong';
+import { keenOnKongs, Player, type Received } from '../scripts/player.js';
+import type { Snapshot } from '../src/messages.js';
 import { begin, startServer, type Server } from './server.js';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -149,13 +151,14 @@ describe('messages and seats', () => {
   }, 90_000);
 });
 
-describe('the dice at the start', () => {
+describe('the opening of a hand', () => {
   const OPENING = 1_500;
+  const DEAL = 700;
   let server: Server;
-  beforeAll(async () => { server = await startServer({ opening: OPENING }); }, 60_000);
+  beforeAll(async () => { server = await startServer({ opening: OPENING, deal: DEAL }); }, 60_000);
   afterAll(() => server?.close());
 
-  it('give everyone the same roll and cost the dealer no time, but do not hold them up', async () => {
+  it('gives everyone the same roll and costs the dealer no time, but does not hold them up', async () => {
     const players = await server.seated(server.newTable(), 4);
     await begin(players);
     const { game, deadline, now } = players[0].latest!;
@@ -173,7 +176,21 @@ describe('the dice at the start', () => {
     for (const p of players) p.close();
   }, 30_000);
 
-  it('are over before a bot moves', async () => {
+  it('gives the first move of a later hand its own, shorter time', async () => {
+    const players = await server.seated(server.newTable(), 4);
+    for (const p of players) p.brain = botAction;
+    await begin(players);
+    const me = players[0];
+    const next = () => me.log.find((m): m is Received & Snapshot => m.type === 'events'
+      && m.events.some((e) => e.type === 'hand-started') && m.game!.handNumber > 0 && m.game!.phase === 'turn');
+    await me.until(() => !!next(), 'the next hand', 60_000);
+    const { deadline, now } = next()!;
+    expect(deadline! - now).toBeGreaterThan(60_000 + DEAL - 300);
+    expect(deadline! - now).toBeLessThanOrEqual(60_000 + DEAL);
+    for (const p of players) p.close();
+  }, 70_000);
+
+  it('is over before a bot moves', async () => {
     // Bots hold three seats, so a bot deals first at most tables.
     for (let i = 0; i < 12; i++) {
       const [me] = await server.seated(server.newTable(), 1);

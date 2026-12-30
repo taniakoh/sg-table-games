@@ -21,7 +21,7 @@ interface Props {
   endsAt: number | null;
   waiting: boolean;
   act: (action: Action) => void;
-  /** The dice are still over the table */
+  /** The dice or the deal are still over the table */
   rolling?: boolean;
 }
 
