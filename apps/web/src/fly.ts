@@ -1,5 +1,7 @@
 import './fly.css';
 
+/** The one curve for calm movement: fast at first and then a soft stop, as in docs/motion-research.md. Throws and claims speed up instead. */
+export const SLIDE = 'cubic-bezier(0.25, 1, 0.5, 1)';
 const SETTLE_TIME = 200;
 
 interface Flight { /** Milliseconds */ time: number; easing: string; /** The least it is enlarged by as it sets off, so that it looks nearer to you */ lift?: number; /** Milliseconds it waits before it sets off */ delay?: number; /** Turned by this many degrees as it sets off */ spin?: number; /** What a heavy tile does as it hits the table, instead of settling softly. Not called if it is landed early. */ hit?: () => void }
