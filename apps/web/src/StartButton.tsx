@@ -23,7 +23,15 @@ export function StartButton({ fresh, onClick }: { fresh: boolean; onClick: () =>
     layStart();
   }, [laid]);
   return (
-    <button className={laid ? 'start laid' : 'start'} aria-label="Start" onClick={onClick}>
+    <button
+      className={laid ? 'start laid' : 'start'}
+      aria-label="Start"
+      onClick={() => {
+        // A trial, to find out whether Discord lets phones vibrate (#36). iPhones have no `vibrate`.
+        navigator.vibrate?.(200);
+        onClick();
+      }}
+    >
       <svg viewBox="0 0 1180 370" aria-hidden="true">
         {TILES.map(({ art, place }, i) => (
           <g key={i} transform={place} style={{ '--i': i } as CSSProperties}>
