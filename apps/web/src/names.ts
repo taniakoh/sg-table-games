@@ -1,5 +1,5 @@
 import { kindName, kindOf, type Action, type PlayerView, type Seat, type Tile } from '@sg-table-games/mahjong';
-import type { ErrorCode, Snapshot } from '@sg-table-games/server/messages';
+import type { ErrorCode, Progress, SeatInfo, Snapshot } from '@sg-table-games/server/messages';
 
 export const WINDS = ['East', 'South', 'West', 'North'];
 
@@ -25,6 +25,50 @@ export function playerName(table: Snapshot['table'], seat: Seat): string {
   const s = table.seats[seat];
   const name = s.bot ? `Bot ${seat + 1}` : s.name ?? `Seat ${seat + 1}`;
   return seat === table.you ? `${name} (you)` : name;
+}
+
+/** What to say beside someone's name when they are not simply playing, or '' */
+export const seatNote = (info: SeatInfo): string =>
+  info.away ? 'Away, bot playing' : info.name !== null && !info.connected ? 'Away' : info.next ? `${info.next} is next` : info.left ? `${info.left} left` : '';
+
+/** "Ann", "Ann and Ben" or "Ann, Ben and Cat" */
+const list = (names: string[]) => [names.slice(0, -1).join(', '), names.at(-1)].filter(Boolean).join(' and ');
+
+/** Whom the next hand waits for, once you are ready. Nobody waits for bots, or for someone a bot is playing for. */
+export function waitingFor(seats: SeatInfo[]): string {
+  const names = seats.filter((s) => s.name !== null && !s.ready && !s.away).map((s) => s.name!);
+  return `Waiting for ${names.length ? list(names) : 'the next hand'}`;
+}
+
+export const roundName = ({ prevailingWind, handNumber }: Progress) => `${WINDS[prevailingWind]} round, hand ${handNumber + 1}`;
+
+/** What a screen reader says when people come and go. Everyone else sees it by their names. */
+export function peopleNews(was: Snapshot['table'], now: Snapshot['table']): string {
+  const news: string[] = [];
+  // Starting or ending a game fills or empties the seats, which is not people coming and going.
+  if (was.playing === now.playing) {
+    now.seats.forEach((s, i) => {
+      const old = was.seats[i];
+      if (i === now.you || i === was.you) return;
+      const bot = `Bot ${i + 1}`;
+      if (s.name !== null && s.name === old.name) {
+        if (s.away && !old.away) news.push(`A bot is playing for ${s.name}.`);
+        else if (!s.connected && old.connected) news.push(`${s.name} is away.`);
+        else if (s.connected && !old.connected) news.push(`${s.name} is back.`);
+      } else if (s.name !== null) {
+        news.push(old.bot ? `${s.name} has taken over from ${bot}.` : `${s.name} sat down.`);
+      } else if (s.left !== null && s.left !== old.left) {
+        news.push(`${s.left} left. A bot is playing for them.`);
+      } else if (old.name !== null && !s.bot) {
+        news.push(`${old.name} got up.`);
+      }
+      if (s.bot && s.next !== old.next && i !== now.waitingFor && i !== was.waitingFor) {
+        news.push(s.next ? `${s.next} takes over from ${bot} next hand.` : `${old.next} is not waiting for a seat any more.`);
+      }
+    });
+  }
+  if (now.youHost && !was.youHost) news.push('You are the host now.');
+  return news.join(' ');
 }
 
 /** What a screen reader says when the table changes. Leaves out the timer, which would never stop talking. */

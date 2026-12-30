@@ -27,6 +27,10 @@ export function parseRules(value: unknown): HouseRules | null {
 
 export const start = (rules: HouseRules): Step => createGame(rules, newSeed());
 export const nextRound = (state: GameState): Step => nextHand(state);
+export type Progress = Pick<GameState, 'prevailingWind' | 'handNumber'>;
+/** How far the game has got, for people without a seat. It must hold nothing about anybody's tiles. */
+export const progress = ({ prevailingWind, handNumber }: GameState): Progress => ({ prevailingWind, handNumber });
+
 export const versionOf = (state: GameState): number => state.version;
 
 /** Returns null if the action is not allowed. */

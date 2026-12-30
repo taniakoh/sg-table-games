@@ -84,9 +84,11 @@
 .pays b { font-size: 21px; line-height: 1.2; }
 .pays .yours { color: var(--red); }
 .pays .yours b { font-size: 29px; line-height: 1; }
-.points { --avatar: 20px; display: grid; gap: 4px 14px; padding-top: 7px; }
+.points { --avatar: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 14px; padding-top: 7px; }
 .points li > span:not(.avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .points .avatar { flex: none; }
+/* Under the name, so that a long one does not push it off the bill */
+.points .note { display: block; overflow: hidden; text-overflow: ellipsis; text-align: left; font-size: 0.82em; line-height: 1.15; }
 .points .yours { color: var(--red); }
 .points small { min-width: 3em; text-align: right; font-size: 1em; }
 .points b { min-width: 3em; text-align: right; transform-origin: 100% 60%; transition: transform 0.2s ease-out; }
@@ -138,4 +140,12 @@
   .bill { max-height: none; }
   .reaction { height: 76px; }
   .laid .order svg + svg { display: none; }
+}
+
+/* Discord's small floating window has room only for who won and what is going on. */
+@media (max-height: 260px) {
+  .result { align-content: center; gap: 0; overflow: hidden; }
+  .won .leave-game, .result .reaction, .laid :is(.table-top, .winning-hand, .painted, .order), .bill { display: none; }
+  .laid { padding: 0; color: var(--light); }
+  .laid .waiting strong { color: var(--light); }
 }

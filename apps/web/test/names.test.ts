@@ -3,7 +3,7 @@ import { apply, createGame, legalActions, viewFor } from '@sg-table-games/mahjon
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { actionName, announcement, setTiles } from '../src/names.js';
 
-const seat = (name: string) => ({ name, avatar: null, bot: false, connected: true, ready: false, away: false, next: null, left: null });
+const seat = (name: string) => ({ name, avatar: null, bot: false, connected: true, ready: false, away: false, next: null, left: null, host: false });
 const table = { you: 0, seats: ['Ann', 'Ben', 'Cat', 'Dan'].map(seat) } as unknown as Snapshot['table'];
 
 it('announces discards, claims and your turn', () => {

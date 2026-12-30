@@ -17,7 +17,7 @@ import { useDraws } from './Draw.js';
 import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
 import { Zoom } from './Zoom.js';
-import { WINDS, actionName, playerName, setTiles, tileName } from './names.js';
+import { WINDS, actionName, playerName, roundName, seatNote, setTiles, tileName } from './names.js';
 
 interface Props {
   table: Snapshot['table'];
@@ -70,7 +70,6 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
   const order = SEATS.map((i) => ((game.you + i) % 4) as Seat);
   const claiming = game.phase === 'claim';
   const total = claiming ? table.settings.claim : table.settings.turn;
-  const round = `${WINDS[game.prevailingWind]} round`;
 
   const player = (s: Seat, place: Place) => (
     <Player
@@ -141,7 +140,7 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
         {open === 'menu' && (
           <div className="overlay">
             <header>
-              <h2>{`${round}, hand ${game.handNumber + 1}`}</h2>
+              <h2>{roundName(game)}</h2>
               <LeaveGame table={table} leave={leave} />
               <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><MusicButton /><SoundButton />
               <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
@@ -226,7 +225,7 @@ type Place = (typeof PLACES)[number];
 const SMALLEST = 16;
 
 /** Shrinks the tiles in a part of the table until they all fit, so that none is ever hidden. */
-function useFit(ref: RefObject<HTMLElement | null>, tiles: number) {
+function useFit(ref: RefObject<HTMLElement | null>, what: number | string) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -240,7 +239,7 @@ function useFit(ref: RefObject<HTMLElement | null>, tiles: number) {
     // The space it can have, which does not change as its tiles shrink
     resized.observe(el.parentElement!);
     return () => resized.disconnect();
-  }, [ref, tiles]);
+  }, [ref, what]);
 }
 
 /** The backs of the tiles someone holds. All we know is how many. One just drawn stands apart, as it does in your own hand. */
@@ -258,11 +257,13 @@ interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; 
 /** One side of the table: who sits there and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
 function Player({ place, table, seat, timer }: PlayerProps) {
   const info = table.seats[seat.seat];
-  const status = info.away ? 'Away, bot playing' : !info.bot && !info.connected ? 'Away' : info.next ? `${info.next} is next` : info.left ? `${info.left} left` : '';
+  const status = seatNote(info);
   const name = playerName(table, seat.seat);
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
   const side = useRef<HTMLElement>(null);
-  useFit(side, seat.melds.length * 100 + seat.bonus.length);
+  useFit(side, `${seat.melds.length} ${seat.bonus.length} ${status}`);
+  /** Across the table there is no room for it below the name except over their tiles. */
+  const note = status && <p className="status" title={status}>{status}</p>;
   return (
     <section className={`player ${place}${timer ? ' active' : ''}`} aria-label={name} ref={place === 'left' || place === 'right' ? side : undefined}>
       <header>
@@ -273,9 +274,10 @@ function Player({ place, table, seat, timer }: PlayerProps) {
         </span>
         <div className="about">
           <strong>{seat.seat === table.you ? 'You' : name}</strong>
+          {place === 'far' && note}
         </div>
       </header>
-      {status && <p className="status" title={status}>{status}</p>}
+      {place !== 'far' && note}
       {place !== 'near' && (
         <div className="line" style={{ '--n': seat.handCount } as CSSProperties}>
           <Bonus name={name} tiles={seat.bonus} />

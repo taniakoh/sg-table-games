@@ -343,8 +343,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .player.far .line { position: relative; top: var(--drop); flex: none; align-items: flex-end; gap: 8px; }
 .player.far .shown { flex-wrap: nowrap; }
 .player.far .bonus { --small: 24px; }
-/* Over the backs of their tiles, where it hides nothing you need to see */
-.player.far .status { position: absolute; z-index: 1; top: calc(100% - 10px); }
+/* Part of their name, because below it are their tiles */
+.player.far .status { margin: 1px 0 0; padding: 0; background: none; color: var(--dim); }
 
 /* Tiles other players hold, standing up as one wall: a thin ivory edge on their owner's side, and jade backs towards the table */
 .rack { display: flex; flex: none; border-radius: 3px; box-shadow: 1px 4px 5px #06201b99; }
@@ -800,7 +800,8 @@ button.stool:focus-visible > :is(.avatar, .plus) { opacity: 0; }
   .player.left header, .player.right header { --avatar: 32px; flex-direction: row; width: fit-content; max-width: 100%; }
   .player.right header { align-self: flex-end; }
   .player.left .about, .player.right .about { margin: 0 0 0 calc(var(--avatar) * -0.5); padding: 3px 8px 4px calc(var(--avatar) * 0.5 + 6px); border-radius: 0 11px 11px 0; }
-  .player:is(.left, .right) .status { position: static; margin: 0; }
+  /* Narrow, but there is room for a second line. */
+  .player:is(.left, .right) .status { position: static; flex: none; margin: 0; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }
   .player.left .wind, .player.right .wind { min-width: 15px; font-size: 10px; line-height: 15px; }
   .player.left .bonus, .player.right .bonus { gap: 2px; margin: 0; }
   /* One line for who they are, one for the tiles they hold, and one for what they have shown */
@@ -808,7 +809,6 @@ button.stool:focus-visible > :is(.avatar, .plus) { opacity: 0; }
   .player.far header { max-width: 210px; }
   .player.far .line { flex-direction: column; align-items: center; gap: 4px; }
   .player.far .bonus { order: 1; }
-  .player.far .status { position: static; }
   .discards.left, .discards.right { align-self: start; }
   .discards.left { justify-content: end; }
   .discards.right { justify-content: start; }
@@ -834,6 +834,13 @@ button.stool:focus-visible > :is(.avatar, .plus) { opacity: 0; }
 }
 @media (min-width: 664px) and (max-width: 720px) and (max-height: 430px) { .order svg + svg { display: none; } .far .order { translate: 150px; } .start svg { width: 210px; } .lobby h1 { font-size: 24px; } }
 
+/* The pointer to the guide hangs to the right here, and the name across the table stops short of it. */
+@media (min-width: 664px) and (max-height: 599px) {
+  .lobby .guide-button .pointer { right: auto; left: 0; }
+  .lobby .guide-button .pointer::before { right: auto; left: 16px; }
+  .lobby:has(.pointer) .far .tag { max-width: calc(50vw - var(--stool) / 2 - 214px); }
+}
+
 /* Discord's small floating window is too small to play in, so it only shows whose turn it is. */
 @media (max-height: 260px) {
   .table { grid-template-rows: minmax(0, 1fr); }
@@ -845,11 +852,13 @@ button.stool:focus-visible > :is(.avatar, .plus) { opacity: 0; }
   .plate.watching .detail { color: var(--dim); }
   .plate.watching .left-over.low b { color: var(--soon); }
   .prompt, .your-turn .prompt { font-size: 22px; }
-  .lobby .actions, .corner, .avatar, .seating .table-top, .stool, .order, .get-up, .seats .free { display: none; }
+  .lobby .actions, .corner, .avatar, .seating .table-top, .stool, .order, button.get-up, .seats .free { display: none; }
+  /* Someone waiting needs to know how far the game is more than who is in it. */
+  .lobby.playing .seats { display: none; }
   .lobby { padding-top: 0; }
   /* Only the names of who is here */
   .seating { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .lobby:not(.playing) .seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .seats li:nth-child(n) { display: block; }
   .seats li.free { display: none; }
   .seats li:nth-child(n) .tag { display: block; margin: 0; }

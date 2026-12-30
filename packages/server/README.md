@@ -50,6 +50,8 @@ If Discord does not answer that check, the server closes the connection and the 
 - When everyone is gone the clock stops. After 10 minutes the table is deleted.
 - During a game, `sit` asks for a bot's seat. The swap happens when the next hand starts, and `leave` cancels it.
 - `leave` from someone with a seat gives it to a bot at once, with its hand and points. `left` in the seat's details names them until another person takes it. In the pause after a discard, nobody is told until the pause ends, not even the player who left, since an early answer could reveal that somebody can claim.
+- `playedForYou` is true in the first message after someone returns, if a move was made for them while they were gone. A timer that ran out counts, and so does a pass. A phone that loses its signal can leave a connection that looks open, so the time they left is when it last said anything.
+- `progress` holds the round and hand. It is all that people without a seat are told about the game.
 - A game ends when no person has a seat or is waiting for one. A dropped player still has theirs.
 
 ## Choices the spec left open

@@ -22,6 +22,10 @@ interface SeatRecord {
   next?: Identity | null;
   /** The name of whoever gave up this seat during the game, until a person takes it */
   left?: string;
+  /** When a move was last made for this player, by a bot or because their time ran out */
+  playedAt?: number;
+  /** They came back to find that a move was made for them, and have not been told yet */
+  tell?: boolean;
 }
 
 /** Someone at the table, seated or not. */
@@ -169,6 +173,11 @@ export class Table extends DurableObject<Env> {
       const here = t.people.filter((p) => p.leftAt === null || now - p.leftAt < hold);
       if (here.length < t.people.length) {
         changed = true;
+        // From here on nobody knows when they dropped, so a move made while they were still here must not count.
+        for (const p of t.people) {
+          const seat = here.includes(p) ? null : this.seatOf(p.player);
+          if (seat !== null && (t.seats[seat]!.playedAt ?? 0) < p.leftAt!) delete t.seats[seat]!.playedAt;
+        }
         t.people = here;
         if (!t.state) t.seats = t.seats.map((s) => (s?.player && this.isHere(s.player) ? s : null));
         for (const s of t.seats) if (s?.next && !this.isHere(s.next)) s.next = null;
@@ -181,6 +190,22 @@ export class Table extends DurableObject<Env> {
   /** True until their hold runs out. */
   private isHere(player: Identity): boolean {
     return this.t.people.some((p) => p.player.playerId === player.playerId);
+  }
+
+  /**
+   * Notes whether a move was made for someone while they were gone. Their old connection may still look open, if they
+   * lost their signal, so then what counts is when it last said anything. Call this before adding their new one.
+   */
+  private noteMissed(player: Identity) {
+    const { t } = this;
+    const seat = this.seatOf(player);
+    if (seat === null) return;
+    const record = t.seats[seat]!;
+    const known = t.people.find((p) => p.player.playerId === player.playerId);
+    const others = this.ctx.getWebSockets().filter((ws) => attachment(ws).player?.playerId === player.playerId);
+    const goneAt = !known ? 0 : known.leftAt ?? Math.max(...others.map((ws) => this.heard(ws)));
+    if (t.state && record.playedAt !== undefined && record.playedAt >= goneAt) record.tell = true;
+    delete record.playedAt;
   }
 
   private arrived(player: Identity) {
@@ -198,6 +223,7 @@ export class Table extends DurableObject<Env> {
     t.opensAt += stopped;
     if (t.held) t.held.at += stopped;
     for (const p of t.people) if (p.leftAt !== null) p.leftAt += stopped;
+    for (const s of t.seats) if (s?.playedAt !== undefined) s.playedAt += stopped;
   }
 
   private async join(ws: WebSocket, message: ClientMessage & { type: 'join' }) {
@@ -213,6 +239,7 @@ export class Table extends DurableObject<Env> {
       if (!found) return this.reject(ws, 'not-in-session');
       if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
     }
+    this.noteMissed(player);
     ws.serializeAttachment({ tableId, player, heard: Date.now() } satisfies Attachment);
     this.arrived(player);
     this.save();
@@ -365,6 +392,7 @@ export class Table extends DurableObject<Env> {
     const step = game.act(t.state, seat, action);
     if (!step) return this.reject(ws, 'illegal', id);
     t.seats[seat]!.recent = [...recent, id].slice(-RECENT_IDS);
+    delete t.seats[seat]!.playedAt;
     this.commit(step, { seat, action });
   }
 
@@ -450,7 +478,9 @@ export class Table extends DurableObject<Env> {
       if (t.oldestVersion !== prompt) return;
       const action = choose(t.state!, seat);
       const step = action && game.act(t.state!, seat, action);
-      if (step) this.commit(step, { seat, action });
+      if (!step) continue;
+      if (t.seats[seat]!.player) t.seats[seat]!.playedAt = Date.now();
+      this.commit(step, { seat, action });
     }
   }
 
@@ -511,11 +541,14 @@ export class Table extends DurableObject<Env> {
           away: !!s?.player && !!t.state && !this.isHere(s.player),
           next: s?.next?.name ?? null,
           left: s?.left ?? null,
+          host: !!s?.player && s.player.playerId === t.people[0]?.player.playerId,
         })),
         host: t.people[0]?.player.name ?? null,
         youHost: t.people[0]?.player.playerId === player.playerId,
         waitingFor: waitingFor < 0 ? null : (waitingFor as Seat),
         playing: !!t.state && game.stage(t.state) !== 'game-over',
+        progress: t.state && game.progress(t.state),
+        playedForYou: seat !== null && !!t.seats[seat]!.tell,
         settings: this.settings(),
       },
       game: t.state && seat !== null ? game.view(t.state, seat) : null,
@@ -546,6 +579,11 @@ export class Table extends DurableObject<Env> {
       const player = attachment(ws).player;
       if (player) this.send(ws, messageFor(player));
     }
+    const { t } = this;
+    const told = t.seats.filter((s) => s?.tell);
+    if (!told.length) return;
+    for (const s of told) delete s!.tell;
+    this.save();
   }
 
   private reject(ws: WebSocket, code: ErrorCode, id?: string) {
