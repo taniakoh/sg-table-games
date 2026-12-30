@@ -461,6 +461,7 @@ export class Table extends DurableObject<Env> {
     return {
       table: {
         you: seat,
+        me: { name: player.name, avatar: player.avatar },
         seats: t.seats.map((s) => ({
           name: s?.player?.name ?? null,
           avatar: s?.player?.avatar ?? null,

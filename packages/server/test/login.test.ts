@@ -43,6 +43,7 @@ it('logs people in with Discord and starts a game in their session', async () =>
   const players: Player[] = [];
   for (const n of [1, 2] as const) {
     const p = await new Player(server.url.href, id, await logIn(n)).join();
+    expect(p.latest!.table).toMatchObject({ you: null, me: { name: `Player ${n}` } });
     await p.sit((n - 1) as 0 | 1);
     players.push(p);
   }

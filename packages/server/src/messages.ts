@@ -28,6 +28,8 @@ export interface SeatInfo {
 export interface Snapshot {
   table: {
     you: Seat | null;
+    /** Your own name and picture, so a free seat can show how you would look in it */
+    me: { name: string; avatar: string | null };
     seats: SeatInfo[];
     /** The host's name, or null while nobody is here */
     host: string | null;
