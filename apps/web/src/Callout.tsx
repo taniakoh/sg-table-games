@@ -3,7 +3,9 @@ import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import { fly, hide } from './fly.js';
+import { press, slam } from './land.js';
 import { playerName } from './names.js';
+import { play } from './sound.js';
 import { GREEN, INK, RED, line, reseed, star, word, type P } from './Print.js';
 import { HiddenTile, SmallTile } from './Tile.js';
 import './callout.css';
@@ -15,6 +17,8 @@ const FLY_TIME = 260;
 /** When the finished set leaves for its place on the table, just as the cut-in starts to fade in callout.css, and how long it takes */
 const LEAVES = CALL_TIME * 0.88;
 const HOME_TIME = 300;
+/** How each set comes down: milliseconds between its tiles, and how hard. A chi is put down tile by tile, a pong all at once. */
+const DOWN = { chi: { apart: 80, hard: 0.75 }, pong: { apart: 0, hard: 1 }, gang: { apart: 60, hard: 1.35 }, hu: { apart: 0, hard: 1 } };
 
 export interface Call {
   seat: Seat;
@@ -148,7 +152,19 @@ export function Callout({ call, you, table, from, done }: Props) {
       const called = layer.current!.querySelector<HTMLElement>('.called')!;
       const from = [...called.children].map((tile) => tile.firstElementChild!.getBoundingClientRect());
       hide(called);
-      landing = [...set.children].map((tile, i) => fly(layer.current!, tile as HTMLElement, from[i], { time: HOME_TIME, easing: 'cubic-bezier(0.45, 0, 0.6, 1)' }, home));
+      const { apart, hard } = DOWN[call.type];
+      const tiles = [...set.children] as HTMLElement[];
+      // The sparks stay on the table, because the cut-in is gone by then.
+      const board = set.closest<HTMLElement>('.table')!;
+      landing = tiles.map((tile, i) => fly(layer.current!, tile, from[i], {
+        time: HOME_TIME, delay: i * apart, easing: 'cubic-bezier(0.5, 0, 0.85, 0.6)',
+        hit: () => {
+          press(tile, hard);
+          const last = i === tiles.length - 1;
+          if (apart || last) play('deal');
+          if (last) slam(board, set, hard);
+        },
+      }, home));
     }, LEAVES);
     // In case the tiles never land, such as while the page is hidden. By now the cut-in has faded, so waiting on a slow phone costs nothing.
     const timer = setTimeout(() => finish.current(), LEAVES + HOME_TIME + 1000);

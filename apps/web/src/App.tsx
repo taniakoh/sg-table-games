@@ -7,6 +7,7 @@ import { Dice, justStarted, rollText } from './Dice.js';
 import { ERRORS, announcement } from './names.js';
 import { HandResult } from './HandResult.js';
 import { Loading } from './Loading.js';
+import { tableName } from './tableName.js';
 import { Lobby } from './Lobby.js';
 import { presenceFor } from './presence.js';
 import { browserSession, discordSession, inDiscord, type Session } from './session.js';
@@ -101,10 +102,10 @@ function Game({ session }: { session: Session }) {
       {!current && status === 'joining' && !error && <Loading>Joining the table</Loading>}
       {/* Shows the last known table while reconnecting, with every button off. */}
       <fieldset disabled={status !== 'live'}>
-        {current && !current.game && <Lobby title={session.title} table={current.table} lobby={lobby} />}
+        {current && !current.game && <Lobby title={tableName(session.tableId)} table={current.table} lobby={lobby} />}
         {current?.game && (
           current.game.result
-            ? <HandResult table={current.table} game={current.game} endsAt={current.endsAt} lobby={lobby} />
+            ? <HandResult table={current.table} game={current.game} endsAt={current.endsAt} hold={call?.type === 'hu'} lobby={lobby} />
             : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} rolling={opening !== null || openingOf(seen.current, current) !== null} />
         )}
       </fieldset>

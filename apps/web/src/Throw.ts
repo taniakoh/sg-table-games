@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
 import { newCall, startOf, tileSpots, type Spots } from './Callout.js';
 import { fly, hide } from './fly.js';
+import { land as landHard } from './land.js';
 
 /** Milliseconds. The discard sound starts with the flight, and its recordings all knock on the table 90 to 150 ms in, so the tile lands on the knock. */
 const FLY_TIME = 150;
@@ -39,7 +40,10 @@ export function useThrows(board: RefObject<HTMLElement | null>, game: PlayerView
     if (!el || !from?.width || !el.offsetWidth) return;
     const show = hide(el);
     // Other players' tiles are seen edge on, so only one from your own hand sets off at the size it had.
-    const land = fly(board.current!, el, from, { time: FLY_TIME, easing: 'cubic-bezier(0.3, 0, 0.75, 0.85)', lift: 1.5 }, () => { show(); flying.current = null; });
+    const table = board.current!;
+    // Never quite the same throw twice
+    const spin = (Math.random() - 0.5) * 70;
+    const land = fly(table, el, from, { time: FLY_TIME, easing: 'cubic-bezier(0.3, 0, 0.75, 0.85)', lift: 1.5, spin, hit: () => landHard(table, el) }, () => { show(); flying.current = null; });
     flying.current = { tile: thrown.tile, land };
   });
 

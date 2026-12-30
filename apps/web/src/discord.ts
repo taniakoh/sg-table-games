@@ -23,7 +23,7 @@ export async function signIn(): Promise<Session> {
   });
   if (!response.ok) throw new Error(`Login failed: ${response.status}`);
   const { token, discordToken } = (await response.json()) as { token: string; discordToken: string | null };
-  return { tableId: sdk.instanceId, token, title: 'Mahjong', present: discordToken ? presenter(discordToken) : undefined };
+  return { tableId: sdk.instanceId, token, present: discordToken ? presenter(discordToken) : undefined };
 }
 
 /** Shows on the player's profile what they are doing. The game never waits for it, and carries on if Discord refuses. */

@@ -403,7 +403,14 @@ export function availableWin(state: GameState, seat: Seat): Score | null {
 function win(state: GameState, winner: Seat, tile: Tile | null, from: Seat | null, score: Score, events: GameEvent[]) {
   const payments = winPayments(winner, from, score.tai, state.rules.shooterPaysAll);
   for (const s of SEATS) state.players[s].points += payments[s];
-  endHand(state, { type: 'win', winner, tile, from, tai: score.tai, lines: score.lines, payments }, events);
+  const sets = score.sets && { sets: withTiles(score.sets, state.players[winner].hand, tile) };
+  endHand(state, { type: 'win', winner, tile, from, tai: score.tai, lines: score.lines, ...sets, payments }, events);
+}
+
+/** Swaps the kinds in each set for the winner's own tiles. */
+function withTiles(sets: Kind[][], hand: Tile[], winning: Tile | null): Tile[][] {
+  const left = [...hand, ...(winning === null || hand.includes(winning) ? [] : [winning])];
+  return sets.map((set) => set.map((k) => left.splice(left.findIndex((t) => kindOf(t) === k), 1)[0]));
 }
 
 const endInDraw = (state: GameState, events: GameEvent[]) => endHand(state, { type: 'draw' }, events);

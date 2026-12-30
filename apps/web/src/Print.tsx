@@ -30,11 +30,16 @@ const LETTERS: Record<string, P[][]> = {
   N: [[[19, 137], [20, 5]], [[16, 7], [83, 133]], [[80, 136], [82, 4]]],
   O: [[[51, 13], [25, 27], [13, 71], [25, 114], [52, 129], [79, 112], [88, 70], [77, 28], [47, 13]]],
   P: [[[19, 6], [18, 137]], [[12, 15], [58, 13], [83, 43], [60, 74], [15, 78]]],
+  R: [[[19, 6], [18, 137]], [[12, 15], [58, 13], [82, 40], [60, 70], [15, 74]], [[46, 72], [88, 135]]],
   M: [[[20, 6], [11, 136]], [[17, 6], [51, 96]], [[49, 96], [82, 6]], [[79, 6], [90, 136]]],
+  K: [[[19, 5], [18, 136]], [[86, 7], [22, 80]], [[42, 60], [90, 135]]],
+  Y: [[[9, 6], [50, 72]], [[92, 6], [50, 70]], [[50, 62], [48, 136]]],
+  '!': [[[36, 5], [40, 92]], [[62, 5], [58, 92]], [[37, 126], [63, 124]]],
+  ' ': [],
 };
 
 /** How much room each letter takes, next to the others */
-const ROOM: Record<string, number> = { S: 0.98, G: 1.06, T: 1, A: 1.08, B: 1, L: 0.86, E: 0.9, M: 1.2, N: 1.06, O: 1.04, P: 0.96, C: 1, H: 1.06, I: 0.62, U: 1.06 };
+const ROOM: Record<string, number> = { S: 0.98, G: 1.06, T: 1, A: 1.08, B: 1, L: 0.86, E: 0.9, M: 1.2, N: 1.06, O: 1.04, P: 0.96, R: 1.02, C: 1, H: 1.06, I: 0.62, U: 1.06, K: 1.04, Y: 1, '!': 0.6, ' ': 0.45 };
 
 /** A flat brush: heavy going down, lighter going across, and spread a little at each end */
 function brush(points: P[]): string {
@@ -62,21 +67,21 @@ function brush(points: P[]): string {
 }
 
 /** One painted word. Every letter is redrawn, so no two are the same. Call it once and keep the result, or it changes each time. */
-export function word({ text, x, y, width, height, bend = 0, slope = 0 }: { text: string; x: number; y: number; width: number; height: number; bend?: number; slope?: number }) {
-  const unit = width / [...text].reduce((sum, letter) => sum + ROOM[letter], 0);
+export function word({ text, x, y, width, height, bend = 0, slope = 0, colour = RED, apart = 0, depth = 26 }: { text: string; x: number; y: number; width: number; height: number; bend?: number; slope?: number; /** Of the thick side of the letters */ colour?: string; /** Extra space after each letter */ apart?: number; /** How far the thick side reaches */ depth?: number }) {
+  const unit = (width - apart * text.length) / [...text].reduce((sum, letter) => sum + ROOM[letter], 0);
   let from = x;
   const d = [...text].map((letter, i) => {
     const t = text.length > 1 ? i / (text.length - 1) - 0.5 : 0;
     const strokes = LETTERS[letter].map((s) => brush(s.map(([a, b]) => [a + wobble(2.2), b + wobble(2.2)] as const))).join('');
     const w = (unit * ROOM[letter] / 100) * 0.88, left = from, h = (height / 140) * (1 + wobble(0.035));
-    from += unit * ROOM[letter];
+    from += unit * ROOM[letter] + apart;
     return <path key={i} d={strokes} transform={`translate(${left} ${y + bend * 4 * t * t + slope * t + wobble(4)}) rotate(${bend * t * 0.12 + slope * 0.03 + wobble(1.3)}) scale(${w} ${h})`} />;
   });
-  const shade = Array.from({ length: 13 }, (_, i) => <g key={i} transform={`translate(${26 - i * 2} ${26 - i * 2})`}>{d}</g>);
+  const shade = Array.from({ length: 13 }, (_, i) => <g key={i} transform={`translate(${depth * (1 - i / 13)} ${depth * (1 - i / 13)})`}>{d}</g>);
   return (
     <g strokeLinejoin="round">
       <g fill={INK} stroke={INK} strokeWidth={13}>{shade}</g>
-      <g fill={RED}>{shade}</g>
+      <g fill={colour}>{shade}</g>
       <g fill={INK} stroke={INK} strokeWidth={9}>{d}</g>
       <g fill={PAPER} transform="translate(-3 -3)">{d}</g>
     </g>

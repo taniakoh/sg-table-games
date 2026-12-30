@@ -12,6 +12,7 @@ import { Sets } from './Sets.js';
 import { SoundButton } from './SoundButton.js';
 import { TableTop } from './TableTop.js';
 import { play } from './sound.js';
+import { useDraws } from './Draw.js';
 import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
 import { Zoom } from './Zoom.js';
@@ -34,6 +35,7 @@ export function Table({ table, game, endsAt, waiting, act, rolling = false }: Pr
   const board = useRef<HTMLElement>(null);
   usePlacing(board, game, rolling);
   useThrows(board, game);
+  useDraws(board, game);
   useEffect(markGuideSeen, []);
   /** The name of the table tile that was just tapped, because those only show a picture */
   const [named, setNamed] = useState<{ name: string } | null>(null);

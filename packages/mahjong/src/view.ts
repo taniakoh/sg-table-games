@@ -38,7 +38,7 @@ export interface PlayerView {
   latestDiscard: Tile | null;
   legal: Action[];
   /** Tai you would score by choosing hu now */
-  winning: Score | null;
+  winning: Omit<Score, 'sets'> | null;
   seats: SeatView[];
   result: HandResult | null;
   /** The biggest win of the game so far */
@@ -50,6 +50,7 @@ const hideKong = (m: Meld): Meld => ({ ...m, kind: -1, tiles: [] });
 /** Everything one player is allowed to know. Send this to clients, never GameState. */
 export function viewFor(state: GameState, seat: Seat): PlayerView {
   const legal = legalActions(state, seat);
+  const win = availableWin(state, seat);
   const over = state.phase === 'hand-over' || state.phase === 'game-over';
   const winner = state.result?.type === 'win' ? state.result.winner : null;
   return {
@@ -67,7 +68,7 @@ export function viewFor(state: GameState, seat: Seat): PlayerView {
     claimable: state.claim && legal.length ? { tile: state.claim.tile, from: state.claim.from } : null,
     latestDiscard: state.latestDiscard ?? null,
     legal,
-    winning: availableWin(state, seat),
+    winning: win && { tai: win.tai, lines: win.lines },
     seats: SEATS.map((s) => {
       const p = state.players[s];
       const open = s === seat || (over && s === winner);

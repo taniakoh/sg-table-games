@@ -13,12 +13,6 @@ function useTimeLeft(endsAt: number | null): number | null {
 const SOON = 5000;
 const LAST = 3000;
 
-export function Countdown({ endsAt }: { endsAt: number | null }) {
-  const left = useTimeLeft(endsAt);
-  if (left === null) return null;
-  return <span className={left <= SOON ? 'countdown soon' : 'countdown'}>{Math.ceil(left / 1000)} s</span>;
-}
-
 /** Shows `children` once this many milliseconds are left, and `before` until then. */
 export function WhenLeft({ endsAt, ms, before, children }: { endsAt: number | null; ms: number; before: ReactNode; children: ReactNode }) {
   const left = useTimeLeft(endsAt);

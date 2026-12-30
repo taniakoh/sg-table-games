@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PlayerView } from '@sg-table-games/mahjong';
-import { cuesFor, pick } from '../src/sound.js';
+import { cuesFor, pick, type Dish } from '../src/sound.js';
 
 const view = (over: Partial<PlayerView>): PlayerView => ({
   version: 1, result: null, latestDiscard: null, legal: [], seats: [{ melds: [] }], ...over,
@@ -57,25 +57,26 @@ describe('sounds', () => {
 describe('the mouse over your hand', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
 
-  /** The real player on a pretend audio device, with no recordings, so each tile sound is one burst of noise. */
-  async function device() {
+  /** The real player on a pretend audio device. With no recordings, each tile sound is one burst of noise. */
+  async function device(recordings = false) {
     const audio = { state: 'running', currentTime: 1, sampleRate: 100, bursts: 0 };
     const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
-    const node = () => ({ connect: (to: unknown) => to, start() {}, stop() {}, gain: param(), frequency: param(), Q: param() });
-    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    const node = () => ({ connect: (to: unknown) => to, start() {}, stop() {}, gain: param(), frequency: param(), Q: param(), playbackRate: param() });
+    vi.stubGlobal('fetch', async () => { if (!recordings) throw new Error('offline'); return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) }; });
     vi.stubGlobal('AudioContext', function () {
       return Object.assign(audio, {
+        resume: async () => {}, decodeAudioData: async () => ({}),
         createBuffer: () => ({ getChannelData: () => new Float32Array(5) }),
         createBufferSource: () => { audio.bursts++; return node(); },
         createBiquadFilter: node, createOscillator: node, createGain: node,
       });
     });
     vi.resetModules();
-    const { play, setSound } = await import('../src/sound.js');
+    const { play, serve, setSound } = await import('../src/sound.js');
     setSound(true);
     audio.currentTime = 2;
     audio.bursts = 0;
-    return { audio, play, setSound };
+    return { audio, play, serve, setSound };
   }
 
   it('ripples when the mouse sweeps along, instead of sounding every tile at once', async () => {
@@ -106,6 +107,31 @@ describe('the mouse over your hand', () => {
     play('shuffle');
     play('deal');
     expect(audio.bursts).toBe(3);
+  });
+
+  it('rings twice for an order, but not again and again while people try out seats', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const { audio, serve, setSound } = await device(true);
+    const heard = async (...dishes: Dish[]) => { audio.bursts = 0; await serve(dishes); return audio.bursts; };
+    expect(await heard('kopi', 'toast')).toBe(4);
+    audio.currentTime += 1;
+    expect(await heard('tehPeng', 'eggs')).toBe(2);
+    audio.currentTime += 3;
+    expect(await heard()).toBe(2);
+    setSound(false);
+    audio.currentTime += 3;
+    expect(await heard('kopi', 'toast')).toBe(0);
+  });
+
+  it('only rings when the food appears without moving, and is quiet without recordings', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const still = await device(true);
+    await still.serve(['kopi', 'toast']);
+    expect(still.audio.bursts).toBe(2);
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const offline = await device();
+    await offline.serve(['kopi', 'toast']);
+    expect(offline.audio.bursts).toBe(0);
   });
 
   it('is silent when sound is off', async () => {

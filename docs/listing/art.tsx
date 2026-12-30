@@ -12,6 +12,7 @@ import { writeFileSync } from 'node:fs';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Arm, DEEP, Fingers, GOLD, GREEN, INK, PAPER, Print, PrintTile as Tile, RED, Thumb, line, reseed, star, word, type P } from '../../apps/web/src/Print.js';
+import { Kopitiam } from './kopitiam.js';
 
 const PIPS: P[][] = [[[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]],
   [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]]];
@@ -145,7 +146,7 @@ const Table = () => (
 );
 
 /** Everything is printed on the same paper. `wear` is how much of it shows through the ink. */
-const Sheet = ({ width, height, rays: from, wear = 0.6, children }: { width: number; height: number; rays: P; wear?: number; children: ReactNode }) => (
+const Sheet = ({ width, height, rays: from, behind, wear = 0.6, children }: { width: number; height: number; rays?: P; /** Drawn with clean edges, in place of the rays */ behind?: ReactNode; wear?: number; children: ReactNode }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
     <defs>
       <pattern id="dots" width={13} height={13} patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><circle cx={6.5} cy={6.5} r={3.9} fill={INK} /></pattern>
@@ -154,9 +155,9 @@ const Sheet = ({ width, height, rays: from, wear = 0.6, children }: { width: num
       <filter id="worn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves={2} seed={9} /><feColorMatrix values="0 0 0 0 .965  0 0 0 0 .9  0 0 0 0 .77  0 0 0 -14 4.5" /></filter>
       <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves={2} seed={2} /><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .04  0 0 0 .9 -.36" /></filter>
     </defs>
+    {behind}
     <g filter="url(#rough)">
-      <rect x={-20} y={-20} width={width + 40} height={height + 40} fill={GREEN} />
-      {rays(from)}
+      {from && <><rect x={-20} y={-20} width={width + 40} height={height + 40} fill={GREEN} />{rays(from)}</>}
       {children}
     </g>
     <rect width={width} height={height} filter="url(#worn)" opacity={wear} />
@@ -196,11 +197,7 @@ const Steam = () => (
 
 const pictures: Record<string, () => ReactNode> = {
   cover: () => (
-    <Sheet width={1920} height={1080} rays={HIT}>
-      <Table />
-      <g fill="none" stroke="#dcc190" strokeWidth={6} strokeLinecap="round">
-        <path d="M120 960Q260 900 330 930T560 860M690 760Q800 790 900 750T1080 790M1420 760Q1500 800 1600 780M760 1010Q880 960 960 990" />
-      </g>
+    <Sheet width={1920} height={1080} behind={<Kopitiam blur={4.5} shade={0.6} />} wear={0.25}>
       <path d={star(HIT, 17, 370, 215, 0.42)} fill={INK} transform="translate(9 9)" />
       <path d={star(HIT, 17, 370, 215, 0.42)} fill={GOLD} />
       <path d={star(HIT, 13, 240, 150, 0.4)} fill={RED} />
@@ -220,7 +217,7 @@ const pictures: Record<string, () => ReactNode> = {
         <Tile><Dragon /></Tile>
         <Thumb />
       </g>
-      <g fill="none" stroke={PAPER} strokeWidth={10} strokeLinecap="round"><path d="M1262 80L1222 210M1336 30L1308 120M1596 560L1540 636M1672 520L1636 566" /></g>
+      <g fill="none" stroke={INK} strokeWidth={9} strokeLinecap="round"><path d="M1262 80L1222 210M1336 30L1308 120" /></g>
       <g transform="translate(1800 800) rotate(4)"><Kopi /></g>
     </Sheet>
   ),

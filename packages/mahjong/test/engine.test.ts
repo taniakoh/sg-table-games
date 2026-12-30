@@ -131,7 +131,12 @@ describe('end of the wall', () => {
     let s = discard(win, 0, 'N');
     while (s.phase === 'claim') for (const x of [1, 2, 3] as Seat[]) if (legalActions(s, x).length) s = act(s, x, { type: 'pass' });
     expect(types(s, 1)).toEqual(['hu', 'pass']);
-    expect(act(s, 1, { type: 'hu' }).result).toMatchObject({ tai: 5 }); // ping hu 4 + last tile 1
+    const won = act(s, 1, { type: 'hu' });
+    expect(won.result).toMatchObject({ tai: 5 }); // ping hu 4 + last tile 1
+    // The sets hold exactly the winner's own tiles, the winning one included.
+    const { sets } = won.result as Extract<GameState['result'], { type: 'win' }>;
+    expect(sets!.map((set) => set.length)).toEqual([3, 3, 3, 3, 2]);
+    expect(sets!.flat().sort((a, b) => a - b)).toEqual([...won.players[1].hand].sort((a, b) => a - b));
     expect(act(s, 1, { type: 'pass' }).result).toEqual({ type: 'draw' });
   });
   it('ends in a draw automatically if the last tile does not win', () => {

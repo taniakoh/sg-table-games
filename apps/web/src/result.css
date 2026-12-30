@@ -1,0 +1,137 @@
+@font-face { font-family: 'Mansalva'; src: url('./fonts/mansalva.woff2') format('woff2'); font-display: swap; }
+
+/* The end of a hand: the winning tiles on the left, and on the right the bill, as a kopitiam would write it up. */
+.result { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 286px; gap: 22px; align-items: center; padding: 0 6px; }
+.won { container-type: inline-size; display: grid; gap: 8px; color: var(--light); }
+/* What you would say, painted like the call-outs */
+.reaction { display: block; height: 84px; max-width: 100%; justify-self: start; overflow: visible; margin-bottom: 8px; rotate: -2deg; transition: transform 0.16s cubic-bezier(0.5, 0, 0.9, 0.5), opacity 0.06s; }
+.reaction.soon { opacity: 0; transform: scale(2.4) rotate(-7deg); }
+/* A big loss also makes the word tremble once it has landed. */
+.alamak:not(.soon) { animation: alamak 0.4s 0.17s linear; }
+@keyframes alamak { 15% { translate: -7px 3px; } 35% { translate: 6px -3px; } 55% { translate: -4px 2px; } 75% { translate: 3px -1px; } }
+.won header { --avatar: 42px; display: flex; align-items: center; gap: 10px; }
+.won header > div { min-width: 0; }
+.won header .avatar { box-shadow: 0 0 0 2.5px var(--light), 2px 4px 5px #06201b80; }
+.won h2 { font: 22px/1.15 var(--loud); text-shadow: 1px 2px 0 #06201bb3; overflow-wrap: anywhere; }
+.won header p { margin-top: 2px; }
+/* The winning tiles on the marble, with your usual order beside them */
+.laid { position: relative; isolation: isolate; display: grid; gap: 12px; margin-top: 4px; padding: 20px 18px 24px; color: var(--text); }
+.laid .table-top { --inset: 0 0 10px; --round: 30px; --lip: 6px; --thick: 12px; }
+.laid .actions { --clock: 40px; gap: 14px; }
+.laid .order { position: static; z-index: auto; margin-left: auto; translate: none; }
+.laid .order svg { width: 58px; }
+/* Put down by hand, not lined up */
+.laid .order svg:first-child { rotate: -9deg; translate: -6px -3px; }
+.laid .order svg + svg { rotate: 16deg; translate: 0 5px; }
+/* Pressing it pushes the sign down onto its shadow, where it stays while the others get ready. */
+.painted { flex: none; height: auto; padding: 0; border-radius: 8px; background: none; box-shadow: none; }
+.painted svg { display: block; width: 72px; overflow: visible; }
+.painted.small svg { width: 54px; }
+.painted .sign { transition: transform 0.16s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.painted:not(:disabled):active { transform: none; }
+@media (hover: hover) { .painted:not(:disabled):hover .sign { transform: translate(-4px, -5px); } }
+.painted:is(.done, :active):nth-child(n) .sign { transform: translate(11px, 14px); }
+/* Not faded like other buttons that are off, because this one shows that your tap counted */
+.painted.done { opacity: 1; }
+.ticked { transform-origin: 112px 106px; animation: tick-slam 0.22s cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
+@keyframes tick-slam { from { transform: scale(2.6) rotate(-9deg); opacity: 0; } 40% { opacity: 1; } }
+.waiting strong { display: block; color: var(--text); font: 18px/1.2 var(--loud); }
+@media (prefers-reduced-motion: reduce) { .ticked, .alamak:not(.soon) { animation: none; } }
+
+/* As large as fits on one line. On a narrow phone it wraps between sets, never inside one. */
+.winning-hand {
+  --gap: 9px; --apart: 2px; --drift: 3px;
+  --small: clamp(17px, calc((100cqw - var(--edge-room, 52px) - var(--sets) * var(--gap) - var(--tiles) * var(--apart)) / var(--tiles)), 52px);
+  display: flex; flex-wrap: wrap; gap: 10px var(--gap); padding: 0 4px;
+}
+.winning-hand .meld { display: flex; gap: var(--apart); }
+/* Clear of its neighbours, so that the ring round it shows whole */
+.winning-hand .marked { margin: 0 4px; }
+/* Pushed over by hand: each set sits a little crooked, and so does each tile in it. Small enough that tiles never cover each other. */
+.winning-hand .meld:nth-child(3n + 1) { rotate: -2.2deg; translate: 0 calc(var(--drift) * 0.7); }
+.winning-hand .meld:nth-child(3n + 2) { rotate: 1.8deg; translate: 0 calc(var(--drift) * -1); }
+.winning-hand .meld:nth-child(3n) { rotate: -1deg; translate: 0 var(--drift); }
+.winning-hand .meld:nth-child(4) { rotate: 2.2deg; translate: 0 calc(var(--drift) * -0.4); }
+.winning-hand .tile:nth-child(3n + 1) { rotate: -1.8deg; translate: 0 1px; }
+.winning-hand .tile:nth-child(3n + 2) { rotate: 1.4deg; translate: 0 -2px; }
+.winning-hand .tile:nth-child(3n) { rotate: 2.6deg; translate: 0 2px; }
+.winning-hand .meld:nth-child(even) .tile:nth-child(3n + 1) { rotate: 2.2deg; translate: 0 -2px; }
+.winning-hand .meld:nth-child(even) .tile:nth-child(3n + 2) { rotate: -2deg; translate: 0 2px; }
+
+/* Flat paper with a red heading strip, laid down a little crooked. The headings are printed on the pad and the rest is written in with a felt tip. */
+.bill {
+  --written: 'Mansalva', var(--plain);
+  font: 15px/1.3 var(--written); font-synthesis: none;
+  max-height: 100%; overflow-y: auto; padding: 8px 16px 10px; border-top: 12px solid var(--go);
+  background: var(--ivory); color: var(--text); box-shadow: 3px 5px 0 #06201b80; rotate: 1.2deg;
+}
+.bill ul, .bill ol { list-style: none; }
+.bill h3 { margin: 2px 0 6px; font: 19px/1.2 var(--loud); }
+.bill li, .total { display: flex; align-items: center; gap: 4px; }
+.bill li > span:not(.tile, .avatar), .total > span { flex: 1; min-width: 0; }
+.bill b { font-weight: 400; }
+.lines li { --small: 17px; min-height: 25px; border-bottom: 1px solid var(--line); word-break: keep-all; line-height: 1.15; }
+.lines b { min-width: 1.4em; text-align: right; }
+.total { padding: 5px 0 6px; font: 19px/1.2 var(--loud); }
+.total b { font-family: var(--written); font-size: 1.15em; white-space: nowrap; }
+.total small { font: 13px var(--written); }
+.pays { padding: 4px 0; border-block: 2px solid var(--text); }
+.pays li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pays b { font-size: 21px; line-height: 1.2; }
+.pays .yours { color: var(--red); }
+.pays .yours b { font-size: 29px; line-height: 1; }
+.points { --avatar: 20px; display: grid; gap: 4px 14px; padding-top: 7px; }
+.points li > span:not(.avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.points .avatar { flex: none; }
+.points .yours { color: var(--red); }
+.points small { min-width: 3em; text-align: right; font-size: 1em; }
+.points b { min-width: 3em; text-align: right; transform-origin: 100% 60%; transition: transform 0.2s ease-out; }
+.points .change { min-width: 0; transform-origin: 100% 60%; transition: transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1), opacity 0.12s; }
+.points .up { color: #14663a; }
+.points .down { color: var(--red); }
+/* Written in when the count starts. The number swells while it changes, then settles. */
+.points .soon { opacity: 0; transform: scale(1.7); }
+.points .counting { transform: scale(1.2); }
+.ranking .points { --avatar: 28px; gap: 8px; }
+.ranking .points b { min-width: 3.2em; text-align: right; }
+.best { margin-top: 9px; padding-top: 7px; border-top: 1px solid var(--line); font-size: 14px; }
+
+/* A phone held sideways: a long list of tai gets a wider bill, with the tai and the points in two columns, so that everything stays in view. */
+@media (max-height: 599px) and (min-width: 664px) {
+  .result:has(.lines > :nth-child(5)) { grid-template-columns: minmax(0, 1fr) min(410px, 52%); }
+  .lines:has(> :nth-child(5)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+  .lines:has(> :nth-child(5)) li { --small: 16px; gap: 3px; }
+  .bill:has(.lines > :nth-child(5)) .points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .points { gap: 2px 14px; }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .result { grid-template-columns: minmax(0, 1fr) 350px; gap: 36px; }
+  .won { gap: 14px; }
+  .reaction { height: 138px; margin-bottom: 12px; }
+  .won header { --avatar: 58px; gap: 14px; }
+  .won h2 { font-size: 30px; }
+  .laid { gap: 22px; margin-top: 8px; padding: 34px 32px 42px; }
+  .laid .table-top { --inset: 0 0 14px; --round: 48px; --lip: 9px; --thick: 18px; }
+  .laid .actions { --clock: 52px; }
+  .laid .order svg { width: 92px; }
+  .winning-hand { --edge-room: 82px; --gap: 18px; --apart: 4px; --drift: 6px; }
+  .painted svg { width: 92px; }
+  .painted.small svg { width: 68px; }
+  .waiting strong { font-size: 24px; }
+  .bill { padding: 14px 22px 18px; border-top-width: 16px; font-size: 18px; }
+  .bill h3, .total { font-size: 24px; }
+  .lines li { --small: 22px; min-height: 33px; }
+  .pays { padding: 7px 0; }
+  .pays b { font-size: 26px; }
+  .pays .yours b { font-size: 39px; }
+  .best { font-size: 16px; }
+  .points { --avatar: 26px; gap: 8px; padding-top: 11px; }
+}
+@media (max-width: 663px) {
+  .result { grid-template-columns: minmax(0, 1fr); align-content: safe center; gap: 18px; padding: 0 8px; overflow-y: auto; }
+  /* Three sets, then the rest, so that the pair is not left alone */
+  .winning-hand { --small: clamp(24px, calc((100cqw - 96px) / 9), 40px); justify-content: center; }
+  .bill { max-height: none; }
+  .reaction { height: 76px; }
+  .laid .order svg + svg { display: none; }
+}
