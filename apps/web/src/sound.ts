@@ -1,6 +1,6 @@
 import type { PlayerView } from '@sg-table-games/mahjong';
 
-/** Every sound is made here from noise and tones, so there are no recordings to license or load. */
+/** Discards and claims play recordings of real tiles, credited in public/sounds-licence.txt. The rest is made here from noise and tones. */
 export type Cue = 'discard' | 'claim' | 'choice' | 'turn' | 'win' | 'draw' | 'dice';
 
 const tilesClaimed = (g: PlayerView) => g.seats.reduce((n, s) => n + s.melds.reduce((m, set) => m + (set.tiles.length || 4), 0), 0);
@@ -49,8 +49,48 @@ function wake() {
   if (!on) return;
   audio ??= new AudioContext();
   if (audio.state !== 'running') audio.resume().catch(() => {});
+  load(audio);
 }
 if (typeof window !== 'undefined') for (const type of ['pointerup', 'keydown']) window.addEventListener(type, wake);
+
+const url = (name: string) => new URL(`./sounds/${name}.wav`, import.meta.url).href;
+const recordings = {
+  tile: { urls: ['tile-1', 'tile-2', 'tile-3', 'tile-4'].map(url), clips: [] as AudioBuffer[], last: -1 },
+  set: { urls: ['set-1', 'set-2'].map(url), clips: [] as AudioBuffer[], last: -1 },
+};
+let loading = false;
+
+/** A recording that fails to load is left out. With none at all, the made-up clack plays instead. */
+function load(a: AudioContext) {
+  if (loading) return;
+  loading = true;
+  for (const r of Object.values(recordings)) for (const u of r.urls) {
+    fetch(u).then((res) => { if (!res.ok) throw new Error(`${res.status}`); return res.arrayBuffer(); })
+      .then((data) => a.decodeAudioData(data)).then((clip) => { r.clips.push(clip); }).catch(() => {});
+  }
+}
+
+/** Any clip but the one just played, so that two in a row never sound the same. */
+export function pick(count: number, last: number, random = Math.random()): number {
+  if (count < 2 || last < 0) return Math.floor(random * count);
+  const i = Math.floor(random * (count - 1));
+  return i < last ? i : i + 1;
+}
+
+/** Plays a recording at a slightly different speed each time. False if none has loaded. */
+function recorded(a: AudioContext, at: number, kind: keyof typeof recordings, level: number): boolean {
+  const r = recordings[kind];
+  if (!r.clips.length) return false;
+  r.last = pick(r.clips.length, r.last);
+  const source = a.createBufferSource();
+  source.buffer = r.clips[r.last]!;
+  source.playbackRate.value = 0.97 + Math.random() * 0.06;
+  const gain = a.createGain();
+  gain.gain.value = level * VOLUME;
+  source.connect(gain).connect(a.destination);
+  source.start(at);
+  return true;
+}
 
 /** One hard tile hitting a stone table: a burst of filtered noise and a short knock. */
 function clack(a: AudioContext, at: number, pitch: number, level = 1) {
@@ -90,8 +130,8 @@ export function play(cue: Cue) {
   if (!on || !a || a.state !== 'running') return;
   const t = a.currentTime + 0.01;
   switch (cue) {
-    case 'discard': return clack(a, t, 2400 + Math.random() * 500);
-    case 'claim': return [0, 0.07, 0.13].forEach((d, i) => clack(a, t + d, 2000 + i * 350, 0.8));
+    case 'discard': return recorded(a, t, 'tile', 2.2) || clack(a, t, 2400 + Math.random() * 500);
+    case 'claim': return recorded(a, t, 'set', 2.5) || [0, 0.07, 0.13].forEach((d, i) => clack(a, t + d, 2000 + i * 350, 0.8));
     // Quick and light, because a claim runs out soon
     case 'choice': return [[0.12, 660], [0.24, 880]].forEach(([d, f]) => tone(a, t + d, f, 0.22, 0.7));
     // The bell on a kopitiam counter: struck twice, louder than the tiles, and slow to fade

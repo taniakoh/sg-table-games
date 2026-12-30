@@ -31,3 +31,7 @@ npm run play      # or watch four automated players finish a hand
 - [Mahjong engine guide](packages/mahjong/README.md)
 - [Server guide](packages/server/README.md)
 - [Client guide](apps/web/README.md)
+
+## Credits
+
+The sounds of tiles being discarded and claimed are edited from the [Free Sound Mahjong Sound Pack](https://t-studio-tst.itch.io/free-sound-mahjong-sound-pack) by **みんなの創作支援サイトTスタ/T-STUDIO**, who keeps the copyright. Thank you! [Terms and changes made](apps/web/public/sounds-licence.txt).

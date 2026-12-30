@@ -11,6 +11,8 @@ const ICONS = {
   ready: 'M5.5 12.5l4.5 4.5 8.5-10',
   soundOn: 'M4.5 9.5v5h3l4.5 4v-13l-4.5 4zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10',
   soundOff: 'M4.5 9.5v5h3l4.5 4v-13l-4.5 4zM15.5 9.5l5 5M20.5 9.5l-5 5',
+  musicOn: 'M9 17.5V6.5l9.5-2v11M9 17.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM18.5 15.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0z',
+  musicOff: 'M9 17.5V6.5l9.5-2v11M9 17.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM18.5 15.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0zM4 4l16 16',
 };
 
 interface Props { icon: keyof typeof ICONS; label: string; className?: string; disabled?: boolean; expanded?: boolean; onClick: () => void }

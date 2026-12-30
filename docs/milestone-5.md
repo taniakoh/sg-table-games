@@ -5,7 +5,7 @@ Final art and sound, a privacy policy and terms, then verification and discovery
 ## Done when
 
 - [ ] The app is verified and can be launched in a server with 25 or more members.
-- [x] Every picture and sound is original, so nothing needs a licence or credit.
+- [x] Every picture is original. Every sound is too, except the discard and claim recordings, which are free to use and credited in `apps/web/public/sounds-licence.txt`.
 - [ ] The privacy policy and terms are public.
 
 Milestones 3 and 4 still need their group game with real people. Play it before applying, because reviewers may open the game.
@@ -16,7 +16,7 @@ Milestones 3 and 4 still need their group game with real people. Play it before 
 - The look is a kopitiam in the afternoon: one round-cornered marble table on a dark wooden base, seen from above on a green-tiled floor. The floor is darkest and the tiles are brightest. All light comes from the upper left, so shadows fall to the lower right. `marble.svg`, `floor.svg` and `sun.svg` in `apps/web/src` are drawn for this game. `docs/references.md` and `docs/depth-research.md` have the ideas behind it. `apps/web/src/style.css` holds the colours. All text has a contrast of at least 4.5:1.
 - `apps/web/src/Art.tsx` draws all 46 faces. The Chinese characters are strokes, so they do not depend on a device's fonts. 1 bamboo is a mynah.
 - Every tile shows a bold number and one symbol, like a playing card, to stay readable at 28 px. Tiles in your hand add a corner letter to the winds.
-- `apps/web/src/sound.ts` makes every sound from noise and tones. There is no music. The Sound button is remembered on the device.
+- `apps/web/src/sound.ts` plays recordings of real tiles for discards and claims, and makes every other sound from noise and tones. The recordings are from [T-STUDIO's mahjong pack](https://t-studio-tst.itch.io/free-sound-mahjong-sound-pack). They are free for commercial use but not openly licensed, an exception the owner agreed to. Commit only edited clips, never the pack. Music came in milestone 6. The Sound button is remembered on the device.
 
 ## Pages
 

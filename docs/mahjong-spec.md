@@ -130,14 +130,14 @@ The host picks these in the lobby. They lock when the first hand is dealt, and e
 | Setting | Default | Options |
 | --- | --- | --- |
 | Minimum tai | 1 | 1 to 3 |
-| Tai limit | 5 | 5, 8, 10 |
+| Maximum tai | 5 | 5, 8, 10 |
 | Shooter pays all | On | On, off |
 | Instant payouts | On | On, off |
 | Extra tai for men qing (门清), a fully concealed hand | Off | Off, 1 |
 | Game length | One wind | One wind, four winds |
 | Starting points | 1,000 | 500, 1,000, 2,000 |
-| Turn timer | 20 seconds | 10, 20, 40, off |
-| Claim timer | 8 seconds | 5, 8, 12 |
+| Your turn (time to discard) | 20 seconds | 10, 20, 40, off |
+| Take tile (time to pong, chi or hu) | 15 seconds | 5, 8, 12, 15 |
 
 Points may go below zero, so nobody is knocked out mid-game. Limit hands always score the table’s limit.
 

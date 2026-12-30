@@ -3,6 +3,7 @@ import type { Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import { IconButton } from './Icon.js';
+import { MusicButton } from './MusicButton.js';
 import { Rules } from './Rules.js';
 import { SoundButton } from './SoundButton.js';
 import { TableTop } from './TableTop.js';
@@ -18,9 +19,9 @@ export function Lobby({ title, table, lobby }: Props) {
   const anyFree = seats.some((_, i) => canSit(i));
 
   let hint = 'Take a seat to play.';
-  if (waitingFor !== null) hint = 'You take over that seat when the next hand starts.';
-  else if (playing) hint = anyFree ? 'A game is under way. Take a bot’s seat from the next hand.' : 'A game is under way and every seat is taken.';
-  else if (you !== null) hint = 'Bots take any empty seats.';
+  if (waitingFor !== null) hint = 'You play from the next hand.';
+  else if (playing) hint = anyFree ? 'A game is on. Take over from a bot and play from the next hand.' : 'A game is on and every seat is taken.';
+  else if (you !== null) hint = 'Bots will fill the empty seats.';
   else if (!anyFree) hint = 'This table is full.';
 
   return (
@@ -28,12 +29,13 @@ export function Lobby({ title, table, lobby }: Props) {
       <h1>{title}</h1>
       <div className="corner">
         <IconButton icon={showRules ? 'back' : 'rules'} label={showRules ? 'Back to seats' : 'House rules'} onClick={() => setShowRules(!showRules)} />
+        <MusicButton />
         <SoundButton />
       </div>
       {showRules ? (
         <>
           <Rules settings={table.settings} change={youHost && !playing ? (settings) => lobby({ type: 'lobby', op: 'rules', settings }) : undefined} />
-          <p>{playing ? 'Rules are locked during a game.' : youHost ? 'You are the host. Rules lock when the game starts.' : `${host} is the host and picks the rules.`}</p>
+          <p>{playing ? 'You can change these after the game.' : youHost ? 'You are the host. You can change these until the game starts.' : `${host} is the host and picks the rules.`}</p>
         </>
       ) : (
         <>

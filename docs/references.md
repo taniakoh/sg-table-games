@@ -19,3 +19,10 @@ Discord's own poker Activity. Pictures are in the [Poker Night FAQ](https://supp
 | Few buttons, dark with a thin bright edge, and round icons in the corner | The same for claims, and only Hu is solid gold |
 
 Do not take its city skyline, night colours, blue rim, green felt, dealer character, stickers or shop.
+
+## Timers
+
+| Game | What it does | How it fits here |
+| --- | --- | --- |
+| [Hearthstone](https://hearthstone.wiki.gg/wiki/Gameplay) | Quiet until the end of a turn, then a fuse burns across the board | The clock is calm until the last five seconds, then the whole edge of the screen turns red |
+| [Poker Shot Clock](https://apps.apple.com/us/app/poker-shot-clock/id6449845186) | A separate warning for the last seconds | Red at five seconds, shaking at three |

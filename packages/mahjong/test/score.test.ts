@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { winPayments } from '../src/index.js';
-import { bonusPayouts, splits } from '../src/score.js';
+import { bonusLines, bonusPayouts, splits } from '../src/score.js';
 import { shanten } from '../src/bot.js';
 import { chachaBlock } from '../src/random.js';
 import { counts, kind, meld, score } from './helpers.js';
@@ -130,13 +130,25 @@ describe('limit hands', () => {
   });
 });
 
+describe('names players read', () => {
+  it('calls a flower or season that matches your seat your own flower', () => {
+    expect(bonusLines([season(3)], 2)).toEqual([{ name: 'Own flower', tai: 1 }]);
+    expect(bonusLines([flower(3), season(3)], 2)).toEqual([{ name: 'Own flowers x2', tai: 2 }]);
+    expect(bonusLines([flower(3), season(3)], 1)).toEqual([]);
+  });
+  it('says which wind counted', () => {
+    const names = score('EEE SSS 123d 456b 99c', '9c')!.lines.map((l) => l.name);
+    expect(names).toEqual(['Own wind (South)', 'Round wind (East)']);
+  });
+});
+
 describe('instant payouts', () => {
   it('pays 2 for a pair, 4 if both were in the opening hand', () => {
     expect(bonusPayouts([CAT, RAT], RAT, 0, [])).toEqual([{ reason: 'Cat and rat', each: 2 }]);
     expect(bonusPayouts([CAT, RAT], RAT, 0, [CAT])).toEqual([{ reason: 'Cat and rat', each: 2 }]);
     expect(bonusPayouts([CAT, RAT], RAT, 0, [CAT, RAT])).toEqual([{ reason: 'Cat and rat', each: 4 }]);
     expect(bonusPayouts([CAT, ROOSTER], ROOSTER, 0, [])).toEqual([]);
-    expect(bonusPayouts([flower(3), season(3)], season(3), 2, [])).toEqual([{ reason: 'Both seat flowers', each: 2 }]);
+    expect(bonusPayouts([flower(3), season(3)], season(3), 2, [])).toEqual([{ reason: 'Both own flowers', each: 2 }]);
     expect(bonusPayouts([flower(3), season(3)], season(3), 1, [])).toEqual([]);
   });
   it('the fourth animal pays its pair and the full set', () => {

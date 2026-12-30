@@ -88,8 +88,9 @@ export function bonusLines(bonus: Kind[], seatWind: number): TaiLine[] {
   const animals = bonus.filter(isAnimal).length;
   if (animals) lines.push({ name: animals === 1 ? 'Animal' : `Animals x${animals}`, tai: animals });
   if (animals === 4) lines.push({ name: 'All four animals', tai: 1 });
-  if (bonus.includes(FLOWER + seatWind)) lines.push({ name: 'Seat flower', tai: 1 });
-  if (bonus.includes(SEASON + seatWind)) lines.push({ name: 'Seat season', tai: 1 });
+  // The seasons are called flowers too, as people do at the table.
+  const own = [FLOWER, SEASON].filter((set) => bonus.includes(set + seatWind)).length;
+  if (own) lines.push({ name: own === 1 ? 'Own flower' : 'Own flowers x2', tai: own });
   if (bonus.filter((k) => k >= FLOWER && k < SEASON).length === 4) lines.push({ name: 'All four flowers', tai: 1 });
   if (bonus.filter((k) => k >= SEASON && k < CAT).length === 4) lines.push({ name: 'All four seasons', tai: 1 });
   return lines;
@@ -159,8 +160,8 @@ function scoreSplit(
   if (windPongs.length === 3 && isWind(pair)) {
     add('Small four winds', 4);
   } else {
-    if (windPongs.includes(EAST + seatWind)) add('Seat wind', 1);
-    if (windPongs.includes(EAST + prevailingWind)) add('Prevailing wind', 1);
+    if (windPongs.includes(EAST + seatWind)) add(`Own wind (${kindName(EAST + seatWind)})`, 1);
+    if (windPongs.includes(EAST + prevailingWind)) add(`Round wind (${kindName(EAST + prevailingWind)})`, 1);
   }
 
   if (allPongs) {
@@ -181,9 +182,9 @@ function scoreSplit(
 
   lines.push(...bonusLines(input.bonus, seatWind));
   if (melds.every((m) => m.concealed)) add('Men qing (门清)', rules.concealedHandTai);
-  if (input.replacement) add('Win on a replacement tile', 1);
-  if (input.lastTile) add('Last tile (海底捞月)', 1);
-  if (input.robbedKong) add('Robbed gang (抢杠)', 1);
+  if (input.replacement) add('Hu after a flower or gang', 1);
+  if (input.lastTile) add('Hu on the last tile (海底捞月)', 1);
+  if (input.robbedKong) add('Qiang gang (抢杠)', 1);
 
   const total = lines.reduce((sum, l) => sum + l.tai, 0);
   return { tai: Math.min(total, rules.taiLimit), lines };
@@ -215,7 +216,7 @@ export function bonusPayouts(held: Kind[], added: Kind, seatWind: number, openin
   };
   pair(CAT, RAT, 'Cat and rat');
   pair(ROOSTER, CENTIPEDE, 'Rooster and centipede');
-  pair(FLOWER + seatWind, SEASON + seatWind, 'Both seat flowers');
+  pair(FLOWER + seatWind, SEASON + seatWind, 'Both own flowers');
   const full = (start: Kind, reason: string) => {
     if (added >= start && added < start + 4 && held.filter((k) => k >= start && k < start + 4).length === 4) {
       out.push({ reason, each: 4 });

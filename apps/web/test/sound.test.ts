@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerView } from '@sg-table-games/mahjong';
-import { cuesFor } from '../src/sound.js';
+import { cuesFor, pick } from '../src/sound.js';
 
 const view = (over: Partial<PlayerView>): PlayerView => ({
   version: 1, result: null, latestDiscard: null, legal: [], seats: [{ melds: [] }], ...over,
@@ -39,5 +39,13 @@ describe('sounds', () => {
     const won = view({ version: 2, latestDiscard: 5, result: { type: 'win' } as never });
     expect(cuesFor(view({}), won)).toEqual(['win']);
     expect(cuesFor(won, { ...won, version: 3 })).toEqual([]);
+  });
+
+  it('never plays the same recording twice in a row, but can play every other one', () => {
+    const next = (last: number) => new Set([0, 0.3, 0.5, 0.7, 0.99].map((r) => pick(4, last, r)));
+    expect(next(-1)).toEqual(new Set([0, 1, 2, 3]));
+    expect(next(0)).toEqual(new Set([1, 2, 3]));
+    expect(next(2)).toEqual(new Set([0, 1, 3]));
+    expect(pick(1, 0, 0.9)).toBe(0);
   });
 });

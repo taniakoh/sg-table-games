@@ -3,8 +3,9 @@ import { SEATS, kindOf, type Action, type PlayerView, type Seat, type SeatView, 
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Symbol } from './Art.js';
 import { Avatar } from './Avatar.js';
-import { TimeBar, TimeRing } from './Countdown.js';
+import { Clock, TimeRing } from './Countdown.js';
 import { Icon, IconButton } from './Icon.js';
+import { MusicButton } from './MusicButton.js';
 import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
 import { SoundButton } from './SoundButton.js';
@@ -55,13 +56,13 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
   // The tile itself is shown beside this, and is marked in front of whoever discarded it.
   if (game.claimable) prompt = <><small>Discarded by </small>{who(game.claimable.from)}</>;
   else if (game.winning) prompt = 'You can hu!';
-  else if (claiming) prompt = 'Waiting for claims';
+  else if (claiming) prompt = 'Waiting…';
   else if (discards.length) prompt = 'Your turn';
-  else if (choices.length) prompt = 'Your last tile';
-  if (waiting) prompt = 'Sending your move…';
+  else if (choices.length) prompt = 'Last tile!';
+  if (waiting) prompt = 'Sending…';
 
   let detail = `${game.tilesLeft} tiles left`;
-  if (discards.length && game.handNumber === 0 && !game.winning) detail = 'Tap a tile twice to discard it';
+  if (discards.length && game.handNumber === 0 && !game.winning) detail = 'Tap twice to discard';
   if (named) detail = named.name;
 
   const nameTile = (e: MouseEvent) => {
@@ -91,7 +92,8 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
         ))}
         <div className={`plate${game.legal.length ? ' yours' : ''}${game.claimable ? ' taking' : ''}${game.phase === 'turn' && game.turn !== game.you ? ' watching' : ''}`}>
           {game.claimable && <SmallTile tile={game.claimable.tile} />}
-          <TimeBar endsAt={endsAt} total={total}>{prompt}</TimeBar>
+          <Clock endsAt={endsAt} total={total} />
+          <p className="prompt">{prompt}</p>
           {(!game.claimable || named) && <p className="detail">{detail}</p>}
         </div>
         <IconButton icon="menu" label="Menu" className="menu" expanded={open === 'menu'} onClick={() => setOpen(open === 'menu' ? null : 'menu')} />
@@ -99,7 +101,7 @@ export function Table({ table, game, endsAt, waiting, act }: Props) {
           <div className="overlay">
             <header>
               <h2>{open === 'menu' ? `${round}, hand ${game.handNumber + 1}` : `Bonus tiles: ${playerName(table, open)}`}</h2>
-              {open === 'menu' && <SoundButton />}
+              {open === 'menu' && <><MusicButton /><SoundButton /></>}
               <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
             </header>
             {open === 'menu' ? (

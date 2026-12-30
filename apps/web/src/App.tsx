@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Callout, discardSpot, newPong, type Call } from './Callout.js';
 import { Dice, justStarted, rollText } from './Dice.js';
 import { ERRORS, announcement } from './names.js';
 import { HandResult } from './HandResult.js';
@@ -49,6 +50,20 @@ function Game({ session }: { session: Session }) {
     seen.current = current;
   }, [current, game]);
 
+  // What the last live view showed. Anything called during a drop is old news, so it is forgotten.
+  const known = useRef<typeof game>(null);
+  const [call, setCall] = useState<(Call & { version: number; from: DOMRect | null }) | null>(null);
+  const spot = useRef<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    if (status !== 'live') { known.current = null; return; }
+    const pong = newPong(known.current, game);
+    if (pong) setCall({ ...pong, version: game!.version, from: spot.current });
+    // Never in the way of a claim or a result
+    else if (!game || game.claimable || game.result) setCall(null);
+    known.current = game;
+    spot.current = discardSpot();
+  }, [game, status]);
+
   return (
     <main>
       <p role="status">
@@ -68,6 +83,7 @@ function Game({ session }: { session: Session }) {
             : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} />
         )}
       </fieldset>
+      {call && game && <Callout key={call.version} call={call} you={game.you} from={call.from} done={() => setCall(null)} />}
       {rolling && current?.game?.dice && <Dice table={current.table} game={current.game} done={() => setRolling(false)} />}
     </main>
   );

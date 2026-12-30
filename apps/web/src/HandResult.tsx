@@ -49,7 +49,7 @@ export function HandResult({ table, game, endsAt, lobby }: Props) {
               {winner.bonus.length > 0 && <span className="meld">{winner.bonus.map((t) => <SmallTile key={t} tile={t} />)}</span>}
             </div>
             <ul className="tai">{result.lines.map((l) => <li key={l.name}><span>{l.name}</span> <b>{l.tai}</b></li>)}</ul>
-            {result.lines.reduce((sum, l) => sum + l.tai, 0) > result.tai && <p className="limit">This table counts {result.tai} tai at most.</p>}
+            {result.lines.reduce((sum, l) => sum + l.tai, 0) > result.tai && <p className="limit">{result.tai} tai is the maximum at this table.</p>}
           </>
         )}
       </div>

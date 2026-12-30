@@ -1,0 +1,16 @@
+The tile sounds in this game
+
+The sounds of a discard and of a claim are edited from the "Free Sound Mahjong Sound Pack":
+
+みんなの創作支援サイトTスタ/T-STUDIO
+https://t-studio-tst.itch.io/free-sound-mahjong-sound-pack
+
+T-STUDIO keeps the copyright. No licence for this game's code covers these sounds.
+They are free to use, also commercially, but may not be sold or passed on as sounds. Terms:
+https://tnosite.com/en/agreement-4/
+
+To use them yourself, please get them from T-STUDIO.
+
+Changes made: cut short, joined to one channel, low rumble removed, and set to one loudness.
+
+Every other sound is made by the game itself.
