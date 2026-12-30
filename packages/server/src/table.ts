@@ -16,6 +16,8 @@ interface SeatRecord {
   /** null for a bot */
   player: Identity | null;
   ready: boolean;
+  /** Agrees to show everyone's hands after this round */
+  agreed?: boolean;
   /** IDs of this player's latest accepted actions */
   recent: string[];
   /** Who takes this bot's seat when the next hand starts */
@@ -47,6 +49,8 @@ interface Saved {
   /** When the last person dropped. The clock stops until somebody returns. */
   emptySince: number | null;
   state: GameState | null;
+  /** Everyone agreed, so all hands of the finished round are shown */
+  shown: boolean;
   /** Oldest version an action may name. Older than the current one only while a claim is being answered. */
   oldestVersion: number;
   /** An update nobody has been sent yet. Until `at`, players still see the state before it. */
@@ -73,7 +77,7 @@ const KEY = 'table';
 const emptyTable = (): Saved => ({
   seats: Array.from({ length: game.PLAYERS }, () => null),
   people: [], settings: null, emptySince: null,
-  state: null, oldestVersion: 0, held: null, deadline: null, botAt: null, opensAt: 0,
+  state: null, shown: false, oldestVersion: 0, held: null, deadline: null, botAt: null, opensAt: 0,
 });
 
 export class Table extends DurableObject<Env> {
@@ -196,6 +200,8 @@ export class Table extends DurableObject<Env> {
         if (!t.state) t.seats = t.seats.map((s) => (s?.player && this.isHere(s.player) ? s : null));
         for (const s of t.seats) if (s?.next && !this.isHere(s.next)) s.next = null;
         this.closeIfDeserted();
+        // A bot now holds a seat somebody was waiting for, and bots agree.
+        this.showIfAgreed();
       }
     }
     if (changed) this.sendViews();
@@ -288,6 +294,17 @@ export class Table extends DurableObject<Env> {
       return this.sendViews();
     }
 
+    if (message.op === 'show') {
+      if (seat === null) return this.reject(ws, 'not-seated');
+      if (stage !== 'round-over' && stage !== 'game-over') return this.reject(ws, 'not-now');
+      // Everyone has seen the hands, so nothing can be taken back.
+      if (t.shown) return;
+      t.seats[seat]!.agreed = message.on;
+      this.showIfAgreed();
+      this.save();
+      return this.sendViews();
+    }
+
     if (message.op === 'rules') {
       if (player.playerId !== t.people[0]?.player.playerId) return this.reject(ws, 'not-host');
       if (t.state) return this.reject(ws, 'not-now');
@@ -355,7 +372,8 @@ export class Table extends DurableObject<Env> {
     this.giveToBot(player, seat);
     this.closeIfDeserted();
     if (t.state && !t.held) {
-      // They may have been the only one not ready.
+      // They may have been the only one who had not agreed, or was not ready.
+      this.showIfAgreed();
       if (game.stage(t.state) === 'round-over' && this.allReady()) return this.nextRound();
       this.wakeBots();
     }
@@ -389,6 +407,21 @@ export class Table extends DurableObject<Env> {
   /** Nobody waits for bots, or for people whose seat a bot is playing. */
   private allReady(): boolean {
     return this.t.seats.every((s) => !s!.player || s!.ready || !this.isHere(s!.player));
+  }
+
+  /**
+   * Shows everyone's hands once every person has agreed. A bot agrees, also for someone it is playing for. This clears
+   * Ready and leaves enough time to look, and can happen only once a round.
+   */
+  private showIfAgreed() {
+    const { t } = this;
+    const stage = t.state && !t.held && game.stage(t.state);
+    if (t.shown || (stage !== 'round-over' && stage !== 'game-over')) return;
+    const people = t.seats.filter((s) => this.isPlaying(s!));
+    if (!people.length || !people.every((s) => s!.agreed)) return;
+    t.shown = true;
+    for (const s of t.seats) Object.assign(s!, { ready: false, agreed: true });
+    if (t.deadline !== null) t.deadline = Math.max(t.deadline, Date.now() + this.env.TIMINGS.look);
   }
 
   private nextRound() {
@@ -449,7 +482,8 @@ export class Table extends DurableObject<Env> {
     t.deadline = limit === null ? null : from + limit;
     t.botAt = this.waiting('bot').length ? from + between(TIMINGS.bot) : null;
     t.held = pause ? { at: shownAt, events: step.events } : null;
-    for (const s of t.seats) s!.ready = false;
+    t.shown = false;
+    for (const s of t.seats) Object.assign(s!, { ready: false, agreed: false });
     this.save();
     if (!pause) this.sendEvents(step.events);
   }
@@ -562,6 +596,7 @@ export class Table extends DurableObject<Env> {
           bot: !!s && !s.player,
           connected: !!s?.player && online.has(s.player.playerId),
           ready: !!s?.ready,
+          agreed: !!s?.agreed,
           away: !!s?.player && !!t.state && !this.isHere(s.player),
           next: s?.next?.name ?? null,
           left: s?.left ?? null,
@@ -575,7 +610,7 @@ export class Table extends DurableObject<Env> {
         playedForYou: seat !== null && !!t.seats[seat]!.tell,
         settings: this.settings(),
       },
-      game: t.state && seat !== null ? game.view(t.state, seat) : null,
+      game: t.state && seat !== null ? game.view(t.state, seat, t.shown) : null,
       deadline: t.deadline,
       now: Date.now(),
     };

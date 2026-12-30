@@ -65,7 +65,7 @@ export function Why({ line, short = false }: { line: string; short?: boolean }) 
     const el = note.current;
     if (!open || !el) return;
     // Off the other lines and the winning tiles, so that you can compare them with what it says
-    const avoid = [...document.querySelectorAll('.lines li, .winning-hand .tile')].map((e) => e.getBoundingClientRect());
+    const avoid = [...document.querySelectorAll('.lines li, .winning-hand .tile, .all-hands .tile')].map((e) => e.getBoundingClientRect());
     const { x, y } = placeZoom(button.current!.getBoundingClientRect(), { width: el.offsetWidth, height: el.offsetHeight }, { width: innerWidth, height: innerHeight }, avoid);
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;

@@ -19,6 +19,12 @@ export function WhenLeft({ endsAt, ms, before, children }: { endsAt: number | nu
   return left !== null && left <= ms ? children : before;
 }
 
+/** In words, for the result screen */
+export function NextHand({ endsAt }: { endsAt: number | null }) {
+  const left = useTimeLeft(endsAt);
+  return <span className={left !== null && left <= SOON ? 'next soon' : 'next'}>Next hand{left !== null && <> in <b>{Math.ceil(left / 1000)}</b></>}</span>;
+}
+
 const share = (left: number | null, total: number | null) => (left === null ? 1 : Math.min(1, left / (total ?? (left || 1))));
 
 /** The time left as a ring round someone's picture. The last seconds are written over it. */

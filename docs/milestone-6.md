@@ -11,6 +11,7 @@ Fix what the first group game showed, then make the big moments easier to follow
 - [x] Chi, pong, gang and hu are animated, and nobody has to wait for an animation ([#6](https://github.com/taniakoh/sg-table-games/issues/6), [#13](https://github.com/taniakoh/sg-table-games/issues/13)).
 - [x] A how-to-play guide opens inside the game ([#10](https://github.com/taniakoh/sg-table-games/issues/10)).
 - [x] Quiet background music plays, with its own on/off button.
+- [x] After a hand, everyone's tiles are shown if all agree ([#19](https://github.com/taniakoh/sg-table-games/issues/19)).
 - [ ] The group plays another full game and can tell what they are claiming.
 
 ## From the first group game

@@ -33,6 +33,7 @@ nextHand(state);               // when state.phase is 'hand-over'
 
 ## What the server must do
 
+- `viewFor(state, seat, true)` opens all four hands, concealed kongs included. Pass it only once every player has agreed. It does nothing before the hand is over.
 - Send clients only `viewFor` and `eventFor` output. Never send `GameState`, which holds the wall and the seed.
 - Take the seat from the logged-in session, not from the message.
 - Pause briefly before sending the result of every discard. The view's `phase` becomes `claim` only when somebody can claim, so sending it at once reveals that.

@@ -12,8 +12,8 @@ const INK = '#22262a';
 const PAPER = '#fbfdfc';
 const BROWN = '#8a4b08';
 
-/** 萬, in its place on a 40 x 52 face. It never moves between tiles. */
-const WAN = 'M9 26H31M15.5 23.2V28.6M24.5 23.2V28.6M12.5 30.6H27.5V36.6H12.5ZM12.5 33.6H27.5M20 30.6V42.4M9.5 45V39.6H30.5V43Q30.5 45 28.2 45M14.6 43L24.4 41.8M23.4 40.6L26 43.6';
+/** 万, in its place on a 40 x 52 face. It never moves between tiles. */
+const WAN = 'M10.4 29.8H29.6M17.4 29.8Q17.4 40.4 10.4 45M17.2 35.4H26.8Q26.8 44.4 24 45Q22.4 45.2 20.8 44.2';
 
 /** East, South, West, North, Red, Green. White is a frame. */
 const HONOURS = [
@@ -125,13 +125,20 @@ const ANIMALS = [
   </>,
 ];
 
-/** A mynah, for 1 bamboo */
+const BEAK = '#ee9b1f';
+
+/** A Javan mynah, the one at every kopitiam, for 1 bamboo: a tuft, a pale eye and a white flash on the wing */
 const MYNAH = (
   <>
-    <path d="M10 45L4 50L15 48Q30 46 31 32Q32 26 29 21Q25 15 19 18Q14 21 15 27Q9 34 10 45Z" fill={INK} />
-    <path d="M13 44Q13 35 19 30Q24 34 22 41Q18 45 13 44Z" fill={GREEN} />
-    <path d="M29 21L37 24L30 27Z" fill="#e0a100" /><circle cx={25.5} cy={23} r={2.6} fill="#e0a100" /><circle cx={25.8} cy={23} r={1.2} fill={INK} />
-    <Strokes d="M19 47V51M24 45V51" color="#e0a100" width={1.8} />
+    <Strokes d="M17 41V46M14.4 46H19.6M23 41V46M20.4 46H25.6" color={BEAK} width={2} />
+    <path d="M10.5 29L4.6 39.6Q4.4 41.4 6.4 41L14 38Z" fill={INK} stroke={INK} strokeWidth={1.5} strokeLinejoin="round" />
+    <path d="M22.6 8.4C29.6 8.4 32.6 13.4 32.2 19C32 22.6 32.6 25 32.2 29.4C31.6 37.4 26.6 42 19.8 42C12.6 42 8.6 37 9.4 30.4C10 25.6 13.6 23.4 13.8 18C14 12.4 17 8.4 22.6 8.4Z" fill={INK} />
+    <Strokes d="M20 9.6Q18.2 6.4 15.2 6.8M22.6 9Q22 5.8 19.6 4.8" color={INK} width={2} />
+    <path d="M31 15L37.6 18.4Q38 19.2 37 19.6L31 22Z" fill={BEAK} stroke={INK} strokeWidth={1} strokeLinejoin="round" />
+    <circle cx={25.4} cy={17} r={3.3} fill={PAPER} /><circle cx={26.1} cy={17.1} r={1.9} fill={INK} /><circle cx={26.8} cy={16.4} r={0.65} fill={PAPER} />
+    <path d="M31.4 28.4C31 36.4 27 40.8 21.4 40.8C24.6 37.6 26 31.6 31.4 28.4Z" fill="#8b97a3" />
+    <path d="M12 28.6Q18.6 25.6 22.4 30Q20.6 37 13.4 37.4Q10.8 33.4 12 28.6Z" fill="#4b535d" />
+    <Strokes d="M14.2 34.4Q18 34.6 20 31.4" color={PAPER} width={2} />
   </>
 );
 
@@ -142,7 +149,10 @@ const grid = (xs: number[], ys: number[]): Place[] => ys.flatMap((y) => xs.map((
  * The suits, on a 40 x 52 face. Every pattern is centred on (20, 26). Positions, sizes and colours follow measurements of
  * real sets in docs/tile-research.md, with the colours of a set from Malaysia and Singapore. Colours go in the order of the places.
  */
-const [B, G, R] = [BLUE, GREEN, CRIMSON];
+const [B, G, R] = ['#2a5db0', '#1f7f58', SCARLET];
+/** A pale shine for each suit colour */
+const SHINE: Record<string, string> = { [B]: '#a3c1ee', [G]: '#93d1b1', [R]: '#f0a090' };
+const BISCUIT = '#cd9163';
 
 /** 2 to 9 dots */
 const DOTS: { r: number; at: Place[]; colors: string[] }[] = [
@@ -150,13 +160,13 @@ const DOTS: { r: number; at: Place[]; colors: string[] }[] = [
   { r: 6.8, at: [[11, 13.6], [20, 26], [29, 38.4]], colors: [G, R, B] },
   { r: 6.4, at: grid([11.5, 28.5], [15, 37]), colors: [B, G, G, B] },
   { r: 6.2, at: [...grid([11.5, 28.5], [15, 37]), [20, 26]], colors: [B, G, G, B, R] },
-  { r: 5.2, at: grid([14.4, 25.6], [11.5, 29.3, 40.5]), colors: [G, G, R, R, R, R] },
-  { r: 5.2, at: [[10.2, 9.7], [20, 15.3], [29.8, 20.9], ...grid([14.4, 25.6], [31.1, 42.3])], colors: [G, G, G, R, R, R, R] },
-  { r: 5.2, at: grid([14.4, 25.6], [9.2, 20.4, 31.6, 42.8]), colors: Array(8).fill(B) },
-  { r: 5.2, at: grid([8.8, 20, 31.2], [12, 26, 40]), colors: [G, G, G, R, R, R, B, B, B] },
+  { r: 5.3, at: grid([14.4, 25.6], [11.5, 29.3, 40.5]), colors: [G, G, R, R, R, R] },
+  { r: 5.3, at: [[10.2, 9.7], [20, 15.3], [29.8, 20.9], ...grid([14.4, 25.6], [31.1, 42.3])], colors: [G, G, G, R, R, R, R] },
+  { r: 5.3, at: grid([14.4, 25.6], [9.2, 20.4, 31.6, 42.8]), colors: Array(8).fill(B) },
+  { r: 5.3, at: grid([8.8, 20, 31.2], [12, 26, 40]), colors: [G, G, G, R, R, R, B, B, B] },
 ];
 
-/** 2 to 9 bamboo, with any lean in degrees. 8 is a W over an M. */
+/** 2 to 9 bamboo, with any lean in degrees. 8 is a W over an M, with the slanted ones behind. */
 const STICKS: { long: number; at: [x: number, y: number, lean?: number][]; colors?: string[] }[] = [
   { long: 17.6, at: grid([20], [15.8, 36.2]) },
   { long: 17.6, at: [[20, 15.8], [10.4, 36.2], [29.6, 36.2]] },
@@ -164,10 +174,10 @@ const STICKS: { long: number; at: [x: number, y: number, lean?: number][]; color
   { long: 17.6, at: [...grid([10.4, 29.6], [15.8, 36.2]), [20, 26]], colors: [G, G, G, G, R] },
   { long: 17.6, at: grid([10.4, 20, 29.6], [15.8, 36.2]) },
   { long: 12, at: [[20, 13], ...grid([10.4, 20, 29.6], [26, 39])], colors: [R, G, B, G, G, B, G] },
-  { long: 17.6, at: [[8.6, 15.8], [15.6, 16.2, 36], [24.4, 16.2, -36], [31.4, 15.8], [8.6, 36.2], [15.6, 35.8, -36], [24.4, 35.8, 36], [31.4, 36.2]] },
+  { long: 17.6, at: [[15.6, 16.2, 36], [24.4, 16.2, -36], [15.6, 35.8, -36], [24.4, 35.8, 36], ...grid([8.6, 31.4], [15.8, 36.2])] },
   { long: 12, at: grid([10.4, 20, 29.6], [13, 26, 39]), colors: [G, R, G, G, R, G, G, R, G] },
 ];
-const WIDE = 5.8;
+const WIDE = 6.8;
 
 /** The Chinese numbers 1 to 9, centred on (20, 14) and drawn just above that. Five is 伍, as on real tiles. */
 const NUMBERS = [
@@ -177,24 +187,45 @@ const NUMBERS = [
   'M17 8Q16 16.4 10 20.8M21.4 7.2Q23.6 16.4 30 20.8', 'M10.4 11.4H24.6V18.8Q24.6 21 26.8 21H30V18.2M17.2 6.8Q17.2 16.4 10 21.2',
 ];
 
-const Dot = ({ x, y, r, color, plain }: { x: number; y: number; r: number; color: string; plain: boolean }) => (
-  <g transform={`translate(${x} ${y})`}>
-    <circle r={r} fill={color} />
-    {!plain && <circle r={r * 0.62} fill="none" stroke={PAPER} strokeWidth={r * 0.12} />}
-    <circle r={r * (plain ? 0.34 : 0.17)} fill={PAPER} />
-  </g>
+/** A star with five points and a radius of 1 */
+const STAR = `M${Array.from({ length: 10 }, (_, i) => {
+  const [turn, r] = [(i * Math.PI) / 5, i % 2 ? 0.54 : 1];
+  return `${(Math.sin(turn) * r).toFixed(3)} ${(-Math.cos(turn) * r).toFixed(3)}`;
+}).join('L')}Z`;
+const Star = ({ r, color, soft }: { r: number; color: string; soft: number }) => (
+  <path d={STAR} transform={`scale(${r})`} fill={color} stroke={color} strokeWidth={soft / r} strokeLinejoin="round" />
 );
 
-/** Three beads in one piece. Gaps would make it look like several sticks. */
-const Stick = ({ x, y, lean = 0, long, color, plain }: { x: number; y: number; lean?: number; long: number; color: string; plain: boolean }) => {
-  const bead = long / 3;
+/** An iced gem: a star of icing on a round biscuit. Small ones are the colour of the icing, with a pale star. */
+const Gem = ({ x, y, r, color, plain }: { x: number; y: number; r: number; color: string; plain: boolean }) => {
+  // Thinner on small gems, so that the icing stays bright
+  const line = Math.min(1.1, r * 0.13);
   return (
-    <g transform={`translate(${x} ${y}) rotate(${lean})`} fill={color}>
-      {plain ? <rect x={-WIDE / 2} y={-long / 2} width={WIDE} height={long} rx={WIDE * 0.36} /> : (
+    <g transform={`translate(${x} ${y})`}>
+      <circle r={r} fill={plain ? color : INK} />
+      {plain ? <Star r={r * 0.48} color={PAPER} soft={r * 0.12} /> : (
         <>
-          <rect x={-WIDE * 0.39} y={-long * 0.4} width={WIDE * 0.78} height={long * 0.8} />
-          {[-1, 0, 1].map((n) => <rect key={n} x={-WIDE / 2} y={(n - 0.5) * bead} width={WIDE} height={bead} rx={WIDE * 0.26} />)}
-          {[-1, 0, 1].map((n) => <rect key={n} x={-WIDE * 0.25} y={(n - 0.24) * bead} width={WIDE * 0.15} height={bead * 0.48} rx={WIDE * 0.07} fill={PAPER} opacity={0.5} />)}
+          <circle r={r - line} fill={BISCUIT} />
+          <Star r={r * 0.62} color={INK} soft={r * 0.26 + line * 1.4} />
+          <Star r={r * 0.62} color={color} soft={r * 0.26} />
+          <Strokes d={`M${-r * 0.18} ${r * 0.14}Q${-r * 0.3} ${-r * 0.18} 0 ${-r * 0.25}Q${r * 0.22} ${-r * 0.2} ${r * 0.14} ${r * 0.02}`} color={SHINE[color]} width={r * 0.12} />
+        </>
+      )}
+    </g>
+  );
+};
+
+/** One piece of bamboo with a joint in the middle. A gap there would make it look like two. */
+const Stick = ({ x, y, lean = 0, long, color, plain }: { x: number; y: number; lean?: number; long: number; color: string; plain: boolean }) => {
+  const bar = (wide: number, high: number, fill: string, rx: number) => <rect x={-wide / 2} y={-high / 2} width={wide} height={high} rx={rx} fill={fill} />;
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${lean})`}>
+      {plain ? bar(WIDE - 1, long, color, 2.4) : (
+        <>
+          {bar(WIDE, long + 0.6, INK, 2.6)}
+          {bar(WIDE - 2.1, long - 1.5, color, 1.6)}
+          <rect x={1.05 - WIDE / 2} y={-0.5} width={WIDE - 2.1} height={1} fill={INK} opacity={0.4} />
+          {[-1, 1].map((half) => <rect key={half} x={-1.35} y={long * (half * 0.22 - 0.1)} width={1.15} height={long * 0.2} rx={0.57} fill={SHINE[color]} />)}
         </>
       )}
     </g>
@@ -205,23 +236,23 @@ const Stick = ({ x, y, lean = 0, long, color, plain }: { x: number; y: number; l
 function suited(kind: Kind, plain: boolean): ReactNode {
   const n = rankOf(kind) - 1;
   const suit = suitOf(kind);
-  if (suit === 2) return <><g transform="translate(0 -1)"><Strokes d={NUMBERS[n]} color={BLUE} width={plain ? 3.1 : 2.8} /></g><g transform="translate(0 .9)"><Strokes d={WAN} color={CRIMSON} width={2.2} /></g></>;
+  if (suit === 2) return <><g transform="translate(0 -.8)"><Strokes d={NUMBERS[n]} color={B} width={3.4} /></g><Strokes d={WAN} color={R} width={3.5} /></>;
   if (suit === 1) {
-    if (n === 0) return <g transform="translate(2.6 -3.4) scale(.85)">{MYNAH}</g>;
+    if (n === 0) return <g transform="translate(-1.2 .6)">{MYNAH}</g>;
     const { at, long, colors } = STICKS[n - 1];
-    return at.map(([x, y, lean], i) => <Stick key={i} x={x} y={y} lean={lean} long={long} color={colors?.[i] ?? GREEN} plain={plain} />);
+    return at.map(([x, y, lean], i) => <Stick key={i} x={x} y={y} lean={lean} long={long} color={colors?.[i] ?? G} plain={plain} />);
   }
-  if (n === 0) return ONE_DOT;
+  // Small, the leaf would make it look like a flower tile.
+  if (n === 0) return plain ? <Gem x={20} y={26} r={13} color={R} plain /> : <>{LEAF}<Gem x={20} y={26} r={11.6} color={R} plain={false} /></>;
   const { r, at, colors } = DOTS[n - 1];
-  return at.map(([x, y], i) => <Dot key={i} x={x} y={y} r={r} color={colors[i]} plain={plain} />);
+  return at.map(([x, y], i) => <Gem key={i} x={x} y={y} r={r} color={colors[i]} plain={plain} />);
 }
 
-/** One large dot of rings */
-const ONE_DOT = (
-  <g transform="translate(20 26)">
-    <circle r={14.5} fill={BLUE} /><circle r={11.6} fill={PAPER} /><circle r={10.6} fill={GREEN} />
-    {Array.from({ length: 12 }, (_, i) => <circle key={i} r={0.95} cy={-8.6} fill={PAPER} transform={`rotate(${i * 30})`} />)}
-    <circle r={6.6} fill={PAPER} /><circle r={5.7} fill={CRIMSON} /><circle r={3} fill={PAPER} />
+/** A banana leaf, under the one large gem of 1 circle in your hand */
+const LEAF = (
+  <g transform="translate(20 26) rotate(-32)">
+    <path d="M0 -19Q18.6 -7.6 0 19Q-18.6 7.6 0 -19Z" fill={G} stroke={INK} strokeWidth={1.3} strokeLinejoin="round" />
+    <Strokes d="M0 -16.4V-12.6M0 16.4V12.6" color={SHINE[G]} width={1.1} />
   </g>
 );
 

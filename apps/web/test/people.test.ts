@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_RULES, createGame, viewFor, type PlayerView } from '@sg-table-games/mahjong';
+import { DEFAULT_RULES, createGame, viewFor, type GameState, type PlayerView } from '@sg-table-games/mahjong';
 import type { SeatInfo, Snapshot } from '@sg-table-games/server/messages';
 import { HandResult } from '../src/HandResult.js';
 import { Lobby } from '../src/Lobby.js';
@@ -12,7 +12,7 @@ vi.mock('../src/MusicButton.js', () => ({ MusicButton: () => null }));
 vi.mock('../src/SoundButton.js', () => ({ SoundButton: () => null }));
 
 const person = (name: string, more: Partial<SeatInfo> = {}): SeatInfo =>
-  ({ name, avatar: null, bot: false, connected: true, ready: false, away: false, next: null, left: null, host: false, ...more });
+  ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, host: false, ...more });
 const bot = (more: Partial<SeatInfo> = {}) => person('', { name: null, bot: true, connected: false, ...more });
 const empty = person('', { name: null, connected: false });
 const tableOf = (seats: SeatInfo[], more: Partial<Snapshot['table']> = {}): Snapshot['table'] => ({
@@ -44,6 +44,16 @@ describe('between hands', () => {
     const table = tableOf([person('Ann', { ready: true }), person('Ben', { connected: false }), person('Cat', { connected: false, away: true }), bot({ next: 'Dan' })]);
     const html = renderToStaticMarkup(createElement(HandResult, { table, game, endsAt: null, hold: false, lobby: () => {} }));
     for (const text of ['>Away<', '>Away, bot playing<', '>Dan is next<', 'Waiting for Ben<']) expect(html).toContain(text);
+  });
+
+  it('keeps the seconds, the names and the offer to show hands together', () => {
+    const state: GameState = { ...createGame({}, '1'.padStart(64, '0')).state, phase: 'hand-over', result: { type: 'draw' } };
+    const seats = [person('Ann', { ready: true }), person('Ben', { connected: false }), person('Cat', { connected: false, away: true }), bot({ left: 'Dan' })];
+    const show = (all: boolean) =>
+      renderToStaticMarkup(createElement(HandResult, { table: tableOf(seats), game: viewFor(state, 0, all), endsAt: Date.now() + 19_500, hold: false, lobby: () => {} }));
+    const always = ['You&#x27;re ready', 'Next hand in <b>20</b>', 'Waiting for Ben<', '>Away<', '>Away, bot playing<', '>Dan left<'];
+    for (const text of [...always, 'If everyone agrees']) expect(show(false)).toContain(text);
+    for (const text of [...always, 'class="all-hands"']) expect(show(true)).toContain(text);
   });
 });
 

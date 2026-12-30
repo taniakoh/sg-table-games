@@ -1,8 +1,9 @@
 import type { PlayerView } from '@sg-table-games/mahjong';
+import { handsShown } from './names.js';
 
 /** Tiles, and the food in the lobby, play recordings listed in public/sounds-licence.txt. The rest is made here from noise and tones. */
 export type Shout = 'chi' | 'pong' | 'gang' | 'hu';
-export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'count' | 'dealer' | 'shuffle' | 'deal' | 'touch';
+export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'count' | 'dealer' | 'shuffle' | 'deal' | 'flip' | 'touch';
 
 /** The set someone has just made. A gang can also grow out of a pong that was already there. */
 function setMade(was: PlayerView, now: PlayerView): Shout | null {
@@ -15,7 +16,9 @@ function setMade(was: PlayerView, now: PlayerView): Shout | null {
 
 /** What to play when the view changes. Everything here can also be seen on the table. */
 export function cuesFor(was: PlayerView | null, now: PlayerView | null): Cue[] {
-  if (!was || !now || was.version === now.version) return [];
+  if (!was || !now) return [];
+  // The only thing that changes without a move
+  if (was.version === now.version) return handsShown(now) && !handsShown(was) ? ['flip'] : [];
   if (now.result) return was.result ? [] : [now.result.type === 'win' ? 'hu' : 'draw'];
   if (was.result) return [];
   const cues: Cue[] = [];
@@ -279,6 +282,8 @@ export function play(cue: Cue) {
       });
     // A handful of tiles put down in front of someone
     case 'deal': return recorded(a, t, 'tile', 0.9, 0.95) || clack(a, t, 2100 + Math.random() * 400, 0.4);
+    // Everyone's hands turning face up together, softly, as the faces come round in result.css
+    case 'flip': return recorded(a, t + 0.2, 'set', 1) || [0, 0.04, 0.07].forEach((d, i) => clack(a, t + 0.2 + d, 2000 + i * 350, 0.4));
     case 'draw': return [[0, 392], [0.18, 330]].forEach(([d, f]) => tone(a, t + d, f, 0.4, 0.45));
   }
 }

@@ -68,7 +68,8 @@ export function openingOf({ state, events }: Step): 'opening' | 'deal' | null {
   return events.some((e) => e.type === 'hand-started') ? 'deal' : null;
 }
 
-export const view = (state: GameState, seat: Seat): PlayerView => viewFor(state, seat);
+/** `showAll` opens everyone's hand, once the round is over. */
+export const view = (state: GameState, seat: Seat, showAll: boolean): PlayerView => viewFor(state, seat, showAll);
 export const filterEvent = (event: GameEvent, seat: Seat): GameEvent => eventFor(event, seat);
 
 /** Checks the shape only. Whether the move is allowed is for `act`. */

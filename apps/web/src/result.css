@@ -18,19 +18,13 @@
 .won header .avatar { box-shadow: 0 0 0 2.5px var(--light), 2px 4px 5px #06201b80; }
 .won h2 { font: 22px/1.15 var(--loud); text-shadow: 1px 2px 0 #06201bb3; overflow-wrap: anywhere; }
 .won header p { margin-top: 2px; }
-/* The winning tiles on the marble, with your usual order beside them */
+/* The winning tiles on the marble */
 .laid { position: relative; isolation: isolate; display: grid; gap: 12px; margin-top: 4px; padding: 20px 18px 24px; color: var(--text); }
 .laid .table-top { --inset: 0 0 10px; --round: 30px; --lip: 6px; --thick: 12px; }
-.laid .actions { --clock: 40px; gap: 14px; }
-.laid .order { position: static; z-index: auto; margin-left: auto; translate: none; }
-.laid .order svg { width: 58px; }
-/* Put down by hand, not lined up */
-.laid .order svg:first-child { rotate: -9deg; translate: -6px -3px; }
-.laid .order svg + svg { rotate: 16deg; translate: 0 5px; }
+.laid .actions { gap: 12px 34px; }
 /* Pressing it pushes the sign down onto its shadow, where it stays while the others get ready. */
 .painted { flex: none; height: auto; padding: 0; border-radius: 8px; background: none; box-shadow: none; }
 .painted svg { display: block; width: 72px; overflow: visible; }
-.painted.small svg { width: 54px; }
 .painted .sign { transition: transform 0.16s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .painted:not(:disabled):active { transform: none; }
 @media (hover: hover) { .painted:not(:disabled):hover .sign { transform: translate(-4px, -5px); } }
@@ -39,8 +33,7 @@
 .painted.done { opacity: 1; }
 .ticked { transform-origin: 112px 106px; animation: tick-slam 0.22s cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
 @keyframes tick-slam { from { transform: scale(2.6) rotate(-9deg); opacity: 0; } 40% { opacity: 1; } }
-.waiting strong { display: block; color: var(--text); font: 18px/1.2 var(--loud); }
-@media (prefers-reduced-motion: reduce) { .ticked, .alamak:not(.soon) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ticked, .alamak:not(.soon), .flip .tile, .next-step.asked .painted { animation: none; } .flip .tile::after { content: none; } }
 
 /* As large as fits on one line. On a narrow phone it wraps between sets, never inside one. */
 .winning-hand {
@@ -61,6 +54,39 @@
 .winning-hand .tile:nth-child(3n) { rotate: 2.6deg; translate: 0 2px; }
 .winning-hand .meld:nth-child(even) .tile:nth-child(3n + 1) { rotate: 2.2deg; translate: 0 -2px; }
 .winning-hand .meld:nth-child(even) .tile:nth-child(3n + 2) { rotate: -2deg; translate: 0 2px; }
+
+/* What you can do now: a sign, what it is called, and one line about it */
+.next-step { --avatar: 22px; display: flex; align-items: center; gap: 11px; }
+.next-step p { min-width: 0; line-height: 1.25; }
+.next-step strong { display: block; color: var(--text); font: 19px/1.2 var(--loud); white-space: nowrap; }
+.next-step .names { display: block; }
+.next-step .next b { display: inline-block; min-width: 1.3em; color: var(--text); }
+.next-step .next.soon b { color: var(--red); }
+.next-step .who { display: flex; margin-top: 3px; padding-left: 2px; }
+.next-step .avatar { box-shadow: 0 0 0 2px var(--light); }
+.next-step .avatar + .avatar { margin-left: -5px; }
+/* Somebody wants to see, and you have not answered */
+.next-step.asked .painted { animation: asked 0.6s 0.1s ease-in-out; }
+@keyframes asked { 15%, 55% { rotate: -7deg; } 35%, 75% { rotate: 7deg; } }
+
+/* Everyone's hands, one row each, all the same size. They take the place of the reaction word, which leaves the door beside the name. */
+.won:has(.all-hands) header { padding-right: 56px; }
+.all-hands {
+  --avatar: 26px; --gap: 6px; --apart: 1px;
+  --size: clamp(12px, calc((100cqw - var(--edge-room, 52px) - var(--avatar) - var(--sets) * var(--gap) - var(--tiles) * var(--apart) - 10px) / var(--tiles)), 40px);
+  --small: var(--size);
+  display: grid; gap: 9px; padding: 0 4px;
+}
+.all-hands > div { display: flex; align-items: center; gap: var(--gap); }
+.all-hands .avatar { box-shadow: 0 0 0 2px var(--light); }
+.all-hands .meld { gap: var(--apart); }
+.all-hands .marked { margin: 0 4px; }
+.all-hands .extra { --small: calc(var(--size) * var(--bonus)); }
+/* Face down, then over: each tile narrows to its edge, and shows its face from there. */
+.flip .tile { position: relative; animation: hand-turn 0.36s 0.08s ease-in-out both; }
+.flip .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--jade); animation: hand-back 0.36s 0.08s both; }
+@keyframes hand-turn { 50% { transform: scaleX(0); } }
+@keyframes hand-back { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
 /* Flat paper with a red heading strip, laid down a little crooked. The headings are printed on the pad and the rest is written in with a felt tip. */
 .bill {
@@ -126,12 +152,12 @@
   .won h2 { font-size: 30px; }
   .laid { gap: 22px; margin-top: 8px; padding: 34px 32px 42px; }
   .laid .table-top { --inset: 0 0 14px; --round: 48px; --lip: 9px; --thick: 18px; }
-  .laid .actions { --clock: 52px; }
-  .laid .order svg { width: 92px; }
+  .laid .actions { gap: 12px 54px; }
   .winning-hand { --edge-room: 82px; --gap: 18px; --apart: 4px; --drift: 6px; }
   .painted svg { width: 92px; }
-  .painted.small svg { width: 68px; }
-  .waiting strong { font-size: 24px; }
+  .next-step { --avatar: 28px; gap: 15px; }
+  .next-step strong { font-size: 25px; }
+  .all-hands { --edge-room: 80px; --avatar: 36px; --gap: 10px; --apart: 2px; gap: 14px; }
   .bill { padding: 14px 22px 18px; border-top-width: 16px; font-size: 18px; }
   .bill h3, .total { font-size: 24px; }
   .lines li { --small: 22px; min-height: 33px; }
@@ -147,13 +173,19 @@
   .winning-hand { --small: clamp(24px, calc((100cqw - 96px) / 9), 40px); justify-content: center; }
   .bill { max-height: none; }
   .reaction { height: 76px; }
-  .laid .order svg + svg { display: none; }
+  .laid .actions { flex-direction: column; align-items: start; }
+  /* About ten tiles to a line. The rest of a hand goes below, because one line would be too small to read. */
+  .all-hands { --size: clamp(18px, calc((100cqw - 116px) / 10), 32px); }
+  .all-hands > div { position: relative; flex-wrap: wrap; min-height: var(--avatar); padding-left: calc(var(--avatar) + var(--gap)); }
+  .all-hands > div > span:first-child { position: absolute; top: 0; left: 0; }
+  .all-hands .meld { flex-wrap: wrap; row-gap: 4px; }
 }
 
 /* Discord's small floating window has room only for who won and what is going on. */
 @media (max-height: 260px) {
   .result { align-content: center; gap: 0; overflow: hidden; }
-  .won .leave-game, .result .reaction, .laid :is(.table-top, .winning-hand, .painted, .order), .bill { display: none; }
+  .won .leave-game, .result .reaction, .laid :is(.table-top, .winning-hand, .all-hands, .painted), .next-step:has(.painted) ~ .next-step, .next-step p:not(.waiting) strong, .bill { display: none; }
+  .won:has(.all-hands) header { padding-right: 0; }
   .laid { padding: 0; color: var(--light); }
-  .laid .waiting strong { color: var(--light); }
+  .next-step :is(strong, .next b) { color: var(--light); }
 }

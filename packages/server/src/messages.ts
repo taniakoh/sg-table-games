@@ -7,6 +7,8 @@ export type ClientMessage =
   | { type: 'lobby'; op: 'sit'; seat: Seat }
   /** `leave` during a game gives your seat to a bot. `back` returns a finished game to the lobby */
   | { type: 'lobby'; op: 'leave' | 'start' | 'ready' | 'back' }
+  /** After a hand: agree to show everyone's hands, or take it back */
+  | { type: 'lobby'; op: 'show'; on: boolean }
   | { type: 'lobby'; op: 'rules'; settings: Settings };
 
 export type { Progress };
@@ -20,6 +22,8 @@ export interface SeatInfo {
   connected: boolean;
   /** Ready for the next round */
   ready: boolean;
+  /** Agrees to show everyone's hands. Bots always do, so for them this says nothing. */
+  agreed: boolean;
   /** Gone long enough that a bot is playing for them */
   away: boolean;
   /** Who takes this bot's seat when the next hand starts */
@@ -97,6 +101,7 @@ export function parseMessage(raw: string | ArrayBuffer): ClientMessage | null {
       if (m.op === 'sit') {
         return isWhole(m.seat) && m.seat < PLAYERS ? { type: 'lobby', op: 'sit', seat: m.seat as Seat } : null;
       }
+      if (m.op === 'show') return typeof m.on === 'boolean' ? { type: 'lobby', op: 'show', on: m.on } : null;
       if (m.op === 'rules') {
         const settings = parseSettings(m.settings);
         return settings && { type: 'lobby', op: 'rules', settings };
