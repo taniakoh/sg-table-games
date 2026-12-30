@@ -1,6 +1,6 @@
 import type { PlayerView } from '@sg-table-games/mahjong';
 
-/** Discards and claims play recordings of real tiles, credited in public/sounds-licence.txt. The rest is made here from noise and tones. */
+/** Tiles, and the food in the lobby, play recordings listed in public/sounds-licence.txt. The rest is made here from noise and tones. */
 export type Shout = 'chi' | 'pong' | 'gang' | 'hu';
 export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'shuffle' | 'deal' | 'touch';
 
@@ -66,17 +66,29 @@ const url = (name: string) => new URL(`./sounds/${name}.wav`, import.meta.url).h
 const recordings = {
   tile: { urls: ['tile-1', 'tile-2', 'tile-3', 'tile-4'].map(url), clips: [] as AudioBuffer[], last: -1 },
   set: { urls: ['set-1', 'set-2'].map(url), clips: [] as AudioBuffer[], last: -1 },
+  bell: { urls: ['bell'].map(url), clips: [] as AudioBuffer[], last: -1 },
+  plate: { urls: ['plate-1', 'plate-2', 'plate-3'].map(url), clips: [] as AudioBuffer[], last: -1 },
+  cup: { urls: ['cup-1', 'cup-2'].map(url), clips: [] as AudioBuffer[], last: -1 },
+  ice: { urls: ['ice'].map(url), clips: [] as AudioBuffer[], last: -1 },
 };
-let loading = false;
+const files = new Map<string, Promise<ArrayBuffer | null>>();
+/** Settles once every recording is ready to play, or has failed */
+let loaded: Promise<unknown> | null = null;
 
-/** A recording that fails to load is left out. With none at all, the made-up clack plays instead. */
+/** Gets a recording once. Null if it fails. */
+function file(u: string) {
+  if (!files.has(u)) files.set(u, fetch(u).then((res) => (res.ok ? res.arrayBuffer() : null)).catch(() => null));
+  return files.get(u)!;
+}
+// Ahead of the first tap, so that whatever it does can already be heard
+if (typeof window !== 'undefined' && on) for (const r of Object.values(recordings)) r.urls.forEach(file);
+
+/** A recording that fails to load is left out. With no tiles at all, the made-up clack plays instead. */
 function load(a: AudioContext) {
-  if (loading) return;
-  loading = true;
-  for (const r of Object.values(recordings)) for (const u of r.urls) {
-    fetch(u).then((res) => { if (!res.ok) throw new Error(`${res.status}`); return res.arrayBuffer(); })
-      .then((data) => a.decodeAudioData(data)).then((clip) => { r.clips.push(clip); }).catch(() => {});
-  }
+  loaded ??= Promise.all(Object.values(recordings).flatMap((r) => r.urls.map(async (u) => {
+    const data = await file(u);
+    if (data) await a.decodeAudioData(data).then((clip) => { r.clips.push(clip); }, () => {});
+  })));
 }
 
 /** Any clip but the one just played, so that two in a row never sound the same. */
@@ -86,14 +98,14 @@ export function pick(count: number, last: number, random = Math.random()): numbe
   return i < last ? i : i + 1;
 }
 
-/** Plays a recording at a slightly different speed each time. False if none has loaded. */
+/** Plays a recording at a slightly different speed each time, except the bell, which has one pitch. False if none has loaded. */
 function recorded(a: AudioContext, at: number, kind: keyof typeof recordings, level: number, speed = 1): boolean {
   const r = recordings[kind];
   if (!r.clips.length) return false;
   r.last = pick(r.clips.length, r.last);
   const source = a.createBufferSource();
   source.buffer = r.clips[r.last]!;
-  source.playbackRate.value = speed * (0.97 + Math.random() * 0.06);
+  source.playbackRate.value = speed * (kind === 'bell' ? 1 : 0.97 + Math.random() * 0.06);
   const gain = a.createGain();
   gain.gain.value = level * VOLUME;
   source.connect(gain).connect(a.destination);
@@ -184,63 +196,34 @@ let touchFrom = 0;
 
 /** What can be put on the table in the lobby */
 export type Dish = 'kopi' | 'tehPeng' | 'toast' | 'eggs';
+/** Each dish as it lands: the recording, how loud, and how fast. A cup is smaller than the plate that was recorded, so it is sped up. */
+const DISHES: Record<Dish, [kind: 'cup' | 'ice' | 'plate', level: number, speed: number]> = {
+  kopi: ['cup', 1.4, 1.15], tehPeng: ['ice', 1.4, 1], toast: ['plate', 1.6, 1], eggs: ['plate', 1.6, 1],
+};
 /** Seconds from the bell until the drink stops sliding, and the plate. Both follow the serving animations in style.css. */
 const DRINK = 0.6, PLATE = 1.15;
 /** People trying out seats would otherwise ring the bell again and again. */
 const BELL_GAP = 2.5;
+/** Seconds that an order waits for sound to start. Any later and it would no longer match what you see. */
+const LATE = 0.5;
 let bellFrom = 0;
 
-/** Order up: the bell on the counter, then each dish as it slides over and lands */
-export function serve(dishes: Dish[]) {
+/** Order up: the bell on the counter, then each dish as it slides over and lands. Sitting down can be your first tap, and sound only starts then. */
+export async function serve(dishes: Dish[]) {
   const a = audio;
-  if (!on || !a || a.state !== 'running') return;
+  if (!on || !a) return;
+  const asked = performance.now();
+  await Promise.all([a.resume(), loaded]).catch(() => {});
+  const late = (performance.now() - asked) / 1000;
+  if (!on || a.state !== 'running' || late > LATE) return;
   const t = a.currentTime + 0.01;
-  if (t >= bellFrom) { [0, 0.15].forEach((d, i) => bell(a, t + d, 1 - i * 0.3)); bellFrom = t + BELL_GAP; }
+  if (t >= bellFrom) { [0, 0.17].forEach((d, i) => recorded(a, t + d, 'bell', 1.5 - i * 0.4)); bellFrom = t + BELL_GAP; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   for (const dish of dishes) {
-    const at = t + (dish === 'kopi' || dish === 'tehPeng' ? DRINK : PLATE);
-    noise(a, at - 0.34, 0.34, 700, 0.7, { to: 1500, swell: true });
-    DISHES[dish](a, at);
+    const [kind, level, speed] = DISHES[dish];
+    recorded(a, t + (kind === 'plate' ? PLATE : DRINK) - late, kind, level, speed);
   }
 }
-
-/** A small steel dome tapped from above: a hard click, then high pitches that do not quite agree */
-function bell(a: AudioContext, at: number, level: number) {
-  noise(a, at, 0.02, 6000, 1.2 * level);
-  [[2100, 0.75, 1.2], [2114, 0.35, 1], [5690, 0.22, 0.45], [10800, 0.08, 0.2]].forEach(([f, l, length]) => tone(a, at, f, length, l * level));
-}
-
-/** China or glass touching marble */
-function clink(a: AudioContext, at: number, pitch: number, level: number) {
-  tone(a, at, 260, 0.08, 0.8 * level, 110);
-  [1, 1.51, 2.36].forEach((k, i) => tone(a, at, pitch * k, 0.16 - i * 0.04, (0.5 - i * 0.13) * level));
-}
-const plop = (a: AudioContext, at: number, from: number, to: number, level: number) => tone(a, at, from, 0.11, level, to);
-
-const DISHES: Record<Dish, (a: AudioContext, at: number) => void> = {
-  // The cup rattles on its saucer, and a little spills.
-  kopi(a, at) {
-    [0, 0.08, 0.14].forEach((d, i) => clink(a, at + d, 1850 + i * 160, 1 - i * 0.32));
-    plop(a, at + 0.12, 420, 820, 0.4);
-  },
-  // Ice knocks about in the glass, then the straw drops in.
-  tehPeng(a, at) {
-    clink(a, at, 1400, 1);
-    [0.05, 0.12, 0.17, 0.27].forEach((d, i) => tone(a, at + d, 3300 + Math.random() * 1500, 0.07, 0.4 - i * 0.07));
-    plop(a, at + 0.3, 360, 760, 0.7);
-  },
-  // Two crisp slices
-  toast(a, at) {
-    clink(a, at, 1650, 0.7);
-    for (const land of [0.2, 0.38]) [0, 0.018, 0.04, 0.07].forEach((d) => noise(a, at + land + d, 0.035, 2200 + Math.random() * 2600, 1.6 - d * 14));
-  },
-  // Two soft eggs, then soy sauce
-  eggs(a, at) {
-    clink(a, at, 1720, 0.7);
-    [0.2, 0.36].forEach((d, i) => { plop(a, at + d, 300 + i * 50, 95, 1.3); noise(a, at + d, 0.06, 480, 1.2); });
-    noise(a, at + 0.5, 0.3, 2600, 0.5, { to: 3600, swell: true });
-  },
-};
 
 export function play(cue: Cue) {
   const a = audio;

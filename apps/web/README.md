@@ -35,7 +35,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Draw.ts` | A new tile coming from the middle of the table to whoever drew it |
 | `src/fly.ts`, `src/fly.css` | How any tile flies to its place, for throws and for finished sets |
 | `src/sound.ts`, `src/SoundButton.tsx` | Which sound goes with a change of view, the sounds themselves, and the mute button |
-| `src/sounds/` | Recordings of real tiles for discards, claims and the mouse over your hand, by T-STUDIO. `public/sounds-licence.txt` has the credit and terms |
+| `src/sounds/` | Recordings of real tiles for discards, claims and the mouse over your hand, by T-STUDIO, and of a counter bell, plates and ice for the food in the lobby, from BigSoundBank. `public/sounds-licence.txt` has the credit and terms |
 | `src/music.ts`, `src/MusicButton.tsx`, `src/music/` | The background music and its own on/off button. `docs/music` has the notes and the synth it was made with |
 | `public/` | Privacy policy and terms, at `/privacy` and `/terms` |
 | `src/HandResult.tsx` | Tai, payments, Ready and the final ranking |
