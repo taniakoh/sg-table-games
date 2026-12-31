@@ -34,6 +34,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Throw.ts` | A thrown tile flying to the discards |
 | `src/land.ts` | The weight and sparks of a tile or a finished set hitting the table |
 | `src/Draw.ts` | A new tile coming from the middle of the table to whoever drew it |
+| `src/Sign.ts` | The sign in the middle closing up into the tiles left, instead of swapping at once |
 | `src/Sort.ts` | Your hand sliding into order when tiles join or leave it |
 | `src/fly.ts`, `src/fly.css` | How any tile flies to its place, for throws and for finished sets |
 | `src/sound.ts`, `src/SoundButton.tsx` | Which sound goes with a change of view, the sounds themselves, and the mute button |
@@ -52,7 +53,7 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - The floor drifts slowly under the table, and in the lobby the five Start tiles float up and down in a wave. With reduced motion switched on both stay still.
 - The page never scrolls. Your hand is one row of up to 14 tiles, each at least 44 px wide, on screens from 664 px wide between the notch margins. Smaller phones, from 600 px, get tiles of at least 38 px.
 - On a phone the game is only played sideways. Discord's phone app takes about 36 px off the top, so check the layout at 932 x 430, 844 x 390 and 640 x 360 with `--discord-safe-area-inset-top` set to that. It also floats a picture of whoever is in the call over the right side, about half way down, and does not tell us where. So the side players' names go in the top corners and their sets in the bottom ones, with only the backs of their tiles between. The middle holds nothing but discards.
-- On a phone the plate has a fixed place at the right, above your hand, so it never covers a tile. On larger screens it is in the centre.
+- On a phone the plate has a fixed place at the right, above your hand, so it never covers a tile. On larger screens it is in the centre, in a row of fixed height (`--middle`), so that the discards do not move when it changes size.
 - The screen is a table seen from your seat. The next player sits on your right, then across, then on your left, each on the rim (`src/TableTop.tsx`). Discards lie in the middle in even rows, each player's on their own side.
 - A ring runs down round the picture of whoever everyone is waiting for. The plate in the centre says what is happening. When it is up to you, or someone else can take a tile, a tear-off calendar on it shows the seconds. For the last five it turns red, and so does the edge of the screen if it is up to you; for the last three your sign shakes. On someone else's turn the last five seconds are written over their picture.
 - What matters most stands out most: first your choice and your hand, then what was just discarded, then everything else. When you can take a tile, the rest of the table dims. On someone else's turn the middle only counts the tiles left, beside a small wall that gets shorter; the last 12 are in red. "Tap twice to discard" shows on your first turn of the game, then only in the last 7 seconds of a turn. A move that takes over a second to land says "Wait ah…".
