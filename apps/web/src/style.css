@@ -327,11 +327,13 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .under b { flex: none; position: relative; z-index: 1; margin-top: -3px; padding: 0 6px 1px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--light); color: var(--ink); box-shadow: 1px 2px 0 var(--ink); font: 12px/1.2 var(--loud); rotate: -2deg; font-variant-numeric: tabular-nums; }
 .under .owing { color: var(--red); }
 .tally { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 6px; list-style: none; font-variant-numeric: tabular-nums; }
+/* The tai you have on the table already, beside your points */
+.so-far { padding: 0 7px 1px; border-radius: 9px; background: var(--pill); color: var(--glow); font: 700 12px/1.35 var(--plain); white-space: nowrap; animation: pop 0.35s ease-out; }
 /* Flowers, seasons and animals stay on the table beside whoever drew them. */
 .bonus { display: flex; flex-wrap: wrap; gap: 3px; }
 .bonus > span { position: relative; display: flex; }
 /* Nobody has any until the dice and the deal are done. */
-.rolling .bonus { visibility: hidden; }
+.rolling :is(.bonus, .so-far) { visibility: hidden; }
 /* More than four take two short rows. */
 .player .bonus.many { --small: 16px; gap: 2px; max-width: calc(4 * 18px); }
 .bonus.many:has(> :nth-child(9)) { max-width: calc(6 * 18px); }

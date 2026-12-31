@@ -23,7 +23,7 @@ import { inOrder, useSorting } from './Sort.js';
 import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
 import { Zoom } from './Zoom.js';
-import { WINDS, actionName, playerName, roundName, seatNote, setTiles, tileName } from './names.js';
+import { WINDS, actionName, playerName, roundName, seatNote, setTiles, shortLine, tileName } from './names.js';
 
 interface Props {
   table: Snapshot['table'];
@@ -276,6 +276,8 @@ function Player({ place, table, seat, timer }: PlayerProps) {
   const status = seatNote(info);
   const name = playerName(table, seat.seat);
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
+  /** What you have on the table already. Everybody else's only shows as they earn it. */
+  const tai = seat.tai.reduce((sum, l) => sum + l.tai, 0);
   const side = useRef<HTMLElement>(null);
   useFit(() => (place === 'near' ? [] : [side.current!]), `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount} ${status}`, place === 'far');
   /** Across the table there is no room for it below the name except over their tiles. */
@@ -292,6 +294,7 @@ function Player({ place, table, seat, timer }: PlayerProps) {
           <strong>{seat.seat === table.you ? 'You' : name}</strong>
           <div className="under">
             <b className={seat.points < 0 ? 'owing' : undefined} role="img" aria-label={`${seat.points} points`} title={`${seat.points} points`}>{seat.points}</b>
+            {place === 'near' && tai > 0 && <small key={tai} className="so-far" title={seat.tai.map((l) => `${shortLine(l.name)}: ${l.tai}`).join(', ')}>{tai} tai</small>}
             {place === 'far' && note}
           </div>
         </div>

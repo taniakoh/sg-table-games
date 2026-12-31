@@ -108,6 +108,22 @@ export function bonusLines(bonus: Kind[], seatWind: number): TaiLine[] {
   return lines;
 }
 
+const dragonLines = (pongs: Kind[]): TaiLine[] => pongs.filter(isDragon).map((k) => ({ name: kindName(k), tai: 1, kinds: [k] }));
+
+function windLines(pongs: Kind[], seatWind: number, prevailingWind: number): TaiLine[] {
+  const own = EAST + seatWind, round = EAST + prevailingWind;
+  const lines: TaiLine[] = [];
+  if (pongs.includes(own)) lines.push({ name: `Own wind (${kindName(own)})`, tai: 1, kinds: [own] });
+  if (pongs.includes(round)) lines.push({ name: `Round wind (${kindName(round)})`, tai: 1, kinds: [round] });
+  return lines;
+}
+
+/** The tai that a player's sets and bonus tiles on the table earn by themselves, whatever the rest of the hand becomes. */
+export function shownLines(melds: Pick<Meld, 'type' | 'kind'>[], bonus: Kind[], seatWind: number, prevailingWind: number): TaiLine[] {
+  const pongs = melds.filter((m) => m.type !== 'chi').map((m) => m.kind);
+  return [...dragonLines(pongs), ...windLines(pongs, seatWind, prevailingWind), ...bonusLines(bonus, seatWind)];
+}
+
 /**
  * Best score for a winning hand, or null if the tiles do not form one.
  * The result can be 0 tai: checking the table's minimum is the caller's job.
@@ -165,15 +181,14 @@ function scoreSplit(
   }
 
   const lines: TaiLine[] = [];
-  const add = (name: string, tai: number, kinds?: Kind[]) => { if (tai) lines.push(kinds ? { name, tai, kinds } : { name, tai }); };
+  const add = (name: string, tai: number) => { if (tai) lines.push({ name, tai }); };
 
-  for (const k of dragonPongs) add(kindName(k), 1, [k]);
+  lines.push(...dragonLines(pongKinds));
   if (dragonPongs.length === 2 && isDragon(pair)) add('Small three dragons', 1);
   if (windPongs.length === 3 && isWind(pair)) {
     add('Small four winds', 4);
   } else {
-    if (windPongs.includes(EAST + seatWind)) add(`Own wind (${kindName(EAST + seatWind)})`, 1, [EAST + seatWind]);
-    if (windPongs.includes(EAST + prevailingWind)) add(`Round wind (${kindName(EAST + prevailingWind)})`, 1, [EAST + prevailingWind]);
+    lines.push(...windLines(pongKinds, seatWind, prevailingWind));
   }
 
   if (allPongs) {
