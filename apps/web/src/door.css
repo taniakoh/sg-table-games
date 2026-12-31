@@ -6,13 +6,11 @@
 .door form { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .door label { display: block; width: 100%; min-width: 0; font-family: var(--loud); font-size: 14px; text-shadow: 1px 1px 0 #06201bb3; }
 /* At least 16px, or an iPhone zooms in on it */
-.door input {
+.door label input {
   display: block; width: 100%; height: 48px; margin-top: 5px; padding: 0 14px; border: 3px solid #17231f; border-radius: 10px;
   background: var(--ivory); color: var(--text); box-shadow: 3px 4px 0 #17231f; font: 700 18px/1 var(--plain);
 }
-.door input:focus { outline: 3px solid var(--glow); outline-offset: 0; }
-.door input::placeholder { color: #66776f; opacity: 1; font-weight: 500; }
-.door .code { text-transform: uppercase; letter-spacing: 0.08em; }
+.door label input:focus { outline: 3px solid var(--glow); outline-offset: 0; }
 .door .line { display: flex; align-items: flex-end; gap: 12px; width: 100%; }
 .door .line label { flex: 1; }
 .door .choices { display: flex; gap: 12px; width: 100%; }
@@ -20,6 +18,30 @@
 .door form button { flex: none; min-height: 48px; font-size: 16px; white-space: nowrap; }
 .door .problem { align-self: flex-start; min-height: 26px; padding: 3px 0; }
 .door .problem:not(:empty) { padding: 3px 14px; border-radius: 14px; background: var(--painted), var(--pill); box-shadow: 0 0 0 2px var(--soon); }
+
+/* Typing a code: only the tiles and their button, in the middle of the screen */
+.at-code .way-in { flex: none; }
+.at-code .line { align-items: center; gap: 24px; }
+.code-tiles { --wide: clamp(38px, min(8.6vw, 22vh), 76px); position: relative; display: flex; gap: calc(var(--wide) * 0.12); }
+/* Face down until its letter is typed */
+.code-tiles i {
+  display: grid; place-items: center; width: var(--wide); height: calc(var(--wide) * 1.32); padding-bottom: calc(var(--wide) * 0.1);
+  border: 3px solid #17231f; border-radius: calc(var(--wide) * 0.17); background: var(--jade); color: var(--ink);
+  box-shadow: inset 0 calc(var(--wide) * -0.1) 0 var(--ivory), 3px 5px 0 #17231f; font: calc(var(--wide) * 0.66)/1 var(--loud); text-transform: uppercase;
+}
+/* In two halves, as it is written */
+.code-tiles i:nth-child(4) { margin-left: calc(var(--wide) * 0.3); }
+.code-tiles .up { background: var(--ivory); box-shadow: inset 0 calc(var(--wide) * -0.1) 0 var(--jade), 3px 5px 0 #17231f; }
+/* On the next tile, or the last one when all are typed */
+.code-tiles:focus-within :is(.next, .up:nth-child(6)) { outline: 3px solid var(--glow); outline-offset: 3px; }
+.code-tiles.wrong .up { color: var(--go); }
+.code-tiles input { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: text; }
+@media (prefers-reduced-motion: no-preference) {
+  .code-tiles .up { animation: tile-up 0.2s ease-out; }
+  .code-tiles.wrong { animation: tiles-shake 0.35s; }
+}
+@keyframes tile-up { from { transform: translateY(-14%) scaleY(0.2); background: var(--jade); } 65% { transform: translateY(-8%); } }
+@keyframes tiles-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
 @media (min-width: 1000px) and (min-height: 600px) {
   .door h1 { font-size: 40px; }
@@ -29,5 +51,10 @@
   .door { flex-direction: column; gap: 12px; }
   .picture-of-tiles { flex: 0 1 240px; min-height: 0; width: 80%; }
   .way-in { flex: none; width: min(100% - 24px, 380px); }
+  .code-tiles { --wide: clamp(34px, 13vw, 60px); }
+  .at-code .way-in { align-items: center; }
+  .at-code h1 { font-size: 26px; white-space: nowrap; }
+  .at-code .line { flex-direction: column; }
+  .at-code .problem { align-self: center; }
 }
 @media (max-height: 260px) { .picture-of-tiles { display: none; } .way-in { gap: 6px; } .door h1 { font-size: 20px; } }

@@ -22,6 +22,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/session.ts`, `src/discord.ts` | Which table and player: from Discord, or a guest in a browser |
 | `src/link.ts` | Playing by link or code: making, finding and sharing a table, and the token and name kept on the device |
 | `src/Door.tsx`, `src/door.css` | The opening screen for people without Discord |
+| `src/CodeTiles.tsx` | The box for typing a code: six tiles that turn face up |
 | `src/TableCode.tsx` | The table's code and the share button, in the lobby and the menu |
 | `src/presence.ts` | What a player's Discord profile shows: lobby, playing or hu |
 | `src/connection.ts` | The WebSocket: joining, noticing drops and reconnecting |

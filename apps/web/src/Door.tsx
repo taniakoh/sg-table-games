@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { readCode, readName } from '@sg-table-games/server/links';
+import { CodeTiles } from './CodeTiles.js';
 import { MAHJONG } from './Games.js';
 import { IconButton } from './Icon.js';
 import { NO_CODE, findTable, keepName, myName, newTable, type Answer } from './link.js';
@@ -62,6 +63,7 @@ export function Door({ linked, refused, enter }: Props) {
       <input ref={nameBox} value={name} maxLength={32} autoComplete="nickname" enterKeyHint={linked ? 'go' : 'done'} onChange={(e) => { setName(e.target.value); setProblem(null); }} />
     </label>
   );
+  const atCode = typing && !linked;
   let form: ReactNode;
   if (linked) {
     form = (
@@ -74,10 +76,7 @@ export function Door({ linked, refused, enter }: Props) {
     form = (
       <form key="code" onSubmit={submit(tryCode)}>
         <div className="line">
-          <label>
-            Table code
-            <input ref={codeBox} className="code" value={code} autoFocus placeholder="K7M-4PX" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="go" onChange={(e) => { setCode(e.target.value); setProblem(null); }} />
-          </label>
+          <CodeTiles ref={codeBox} code={code} wrong={problem !== null} change={(typed) => { setCode(typed); setProblem(null); }} />
           <button className="main" disabled={busy}>Join table</button>
         </div>
       </form>
@@ -97,11 +96,11 @@ export function Door({ linked, refused, enter }: Props) {
 
   return (
     <main>
-      <section className="door">
-        {typing && !linked && <div className="corner to-games"><IconButton icon="back" label="Back" onClick={() => { setTyping(false); setProblem(null); }} /></div>}
-        <svg className="picture-of-tiles" viewBox="0 0 400 320" aria-hidden="true">{MAHJONG}</svg>
+      <section className={atCode ? 'door at-code' : 'door'}>
+        {atCode && <div className="corner to-games"><IconButton icon="back" label="Back" onClick={() => { setTyping(false); setProblem(null); }} /></div>}
+        {!atCode && <svg className="picture-of-tiles" viewBox="0 0 400 320" aria-hidden="true">{MAHJONG}</svg>}
         <div className="way-in">
-          <h1>SG Table Games</h1>
+          <h1>{atCode ? 'Type the table code' : 'SG Table Games'}</h1>
           {form}
           {/* Always on the page, so that screen readers announce what appears in it */}
           <p className="problem" role="alert">{problem}</p>

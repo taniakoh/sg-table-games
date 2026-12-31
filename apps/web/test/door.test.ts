@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { DEFAULT_RULES } from '@sg-table-games/mahjong';
+import { CodeTiles, codeIn } from '../src/CodeTiles.js';
 import { Door } from '../src/Door.js';
 import { Lobby } from '../src/Lobby.js';
 
@@ -25,6 +26,22 @@ describe('the opening screen', () => {
       expect(door(linked, 'This table is full.')).toContain('This table is full.');
       expect(door(linked, 'This table is full.')).toContain('New table');
     }
+  });
+});
+
+describe('typing a code', () => {
+  it('keeps the code, however it is typed or pasted', () => {
+    for (const typed of ['k7m4px', 'k7m-4px', ' k7m 4px ', 'k7m4px99', 'Play mahjong with me! Table code: k7m-4px https://x/?table=web-abc-def']) expect(codeIn(typed), typed).toBe('k7m4px');
+    expect(codeIn('k7')).toBe('k7');
+    expect(codeIn('k7m-')).toBe('k7m');
+    expect(codeIn('--')).toBe('');
+  });
+  it('turns up a tile for each letter and points at the next', () => {
+    const tiles = (code: string) => renderToStaticMarkup(createElement(CodeTiles, { ref: null, code, wrong: false, change: () => {} }));
+    expect(tiles('k7').match(/class="up"/g)).toHaveLength(2);
+    expect(tiles('k7').match(/class="next"/g)).toHaveLength(1);
+    expect(tiles('k7m4px').match(/class="up"/g)).toHaveLength(6);
+    expect(tiles('k7m4px')).not.toContain('class="next"');
   });
 });
 
