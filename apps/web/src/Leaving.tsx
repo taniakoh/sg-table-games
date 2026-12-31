@@ -54,7 +54,7 @@ export class Leaving<T extends string> extends Component<Props<T>> {
     if (!picture) return;
     const { layer, scrolled } = picture;
     layer.className = `gone ${this.props.way(was.shows!, this.props.shows)}`;
-    // Last on the page, so that whoever looks for a tile finds the real one first
+    // Last on the page, so that it lies over the new screen
     document.body.append(layer);
     for (const [part, top] of scrolled) part.scrollTop = top;
     // Not timed, because a busy phone starts the animation late.

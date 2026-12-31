@@ -65,8 +65,7 @@ export function useDraws(places: TablePlaces, game: PlayerView, changes: Changes
       return;
     }
     const tile = places.lastHeld(side);
-    // It moves only after the delay, because `tileSpots` measures where it lies as soon as the table has changed.
-    tile?.animate({ translate: [FROM[side], '0 0'] }, { delay: 1, duration: THEIRS, easing: SLIDE });
+    tile?.animate({ translate: [FROM[side], '0 0'] }, { duration: THEIRS, easing: SLIDE });
     tile?.animate({ opacity: [0, 1] }, { duration: 90, easing: 'ease-out' });
   }, [places, game, changes]);
 
