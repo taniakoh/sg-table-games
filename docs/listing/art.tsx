@@ -55,7 +55,7 @@ function Die({ top, x, y, size, turn, air }: { top: number; x: number; y: number
     spin(m.map((n, i) => n + u[i] * s + v[i] * t)).slice(0, 2) as unknown as P;
   const quad = (s: (typeof seen)[number]) => line(([[-1, -1], [1, -1], [1, 1], [-1, 1]] as P[]).map(([i, j]) => place(s[1], s[2], s[3], i, j)));
   const shadow = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [-1, 1].map((k) => spin([i, j, k], true).slice(0, 2) as unknown as P)));
-  const tone = (m: readonly number[]) => { const [mx, my] = spin(m); return my < -0.5 * size ? PAPER : mx < 0 ? '#f0d49a' : GOLD; };
+  const tone = (m: readonly number[]) => { const [mx, my] = spin(m); return my < -0.5 * size ? PAPER : mx < 0 ? '#bdd3c9' : GOLD; };
   return (
     <g transform={`translate(${x} ${y})`} strokeLinejoin="round">
       {!air && <path d={line(hull(shadow))} fill={INK} stroke={INK} strokeWidth={12} />}
@@ -152,7 +152,7 @@ const Sheet = ({ width, height, rays: from, behind, wear = 0.6, children }: { wi
       <pattern id="dots" width={13} height={13} patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><circle cx={6.5} cy={6.5} r={3.9} fill={INK} /></pattern>
       {/* Ink that spreads into the paper, then paper that shows through it */}
       <filter id="rough" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves={3} seed={4} /><feDisplacementMap in="SourceGraphic" scale={7} xChannelSelector="R" yChannelSelector="G" /></filter>
-      <filter id="worn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves={2} seed={9} /><feColorMatrix values="0 0 0 0 .965  0 0 0 0 .9  0 0 0 0 .77  0 0 0 -14 4.5" /></filter>
+      <filter id="worn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves={2} seed={9} /><feColorMatrix values="0 0 0 0 .93  0 0 0 0 .965  0 0 0 0 .945  0 0 0 -14 4.5" /></filter>
       <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves={2} seed={2} /><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .04  0 0 0 .9 -.36" /></filter>
     </defs>
     {behind}

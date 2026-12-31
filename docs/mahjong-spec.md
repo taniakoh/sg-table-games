@@ -149,8 +149,8 @@ The game needs four screens, and nobody should have to type anything to start pl
 | --- | --- | --- |
 | Lobby | Four seats with Discord names and avatars, house rules | Sit, change rules (host), start |
 | Table | Own hand, exposed sets, bonus tiles, discards, tiles left, winds, scores | Discard, chi, pong, gang, hu, pass |
-| Hand result | Winning hand, tai listed line by line, who pays whom | Ready for next hand |
-| Final result | Ranking, points won and lost, biggest hand | Play again, back to lobby |
+| Hand result | Winning hand, tai listed line by line, who pays whom | Ready for next hand, show hands |
+| Final result | Ranking, points won and lost, biggest hand | Play again, back to lobby, show hands |
 
 ### Table behaviour
 
@@ -159,9 +159,18 @@ The game needs four screens, and nobody should have to type anything to start pl
 - **Timeouts:** a missed claim counts as a pass. A missed turn discards the tile just drawn, or the rightmost tile after a claim.
 - **Bonus tiles:** revealed and replaced automatically, with a short animation.
 
+### Showing hands
+
+After every hand, players may agree to show their tiles. Once everyone has, all four hands are shown, including concealed gangs.
+
+- **Agreeing:** it is separate from Ready, and can be taken back until everyone has agreed. Everyone sees who has. Bots always agree, also for someone whose seat they are playing.
+- **Not agreeing:** nobody has to say no. If everyone is ready, or time runs out, the next hand starts and nothing is shown.
+- **Time to look:** once the hands are shown, Ready is cleared and at least 20 seconds are left. After the last hand there is no clock.
+- **What is shown:** the winner first, or the dealer after a drawn hand, then playing order. Points do not change, and the wall is never shown.
+
 ### Phone layout
 
-Landscape is the main phone layout. The hand sits in one row of up to 14 tiles, each at least 44 px wide, with claim buttons above it. Portrait splits the hand into two rows of seven and shrinks opponents to a strip.
+Phones play in landscape only. The hand sits in one row of up to 14 tiles, each at least 44 px wide (38 px on phones under 664 px wide), with claim buttons above it. Held upright, the table shows whose turn it is and asks the player to turn the phone sideways.
 
 ### Joining and leaving
 
@@ -219,7 +228,7 @@ viewFor(state: GameState, seat: Seat): PlayerView
 
 ### Server rules
 
-- **Hidden tiles:** opponents’ hands, concealed gangs and the wall never leave the server. Clients get tile counts only.
+- **Hidden tiles:** opponents’ hands, concealed gangs and the wall never leave the server. Clients get tile counts only. After a hand the winner’s tiles are sent, and everyone’s once all have agreed.
 - **Validation:** every action is checked against `legalActions`. Old versions and repeated action IDs are rejected.
 - **Claims:** the server waits for every eligible player or the deadline, then resolves by priority. It ends early once no remaining player could outrank the best claim.
 - **Fair timing:** a short random pause follows every discard, so the wait does not reveal that someone could claim it.

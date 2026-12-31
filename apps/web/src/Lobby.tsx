@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Seat as SeatNumber } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Guide, GuideButton } from './Guide.js';
 import { IconButton } from './Icon.js';
+import { MotionBlur } from './MotionBlur.js';
 import { Rules } from './Rules.js';
 import { Seat } from './Seat.js';
+import { SeatSign } from './SeatSign.js';
 import { Settings } from './Settings.js';
 import { StartButton } from './StartButton.js';
 import { TableTop } from './TableTop.js';
@@ -19,14 +21,16 @@ export function Lobby({ title, table, lobby }: Props) {
   const toggle = (panel: 'rules' | 'guide') => setOpen(open === panel ? null : panel);
   const { you, seats, playing, waitingFor, youHost, host } = table;
   const canSit = (i: number) => (playing ? you === null && seats[i].bot && !seats[i].next : !seats[i].name && !seats[i].bot);
+  /** True until you sit down, so that START makes its entrance then, and not when you come back from the rules */
+  const standing = useRef(you === null);
+  useEffect(() => { standing.current = you === null; }, [you]);
   const anyFree = seats.some((_, i) => canSit(i));
 
-  /** Nothing once you sit down before a game: the START tiles say enough. */
-  let hint: string | null = 'Take a seat to play.';
+  /** Nothing before a game while you can sit or start: the painted sign and the START tiles say enough. */
+  let hint: string | null = null;
   if (waitingFor !== null) hint = 'You play from the next hand.';
   else if (playing) hint = anyFree ? 'A game is on. Take over from a bot and play from the next hand.' : 'A game is on and every seat is taken.';
-  else if (you !== null) hint = null;
-  else if (!anyFree) hint = 'This table is full.';
+  else if (you === null && !anyFree) hint = 'This table is full.';
 
   return (
     <section className="lobby">
@@ -43,6 +47,7 @@ export function Lobby({ title, table, lobby }: Props) {
         </>
       ) : (
         <>
+          <MotionBlur />
           <div className="seating">
             <TableTop />
             <ol className="seats">
@@ -52,8 +57,9 @@ export function Lobby({ title, table, lobby }: Props) {
             </ol>
             <div className="middle">
               <div className="actions">
-                {you !== null && !playing && <StartButton onClick={() => lobby({ type: 'lobby', op: 'start' })} />}
+                {you !== null && !playing && <StartButton fresh={standing.current} onClick={() => lobby({ type: 'lobby', op: 'start' })} />}
               </div>
+              {you === null && !playing && anyFree && <SeatSign />}
               {hint && <p>{hint}</p>}
             </div>
           </div>
