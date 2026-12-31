@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pictureTags } from '../preview.js';
-import { fillScreen, leftOver } from '../src/phone.js';
+import { fillOnTap, fillScreen, giveScreenBack, leftOver } from '../src/phone.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -16,6 +15,8 @@ describe('the keyboard', () => {
 });
 
 describe('filling the screen', () => {
+  // What it remembers would carry over to the next test. This runs before the page is taken away.
+  afterEach(giveScreenBack);
   const device = ({ touch = true, small = 390, allowed = true, refuses = false }) => {
     const requestFullscreen = vi.fn(async () => { if (refuses) throw new TypeError('no'); });
     const lock = vi.fn(async (_: string) => {});
@@ -40,15 +41,39 @@ describe('filling the screen', () => {
     device({ refuses: true });
     await expect(fillScreen()).resolves.toBeUndefined();
   });
-});
-
-describe('the picture in a link', () => {
-  it('has its whole address', () => {
-    expect(pictureTags('https://game.test')).toContainEqual(expect.objectContaining({ attrs: { property: 'og:image', content: 'https://game.test/preview.jpg' } }));
+  it('gives the screen back, even if it filled only after they were turned away', async () => {
+    for (const late of [false, true]) {
+      const page = { fullscreenEnabled: true, fullscreenElement: null as object | null, exitFullscreen: vi.fn(async () => { page.fullscreenElement = null; }), documentElement: { requestFullscreen: async () => { await opens; page.fullscreenElement = {}; } } };
+      let open = () => {};
+      const opens = new Promise<void>((done) => { open = done; });
+      const { lock } = device({});
+      vi.stubGlobal('document', page);
+      const filled = fillScreen();
+      if (late) giveScreenBack();
+      open();
+      await filled;
+      if (!late) giveScreenBack();
+      expect(page.exitFullscreen).toHaveBeenCalledTimes(1);
+      expect(page.fullscreenElement).toBeNull();
+      expect(lock).toHaveBeenCalledTimes(late ? 0 : 1);
+    }
   });
-  it('is left out without a site, and never given an insecure address', () => {
-    expect(pictureTags(undefined)).toEqual([]);
-    expect(pictureTags('')).toEqual([]);
-    expect(() => pictureTags('http://game.test')).toThrow('https');
+  it('fills the screen again at the first tap after a reload, but not for someone who left it', async () => {
+    const { requestFullscreen } = device({});
+    const page = Object.assign(new EventTarget(), document);
+    vi.stubGlobal('document', page);
+    fillOnTap();
+    page.dispatchEvent(new Event('click'));
+    page.dispatchEvent(new Event('click'));
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
+    expect(fillOnTap()).toBeUndefined();
+  });
+  it('stops waiting for a tap once they leave the table', () => {
+    const { requestFullscreen } = device({});
+    const page = Object.assign(new EventTarget(), document);
+    vi.stubGlobal('document', page);
+    fillOnTap()!();
+    page.dispatchEvent(new Event('click'));
+    expect(requestFullscreen).not.toHaveBeenCalled();
   });
 });

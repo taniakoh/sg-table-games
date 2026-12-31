@@ -12,7 +12,7 @@ import { HandResult } from './HandResult.js';
 import { Leaving, wayBetween, type Screen } from './Leaving.js';
 import { Loading } from './Loading.js';
 import { joinedTable, keepJoined, linkTo, linkedTable, linksOn, myName, myToken } from './link.js';
-import { fillScreen, giveScreenBack } from './phone.js';
+import { fillOnTap, fillScreen, giveScreenBack } from './phone.js';
 import { tableName } from './tableName.js';
 import { Lobby } from './Lobby.js';
 import { nextRoom, type Room } from './room.js';
@@ -42,10 +42,17 @@ function ByLink() {
   };
   const [{ linked, session, refused }, setPlace] = useState(here);
   useEffect(() => {
-    const moved = () => setPlace(here());
+    const moved = () => {
+      const place = here();
+      if (!place.session) giveScreenBack();
+      setPlace(place);
+    };
     window.addEventListener('popstate', moved);
     return () => window.removeEventListener('popstate', moved);
   }, []);
+
+  const playing = session !== null;
+  useEffect(() => (playing ? fillOnTap() : undefined), [playing]);
 
   if (!session) {
     return (

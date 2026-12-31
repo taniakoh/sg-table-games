@@ -15,7 +15,7 @@
 .door .line { display: flex; align-items: flex-end; gap: 12px; width: 100%; }
 .door .line label { flex: 1; }
 .door .choices { display: flex; gap: 12px; width: 100%; }
-.door .choices button { flex: 1; }
+.door .choices button { flex: 1; padding: 0 10px; }
 /* Painted signs with a white line just inside the edge, like Ready */
 .door form button {
   flex: none; min-height: 52px; padding: 0 24px; border: 3px solid #17231f; border-radius: 12px;
@@ -59,17 +59,28 @@
   .door h1 { font-size: 40px; }
   .picture-of-tiles, .way-in { flex-basis: 440px; }
 }
-@media (max-width: 663px) and (orientation: portrait) {
+/* By width first: a phone's keyboard can leave an upright page wider than it is high, which then counts as landscape. */
+@media (max-width: 520px), (max-width: 663px) and (orientation: portrait) {
   .door { flex-direction: column; gap: 12px; }
   .picture-of-tiles { flex: 0 1 240px; min-height: 0; width: 80%; }
   .way-in { flex: none; width: min(100% - 24px, 380px); }
   .code-tiles { --wide: clamp(34px, 13vw, 60px); }
   .at-code h1 { font-size: 26px; white-space: nowrap; }
   .door .problem { font-size: 15px; }
-  .door .choices button { padding: 0 10px; }
 }
 /* Little height, as above a phone's keyboard: the tiles and the button still fit. */
 @container doorway (max-height: 300px) { .at-code .way-in { gap: 8px; } .at-code .line { gap: 8px; } .at-code .line button { min-height: 46px; font-size: 18px; } }
+/* The way back stays, unlike the corner buttons in Discord's small window, which style.css hides at this height. */
+.door .corner { display: flex; }
+/* Here a message below the buttons would be behind the keyboard, so it goes beside "Your name". */
+@container doorway (max-height: 210px) {
+  .door:not(.at-code) .way-in { position: relative; }
+  .door:not(.at-code) .problem { position: absolute; top: 0; right: 0; min-height: 0; font-size: 14px; line-height: 20px; }
+  .door label input { height: 42px; margin-top: 3px; }
+  .door:not(.at-code) form { gap: 8px; }
+  .door:not(.at-code) form button { min-height: 44px; }
+  .door:not(.at-code) h1 { display: none; }
+}
 @container doorway (max-height: 260px) { .picture-of-tiles { display: none; } .way-in { gap: 6px; } .door h1 { font-size: 20px; } }
 /* An iPhone held sideways leaves about this much. What you type and its button share a line, and the label says enough. */
 @container doorway (max-height: 160px) {
@@ -77,5 +88,4 @@
   .at-code .line { flex-flow: row wrap; justify-content: center; gap: 4px 18px; }
   .at-code .line .problem { order: 1; width: 100%; }
   .at-code .line button { min-width: 0; }
-  .door form { gap: 8px; }
 }
