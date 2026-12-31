@@ -19,6 +19,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/presence.ts` | What a player's Discord profile shows: lobby, playing or hu |
 | `src/connection.ts` | The WebSocket: joining, noticing drops and reconnecting |
 | `src/useTable.ts` | The latest view and sending moves |
+| `src/ask.ts` | What you are being asked to do now, such as take a tile or play your turn. The sign in the middle and the screen reader text both come from it |
 | `src/changes.ts` | What just happened at the table. Sounds, buzzes and animations ask it instead of comparing views themselves |
 | `src/Lobby.tsx` | Seats and Start, and the queue for a bot's seat during a game |
 | `src/Rules.tsx` | House rules: choices for the host, read-only for everyone else |

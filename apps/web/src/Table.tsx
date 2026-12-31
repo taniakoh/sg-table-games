@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { SEATS, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
+import { askOf } from './ask.js';
 import { Avatar } from './Avatar.js';
 import { Bonus, usePlacing } from './Bonus.js';
 import type { Changes } from './changes.js';
@@ -92,12 +93,11 @@ export function Table({ table, game, changes, endsAt, waiting, act, leave, rolli
 
   const who = (s: Seat) => <span className="named"><Avatar seat={s} info={table.seats[s]} /><b>{playerName(table, s)}</b></span>;
   let prompt: ReactNode = <>{who(game.turn)} to&nbsp;play</>;
-  // The tile itself is shown beside this, and is marked in front of whoever discarded it.
-  if (game.claimable) prompt = <><small>Discarded by </small>{who(game.claimable.from)}</>;
-  else if (game.winning) prompt = 'You can hu!';
+  const ask = askOf(game);
+  // The tile itself is shown beside this. A discard is also marked in front of whoever threw it.
+  if (ask?.type === 'take') prompt = <><small>{ask.gang ? 'Gang' : 'Discarded'} by </small>{who(ask.from)}</>;
+  else if (ask) prompt = ask.hu ? 'You can hu!' : 'Your turn';
   else if (claiming) prompt = 'Waiting…';
-  else if (discards.length) prompt = 'Your turn';
-  else if (choices.length) prompt = 'Last tile!';
   if (slow) prompt = 'Wait ah…';
 
   let detail: ReactNode = <TilesLeft count={game.tilesLeft} />;

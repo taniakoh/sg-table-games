@@ -40,3 +40,7 @@ One pull request into `main`, in three commits that each leave the game working:
 1. The module, its tests and the four sides, used by the draw, deal, dice and bonus tiles.
 2. One shared measurement for the cut-in, throw and sort, without the millisecond's wait.
 3. The web README, and entries for table places and sides in `CONTEXT.md`.
+
+## Looked at and left for later
+
+**What shows over the table.** The dice, the deal, the cut-in and the points take turns, and `App.tsx` keeps that order in about 25 lines with no tests for the handovers. We thought about moving them into a module of their own and decided to wait, because it would mostly move code that works. Do it when something new has to take its turn over the table. Keep it to one pure function that takes what is showing and the table changes, and returns what shows next. Leave timings in each animation.

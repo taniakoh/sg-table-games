@@ -13,3 +13,5 @@ What players read uses Singapore terms; see `docs/milestone-6.md`. These are nam
 **Cut-in**: the strip that crosses the table to show a call.
 
 **Tied**: a hand that ended with no winner. The spec calls it a drawn hand; the code says `tied`, because `drew` is about taking a tile.
+
+**Ask**: what the table wants from you now: take a tile, or play your turn (`apps/web/src/ask.ts`). There is none while it waits for somebody else.
