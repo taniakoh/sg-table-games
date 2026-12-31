@@ -260,9 +260,11 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
  */
 .top {
   --who: 72px; --side: 188px; --pool: 114px;
+  /* As tall as the plate ever gets, so that the discards stay where they are when it changes */
+  --middle: 78px;
   position: relative; display: grid; gap: 4px 6px; min-height: 0;
   grid-template-columns: var(--side) var(--pool) minmax(0, 1fr) var(--pool) var(--side);
-  grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) var(--middle) minmax(0, 1fr);
   grid-template-areas:
     'far  far   far   far    far'
     'left pleft pfar  pright right'
@@ -382,10 +384,12 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 
 /* The one thing everybody watches */
 .plate {
-  grid-area: plate; justify-self: center; display: grid; align-content: center; justify-items: center; gap: 3px;
+  position: relative; isolation: isolate; grid-area: plate; place-self: center; display: grid; align-content: center; justify-items: center; gap: 3px;
   width: 100%; max-width: 380px; min-height: 52px; padding: 4px 16px; text-align: center;
   border-radius: 18px; background: var(--painted), var(--pill); color: var(--light); box-shadow: var(--lift);
 }
+/* The last sign, closing up behind the new one */
+.old-board { position: absolute; z-index: -1; pointer-events: none; }
 /* On someone else's turn the ring round them says enough, so the middle holds only one quiet line. */
 .plate:not(.taking) { width: fit-content; min-height: 0; padding: 7px 20px 8px; }
 .plate.watching { background: none; box-shadow: none; padding: 4px 0; }
@@ -801,7 +805,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   :root { --small: 34px; --held: 20px; --clock: 62px; }
   .table-top { --inset: 34px 104px -37px; --round: 170px; --lip: 13px; --thick: 26px; }
   .table .table-top { --inset: calc(146px - 21vh) 74px -37px; }
-  .top { --who: 100px; --side: 262px; --pool: clamp(150px, 16vw, 190px); gap: 8px 12px; }
+  .top { --who: 100px; --side: 262px; --pool: clamp(150px, 16vw, 190px); --middle: 94px; gap: 8px 12px; }
   .player header { --avatar: 64px; }
   .about { padding: 6px 18px 6px calc(var(--avatar) * 0.5 + 10px); border-radius: 0 14px 14px 0; }
   .player.far { --drop: 27px; }
@@ -859,7 +863,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   /* Four gangs must still fit. */
   .mine > .shown:has(> :nth-child(4)) { --small: 22px; gap: 6px; }
   .hand { --gap: 2px; --drawn: 6px; }
-  .top { --who: 68px; --side: 158px; --pool: 84px; gap: 4px; }
+  .top { --who: 68px; --side: 158px; --pool: 84px; --middle: 62px; gap: 4px; }
   .player header { --avatar: 38px; }
   .about { padding-right: 9px; padding-left: calc(var(--avatar) * 0.5 + 7px); }
   .player { --small: 20px; }
