@@ -187,15 +187,27 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .icon.main { width: 56px; height: 56px; }
 .icon.main svg { width: 30px; height: 30px; }
 
-/* Asks before you leave a game. */
-.leaving {
+/* Panels over the whole screen: one asks before you leave a game, the other holds your own settings. */
+.leaving, .settings {
   margin: auto; width: min(360px, calc(100% - 32px)); padding: 18px 20px 20px; border: 0; border-radius: 16px;
   background: var(--ivory); color: var(--text); box-shadow: 0 8px 24px #0008;
 }
-.leaving::backdrop { background: #06201b99; }
-.leaving h2 { font-family: var(--loud); font-size: 20px; }
+:is(.leaving, .settings)::backdrop { background: #06201b99; }
+:is(.leaving, .settings) h2 { font-family: var(--loud); font-size: 20px; }
 .leaving p { margin: 6px 0 16px; }
 .leaving .actions { justify-content: flex-end; gap: 12px; }
+dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
+.settings > div { padding: 12px 18px 14px; }
+.settings header { display: flex; align-items: center; justify-content: space-between; }
+.settings [role='switch'] { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; text-align: left; }
+.settings [role='switch'] + [role='switch'] { border-top: 1px solid var(--line); }
+.settings [role='switch'] svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.settings [role='switch'] span { flex: 1; }
+/* The knob moves as well as the colour, so that nobody has to tell the colours apart. */
+.settings [role='switch'] i { width: 46px; height: 26px; border-radius: 13px; background: #7d7666; transition: background 0.15s; }
+.settings [role='switch'] i::before { content: ''; display: block; width: 20px; height: 20px; margin: 3px; border-radius: 50%; background: var(--ivory); transition: translate 0.15s; }
+.settings [aria-checked='true'] i { background: var(--jade); }
+.settings [aria-checked='true'] i::before { translate: 20px; }
 
 /* ---------------------------------------------------------------- tiles */
 
@@ -277,8 +289,6 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 @starting-style { .overlay { opacity: 0; transform: translateY(-8px); } }
 .overlay header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .overlay h2 { flex: 1; font-family: var(--loud); font-size: 16px; }
-/* Six buttons leave no room for the title beside them on an upright phone. */
-@media (max-width: 663px) { .overlay header { flex-wrap: wrap; justify-content: flex-end; } .overlay h2 { flex-basis: 100%; } }
 .overlay:has(.rules) { width: min(100%, 700px); }
 .overlay .rules { padding: 0; }
 
