@@ -13,7 +13,7 @@ const yours: PlayerView = { ...start, phase: 'turn', turn: 0, winning: null, leg
 const later: PlayerView = { ...yours, seats: yours.seats.map((s) => (s.seat === 0 ? { ...s, discards: [0] } : s)) as PlayerView['seats'] };
 
 const table = {
-  settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000 },
+  settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000, bots: 'normal' },
   seats: ['Ann', 'Ben', 'Cat', 'Dan'].map((name) => ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, host: false })),
 } as unknown as Snapshot['table'];
 
