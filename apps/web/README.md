@@ -26,6 +26,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Avatar.tsx` | A player's Discord picture, or a coloured initial |
 | `src/Tile.tsx`, `src/Sets.tsx` | Tiles and claimed sets |
 | `src/AllHands.tsx` | Everyone's hands after a hand, once all have agreed |
+| `src/Leaving.tsx`, `src/leaving.css` | How one screen or panel gives way to the next: a picture of the old one fades over the new one |
 | `src/Zoom.tsx`, `src/zoom.css` | The large version of a table tile under the mouse |
 | `src/Art.tsx` | Every tile face, drawn in SVG |
 | `src/Print.tsx` | The old printed label style: lettering for the call-outs, and the hand, tile and burst on the Discord cover |
@@ -78,6 +79,7 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - The result screen offers two things, each a sign with its name and one line: Ready, with the seconds until the next hand, and Show hands. Keep anything else off the marble. Pressing Show hands again takes it back, whoever has agreed is under its name, and it shakes once when somebody else is the first. The four hands then turn over in place of the winning tiles, at one size set by the longest row, with smaller bonus tiles. On an upright phone long hands continue on the next line. They already lie open if you reconnect, or with reduced motion switched on.
 - Everything a player reads uses Singapore terms, such as gang, zimo and shooter. The code still says `kong`, because saved games and messages use it.
 - Your sets lie on the table in front of your hand, and the buttons for your next choice go above them. All table tiles are one size, but `useFit` in `src/Table.tsx` shrinks those in a full part of the table until they fit. The four groups of discards shrink together.
+- Screens never swap at once. Leaving a game steps back from the table, starting one goes in to it, and a hand and its result fade into each other. The new screen works from the first moment, because only a picture of the old one lingers, for 0.3 seconds at most. New screens fade in without moving, since the dice and the deal measure them. The guide, the rules, the menu and the question before leaving also come and go. With reduced motion switched on, screens only fade.
 - A phone held upright shows only the plate and asks to be turned sideways. The lobby, the guide and the bill still fit upright.
 - Discord's small floating window, under 260 px high, shows only the plate.
 - The guide opens from the lobby and from Menu. Over the table it repeats the plate at its top and leaves your hand and your moves in reach. It starts on a cheat sheet of the scoring hands. It shows this table's settings, `test/guide.test.ts` scores its example hands with the engine, and a new house rule will not compile until the guide explains it.

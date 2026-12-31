@@ -57,6 +57,7 @@ Decided on 31 December 2026 for [#22](https://github.com/taniakoh/sg-table-games
 | Throws, with their sparks and jumping tiles | Kept |
 | Cut-ins, bonus tiles, dice, deal, countdown, results | Kept. They are rare, or carry a message |
 | Lift under the mouse, large tile, claim buttons | Kept |
+| Between screens: a step back from the table, a step in to it, and plain fades | Added later. The new screen works at once, under a fading picture of the old one |
 | Drifting floor, lobby food and Start tiles | Kept. They are background or in the lobby |
 
 ## Skills to use

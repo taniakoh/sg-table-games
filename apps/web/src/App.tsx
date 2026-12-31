@@ -6,6 +6,7 @@ import { Deal, justDealt } from './Deal.js';
 import { Dice, justStarted, rollText } from './Dice.js';
 import { ERRORS, announcement } from './names.js';
 import { HandResult } from './HandResult.js';
+import { Leaving, wayBetween, type Screen } from './Leaving.js';
 import { Loading } from './Loading.js';
 import { tableName } from './tableName.js';
 import { Lobby } from './Lobby.js';
@@ -90,6 +91,9 @@ function Game({ session }: { session: Session }) {
     spots.current = tileSpots();
   }, [game, status]);
 
+  const screens = useRef<HTMLFieldSetElement>(null);
+  const screen: Screen | null = !current ? null : !current.game ? 'lobby' : current.game.result ? 'result' : 'table';
+
   return (
     <main>
       <p role="status" className={status === 'lost' ? 'lost' : undefined}>
@@ -101,7 +105,7 @@ function Game({ session }: { session: Session }) {
       </p>
       {!current && status === 'joining' && !error && <Loading>Joining the table</Loading>}
       {/* Shows the last known table while reconnecting, with every button off. */}
-      <fieldset disabled={status !== 'live'}>
+      <fieldset ref={screens} disabled={status !== 'live'}>
         {current && !current.game && <Lobby title={tableName(session.tableId)} table={current.table} lobby={lobby} />}
         {current?.game && (
           current.game.result
@@ -109,6 +113,7 @@ function Game({ session }: { session: Session }) {
             : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null || openingOf(seen.current, current) !== null} />
         )}
       </fieldset>
+      <Leaving shows={screen} find={() => screens.current?.firstElementChild} way={(from, to) => wayBetween(from, to!)} />
       {call && current && game && <Callout key={call.version} call={call} you={game.you} table={current.table} from={call.from} done={() => setCall(null)} />}
       {opening === 'dice' && current?.game?.dice && <Dice table={current.table} game={current.game} done={() => setOpening(still() ? null : 'deal')} />}
       {opening === 'deal' && game && <Deal key={game.handNumber} game={game} done={() => setOpening(null)} />}

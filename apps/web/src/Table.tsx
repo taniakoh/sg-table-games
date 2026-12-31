@@ -7,6 +7,7 @@ import { Clock, TimeRing, WhenLeft } from './Countdown.js';
 import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
 import { LeaveGame } from './LeaveGame.js';
+import { Leaving } from './Leaving.js';
 import { MusicButton } from './MusicButton.js';
 import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
@@ -161,6 +162,7 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
         <Moves choices={choices} game={game} waiting={waiting} act={act} />
       </div>
       <Hand version={game.version} tiles={me.hand ?? []} drawn={game.drawn} discards={discards} waiting={waiting} act={act} />
+      <Leaving shows={open} find={() => board.current?.querySelector('.top > :is(.overlay, .guide)')} way={() => 'up'} />
       <Zoom board={board} game={game} />
       <p className="sideways"><span className="phone">Turn your phone sideways to play</span><span className="window">Make the window wider to play</span></p>
     </section>
