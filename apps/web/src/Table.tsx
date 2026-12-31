@@ -5,12 +5,14 @@ import { askOf } from './ask.js';
 import { Avatar } from './Avatar.js';
 import { Bonus, usePlacing } from './Bonus.js';
 import type { Changes } from './changes.js';
+import { onTheWay, type Gain } from './Gains.js';
 import { Clock, TimeRing, WhenLeft } from './Countdown.js';
 import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
 import { LeaveGame } from './LeaveGame.js';
 import { Leaving } from './Leaving.js';
 import { Rules } from './Rules.js';
+import { Score } from './Score.js';
 import { Sets } from './Sets.js';
 import { buzz } from './haptics.js';
 import { Settings } from './Settings.js';
@@ -36,9 +38,11 @@ interface Props {
   leave: () => void;
   /** The dice or the deal are still over the table */
   rolling?: boolean;
+  /** Tai and points that have not landed on anyone's total yet */
+  coming?: Gain[];
 }
 
-export function Table({ table, game, changes, endsAt, waiting, act, leave, rolling = false }: Props) {
+export function Table({ table, game, changes, endsAt, waiting, act, leave, rolling = false, coming = NOTHING }: Props) {
   /** The panel over the table */
   const [open, setOpen] = useState<'menu' | 'guide' | null>(null);
   const menu = useRef<HTMLButtonElement>(null);
@@ -87,6 +91,7 @@ export function Table({ table, game, changes, endsAt, waiting, act, leave, rolli
       place={place}
       table={table}
       seat={game.seats[s]}
+      coming={onTheWay(coming, s)}
       timer={(game.phase === 'turn' ? s === game.turn : claiming && s === game.you && choices.length > 0) && <TimeRing endsAt={endsAt} total={total} />}
     />
   );
@@ -173,6 +178,8 @@ export function Table({ table, game, changes, endsAt, waiting, act, leave, rolli
     </section>
   );
 }
+
+const NOTHING: Gain[] = [];
 
 /** Milliseconds before a move on its way gets a word */
 const SLOW = 1000;
@@ -268,16 +275,16 @@ function Rack({ name, count }: { name: string; count: number }) {
   );
 }
 
-interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; /** Shown while everyone waits for this player */ timer: ReactNode }
+interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; /** Not on their total yet */ coming: { points: number; tai: number }; /** Shown while everyone waits for this player */ timer: ReactNode }
 
 /** One side of the table: who sits there, their points and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
-function Player({ place, table, seat, timer }: PlayerProps) {
+function Player({ place, table, seat, coming, timer }: PlayerProps) {
   const info = table.seats[seat.seat];
   const status = seatNote(info);
   const name = playerName(table, seat.seat);
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
   /** What you have on the table already. Everybody else's only shows as they earn it. */
-  const tai = seat.tai.reduce((sum, l) => sum + l.tai, 0);
+  const tai = seat.tai.reduce((sum, l) => sum + l.tai, 0) - coming.tai;
   const side = useRef<HTMLElement>(null);
   useFit(() => (place === 'near' ? [] : [side.current!]), `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount} ${status}`, place === 'far');
   /** Across the table there is no room for it below the name except over their tiles. */
@@ -293,7 +300,7 @@ function Player({ place, table, seat, timer }: PlayerProps) {
         <div className="about">
           <strong>{seat.seat === table.you ? 'You' : name}</strong>
           <div className="under">
-            <b className={seat.points < 0 ? 'owing' : undefined} role="img" aria-label={`${seat.points} points`} title={`${seat.points} points`}>{seat.points}</b>
+            <Score points={seat.points} coming={coming.points} />
             {place === 'near' && tai > 0 && <small key={tai} className="so-far" title={seat.tai.map((l) => `${shortLine(l.name)}: ${l.tai}`).join(', ')}>{tai} tai</small>}
             {place === 'far' && note}
           </div>

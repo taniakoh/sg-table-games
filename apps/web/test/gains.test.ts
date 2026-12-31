@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { kindOf, nextHand, viewFor, type PlayerView } from '@sg-table-games/mahjong';
 import { found } from '../src/changes.js';
-import { clearOf, gainNames, gainNews, gainsOf } from '../src/Gains.js';
+import { clearOf, gainNames, gainNews, gainsOf, onTheWay, weightOf } from '../src/Gains.js';
+import { rolled } from '../src/Score.js';
 import { between, hand, screen } from './watch.js';
 
 const SEEDS = [7, 9, 32, 46];
@@ -88,6 +89,40 @@ describe('points that move at once', () => {
     expect(paid(last.now, bump(next))).toEqual(before.map((n, i) => n + (i === 1 ? 60 : -20)));
     const first = viewFor([...hand(7)][0].before, 0);
     expect(paid(null, bump({ ...first, seats: first.seats.map((s) => ({ ...s, points: 1000 })) }))).toEqual([-20, 60, -20, -20]);
+  });
+
+  it('go to the one who earned them, and to nobody in particular if several did', () => {
+    const first = viewFor([...hand(7)][0].before, 0);
+    const moved = (by: number[]) => gainsOf(between(null, { ...first, seats: first.seats.map((s, i) => ({ ...s, points: 1000 + by[i] })) })).flatMap((g) => (g.type === 'points' ? [[g.seat, g.to]] : []));
+    expect(moved([-20, 60, -20, -20])).toEqual([[0, 1], [1, undefined], [2, 1], [3, 1]]);
+    expect(moved([40, 40, -40, -40])).toEqual([[0, undefined], [1, undefined], [2, undefined], [3, undefined]]);
+  });
+
+  it('stay off the totals until they land', () => {
+    let seen = 0;
+    for (const { was, now } of SEEDS.flatMap((s) => [...hand(s)])) {
+      const gains = gainsOf(between(was, now));
+      if (now.result || !gains.length) continue;
+      for (const s of now.seats) {
+        const { points, tai } = onTheWay(gains, s.seat);
+        expect(s.points - points).toBe(was.seats[s.seat].points);
+        expect(worth(now, s.seat) - tai).toBe(worth(was, s.seat));
+      }
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it('land harder the more there are, up to a limit', () => {
+    expect(weightOf(60)).toBe(1);
+    expect(weightOf(120)).toBeGreaterThan(1);
+    expect(weightOf(1000)).toBe(1.6);
+  });
+
+  it('roll from the old total to the new one, and never past it', () => {
+    expect([rolled(1000, 1120, 0), rolled(1000, 1120, 9999), rolled(20, -20, 9999)]).toEqual([1000, 1120, -20]);
+    const shown = Array.from({ length: 30 }, (_, i) => rolled(1000, 960, i * 20));
+    expect(shown).toEqual([...shown].sort((a, b) => b - a));
   });
 
   it('are old news to someone who joins or comes back', () => {

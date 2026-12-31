@@ -1,4 +1,4 @@
-/* Tai and points as they are earned: outlined words at the tiles or the player, which pop up, float off and fade. Over the table and your moves, under a cut-in. */
+/* Tai and points as they are earned: outlined words at the tiles or the player, which pop up, then float off and fade, or fly to where they count. Over the table and your moves, under a cut-in. */
 .gains { position: fixed; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
 .gain {
   position: absolute; margin: 0; width: max-content; translate: -50% -100%; text-align: center; white-space: nowrap;
@@ -8,12 +8,16 @@
   /* Off any others that are still there */
   margin-top: var(--clear, 0px);
   color: #fff; font: 16px/1.15 var(--loud); -webkit-text-stroke: 5px var(--pill); paint-order: stroke fill;
-  animation: gain-off 2s both;
+  animation: gain-off var(--time) both;
 }
 .gain[hidden] { display: none; }
 .gain :is(b, small) { display: block; font: inherit; }
 .gain b { color: var(--glow); font-size: 24px; }
-.gain.got b { font-size: 32px; -webkit-text-stroke-width: 7px; }
+.gain.more b { font-size: 30px; -webkit-text-stroke-width: 6px; }
+/* These slam down instead of popping up, and bigger payouts are bigger. */
+.gain.got { animation-name: gain-slam; }
+.gain.got b { font-size: calc(32px * var(--hard)); -webkit-text-stroke-width: 7px; }
+.gain.flies { animation-name: gain-fly; }
 .gain.paid { top: max(var(--top) + 64px, var(--y) - 2px); }
 .gain.paid b { color: #ff9c86; font-size: 20px; }
 @keyframes gain-off {
@@ -22,5 +26,21 @@
   16% { transform: none; }
   65% { opacity: 1; transform: none; animation-timing-function: ease-in; }
   100% { opacity: 0; transform: translateY(-32px); }
+}
+@keyframes gain-slam {
+  0% { opacity: 0; transform: scale(2.6) rotate(-9deg); animation-timing-function: ease-in; }
+  9% { opacity: 1; transform: scale(0.86) rotate(-4deg); animation-timing-function: ease-out; }
+  17% { transform: scale(1.1) rotate(-4deg); animation-timing-function: ease-in-out; }
+  25%, 68% { opacity: 1; transform: rotate(-4deg); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translateY(-28px) rotate(-4deg); }
+}
+@keyframes gain-fly {
+  0% { opacity: 0; transform: scale(0.5); animation-timing-function: ease-out; }
+  14% { opacity: 1; transform: scale(1.18); animation-timing-function: ease-in-out; }
+  24% { transform: none; }
+  /* Drawn back a little before it goes */
+  60% { transform: translate(calc(var(--dx) * -0.04), calc(var(--dy) * -0.04)) scale(1.08); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  92% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.5); }
 }
 @media (prefers-reduced-motion: reduce) { .gain { animation: none; } }
