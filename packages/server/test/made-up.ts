@@ -48,7 +48,7 @@ export class Guest {
   }
   drop(exited = false) {
     this.connected = false;
-    this.at.tell({ type: 'left', playerId: this.player.playerId, exited });
+    this.at.tell({ type: 'gone', playerId: this.player.playerId, exited });
   }
   send(message: Exclude<ClientMessage, { type: 'join' }>) { this.at.tell({ type: 'sent', player: this.player, message }, this); }
   sit(seat: Seat) { this.send({ type: 'lobby', op: 'sit', seat }); }

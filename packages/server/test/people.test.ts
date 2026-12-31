@@ -1,5 +1,6 @@
 import { DEFAULT_RULES } from '@sg-table-games/mahjong';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as game from '../src/game.js';
 import type { Settings } from '../src/settings.js';
 import { MadeUpTable, TIMINGS, finish, four, passive, playHand, type Guest } from './made-up.js';
 
@@ -158,7 +159,8 @@ describe('a server restart', () => {
 });
 
 describe('a seat somebody is waiting for when the game ends', () => {
-  it('stays a bot\'s when a third person is refused it, so nobody sees its final hand', () => {
+  /** `next` asked for seat 2 during the last hand of the game that `me` has just finished. */
+  const ended = () => {
     const at = new MadeUpTable();
     const [me] = at.playing(1);
     const [next, third] = [at.guest(), at.guest()];
@@ -170,10 +172,156 @@ describe('a seat somebody is waiting for when the game ends', () => {
       return me.game.phase === 'game-over';
     }, 'the end of the game');
     expect(next.table).toMatchObject({ you: null, waitingFor: 2 });
+    me.brain = null;
+    return { at, me, next, third };
+  };
+
+  it('stays a bot\'s when a third person is refused it, so nobody sees its final hand', () => {
+    const { next, third } = ended();
     expect(third.refused(() => third.sit(2))).toBe('seat-taken');
     third.drop();
     expect(next.latest).toMatchObject({ game: null, table: { you: null, waitingFor: 2 } });
   });
+
+  it('stays a bot\'s if they stop waiting, and the result stays up', () => {
+    const { me, next } = ended();
+    next.lobby('leave');
+    expect(next.latest).toMatchObject({ game: null, table: { you: null, waitingFor: null } });
+    expect(me.game.phase).toBe('game-over');
+    expect(next.refused(() => next.lobby('leave'))).toBe('not-seated');
+    me.lobby('start');
+    expect(next.latest).toMatchObject({ game: null, table: { you: null, waitingFor: null } });
+    expect(me.table.seats[2]).toMatchObject({ bot: true, name: null });
+  });
+
+  it.each([2, 3] as const)('gives them only one seat if they then tap seat %i', (seat) => {
+    const { me, next } = ended();
+    next.sit(seat);
+    expect(next.table).toMatchObject({ you: seat, waitingFor: null });
+    const names = () => me.table.seats.map((s) => s.name);
+    const expected = [me.player.name, null, null, null].map((name, i) => (i === seat ? next.player.name : name));
+    expect(names()).toEqual(expected);
+    me.lobby('start');
+    expect(names()).toEqual(expected);
+    expect(next.table.you).toBe(seat);
+  });
+
+  it('is free again once they have been gone too long', () => {
+    const { at, me, next } = ended();
+    next.drop();
+    at.pass(TIMINGS.hold - 1);
+    expect(me.table.seats[2].next).toBe(next.player.name);
+    at.pass(1);
+    expect(me.table.seats[2].next).toBeNull();
+  });
+});
+
+describe('when everyone has gone and somebody comes back', () => {
+  const AWAY = 60_000;
+
+  it('gives the others the rest of their hold', () => {
+    const at = new MadeUpTable();
+    const [first, ...rest] = at.playing(4);
+    first.drop();
+    at.pass(2_000);
+    for (const g of rest) g.drop();
+    at.pass(AWAY);
+    rest[0].join();
+    at.pass(TIMINGS.hold - 2_001);
+    expect(rest[0].table.seats[0]).toMatchObject({ connected: false, away: false });
+    at.pass(1);
+    expect(rest[0].table.seats[0].away).toBe(true);
+    expect(rest[0].table.seats[1].away).toBe(false);
+  });
+
+  it('has a bot take the rest of its time to think', () => {
+    const at = new MadeUpTable({ opening: 0 });
+    const [me] = at.playing(1);
+    me.brain = passive;
+    at.until(() => at.saved.botAt !== null && !at.saved.held, 'a bot thinking');
+    const { version } = me.game;
+    const rest = at.saved.botAt! - at.now;
+    me.drop();
+    at.pass(AWAY);
+    me.join();
+    at.pass(rest + TIMINGS.pause[0] - 1);
+    expect(me.game.version).toBe(version);
+    at.pass(1);
+    expect(me.game.version).toBeGreaterThan(version);
+  });
+
+  it('keeps bots waiting for the rest of the opening', () => {
+    const at = new MadeUpTable();
+    const { guests, mover, others: [here] } = four(at);
+    const { version } = here.game;
+    at.pass(1_000);
+    for (const g of guests) g.drop();
+    at.pass(AWAY);
+    for (const g of guests) g.join();
+    mover.lobby('leave');
+    at.pass(TIMINGS.opening - 1_000 + TIMINGS.bot[0] + TIMINGS.pause[0] - 1);
+    expect(here.game.version).toBe(version);
+    at.pass(1);
+    expect(here.game.version).toBeGreaterThan(version);
+  });
+
+  it('makes no move when the last connection turns out to be dead', () => {
+    const at = new MadeUpTable({ opening: 0 });
+    const [me] = at.playing(1);
+    me.brain = passive;
+    at.until(() => at.saved.botAt !== null && !at.saved.held, 'a bot thinking');
+    const { state } = at.saved;
+    at.now = at.saved.botAt!;
+    me.connected = false;
+    at.tell({ type: 'woke', silent: [{ playerId: me.player.playerId, lastHeard: at.now }] });
+    expect(at.saved.state).toEqual(state);
+    expect(at.wakeAt).toBe(at.now + TIMINGS.empty);
+  });
+
+  it('deletes a game saved before people were recorded, if nobody returns', () => {
+    const at = new MadeUpTable();
+    const [me] = at.playing(2);
+    at.saved = { ...at.saved, people: [] };
+    at.restart();
+    at.pass(TIMINGS.empty);
+    me.join();
+    expect(me.latest).toMatchObject({ game: null, table: { you: null, playing: false } });
+  });
+});
+
+it('keeps the names in a finished game when somebody closes it', () => {
+  const at = new MadeUpTable();
+  const [me, gone] = at.playing(2);
+  for (const g of [me, gone]) g.brain = passive;
+  finish(at, me);
+  gone.drop(true);
+  at.pass(TIMINGS.exit);
+  expect(me.table.seats[1]).toMatchObject({ name: gone.player.name, bot: false, away: true, left: null });
+});
+
+it('uses the newest name of somebody who joins again', () => {
+  const at = new MadeUpTable();
+  const [me] = at.seated(1);
+  at.tell({ type: 'joined', player: { ...me.player, name: 'New name' }, lastHeard: at.now });
+  expect(me.table).toMatchObject({ you: 0, me: { name: 'New name' }, host: 'New name' });
+});
+
+it('goes on with the safest move if a bot cannot choose one', () => {
+  const choose = vi.spyOn(game, 'bot').mockImplementation(() => { throw new Error('broken bot'); });
+  const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const at = new MadeUpTable({ opening: 0 });
+    const [me] = at.playing(1);
+    me.brain = passive;
+    const began = at.now;
+    at.until(() => me.game.version > 6, 'the game going on');
+    // At a bot's usual speed, not once each turn's time has run out
+    expect(at.now - began).toBeLessThan(TIMINGS.turn);
+    expect(report).toHaveBeenCalled();
+  } finally {
+    choose.mockRestore();
+    report.mockRestore();
+  }
 });
 
 describe('joining mid-game', () => {

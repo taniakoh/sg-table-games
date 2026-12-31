@@ -65,7 +65,7 @@ export type Happening =
   /** Someone connected. `lastHeard` is when any other connection of theirs last said something, or null without one. */
   | { type: 'joined'; player: Identity; lastHeard: number | null }
   /** Someone's last connection closed. `exited` if they closed the game, rather than losing their signal. */
-  | { type: 'left'; playerId: string; exited: boolean }
+  | { type: 'gone'; playerId: string; exited: boolean }
   /** Someone connected sent this */
   | { type: 'sent'; player: Identity; message: Exclude<ClientMessage, { type: 'join' }> }
   /** The time asked for has come. `silent` lists people whose last connection turned out to be dead, and when each last said something. */
@@ -143,7 +143,7 @@ class Keeper {
     switch (what.type) {
       case 'loaded': return this.loaded(what.online);
       case 'joined': return this.joined(what.player, what.lastHeard);
-      case 'left': return this.left(what.playerId, what.exited);
+      case 'gone': return this.gone(what.playerId, what.exited);
       case 'woke': return this.woke(what.silent);
       case 'sent':
         if (what.message.type === 'action') this.action(what.player, what.message);
@@ -181,7 +181,7 @@ class Keeper {
     this.sendViews();
   }
 
-  private left(playerId: string, exited: boolean) {
+  private gone(playerId: string, exited: boolean) {
     const person = this.t.people.find((p) => p.player.playerId === playerId);
     if (!person || person.leftAt !== null) return this.nothing();
     this.markGone(person, this.now);
@@ -291,7 +291,7 @@ class Keeper {
     }
     if (!t.held && t.botAt !== null && t.botAt <= now) {
       t.botAt = null;
-      this.playFor('bot', (state, seat) => game.bot(state, seat, levelFor(t.seats[seat]!.player !== null, this.settings())));
+      this.playFor('bot', (state, seat) => this.botMove(state, seat));
     } else if (!t.held && t.deadline !== null && t.deadline <= now) {
       if (game.stage(t.state!) === 'round-over') this.nextRound();
       else this.playFor('anyone', game.timeout);
@@ -341,7 +341,9 @@ class Keeper {
       return this.sendViews();
     }
 
-    if (playing) return this.askForSeat(player, message);
+    // Someone still waiting when the game ends may stop. That is not leaving, so the result stays up for everyone else.
+    const stopping = message.op === 'leave' && t.seats.some((s) => s?.next?.playerId === player.playerId);
+    if (playing || stopping) return this.askForSeat(player, message);
 
     if (message.op === 'start') {
       if (seat === null) return this.reject('not-seated');
@@ -353,11 +355,12 @@ class Keeper {
     if (message.op === 'back' && seat === null) return this.reject('not-seated');
 
     // Changing seats after a game closes it, so nobody is shown another seat's final hand.
-    const seats = this.swappedSeats().map((s) => (s?.player && this.isHere(s.player) ? s : null));
+    let seats = this.swappedSeats().map((s) => (s?.player && this.isHere(s.player) ? s : null));
     if (message.op === 'sit') {
       const there = seats[message.seat];
       if (there && there.player!.playerId !== player.playerId) return this.reject('seat-taken');
-      if (seat !== null) seats[seat] = null;
+      // They may also have just been given the seat they were waiting for.
+      seats = seats.map((s) => (s?.player?.playerId === player.playerId ? null : s));
       seats[message.seat] = { player, ready: false, recent: [] };
     } else if (message.op === 'leave') {
       if (seat === null) return this.reject('not-seated');
@@ -523,6 +526,16 @@ class Keeper {
       if (!step) continue;
       if (t.seats[seat]!.player) t.seats[seat]!.playedAt = this.now;
       this.commit(step, { seat, action });
+    }
+  }
+
+  /** A bot that fails would fail again at every wake, and nobody could play on. */
+  private botMove(state: GameState, seat: Seat): Action | null {
+    try {
+      return game.bot(state, seat, levelFor(this.t.seats[seat]!.player !== null, this.settings()));
+    } catch (error) {
+      console.error('A bot could not choose a move:', String(error));
+      return game.timeout(state, seat);
     }
   }
 

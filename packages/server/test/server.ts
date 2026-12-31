@@ -25,6 +25,9 @@ export async function startServer(timings: Partial<Timings> = {}, vars: Record<s
     /** Drops every socket and everything in memory, as a server restart does. */
     restart: (tableId: string) =>
       harness.getWorker().evictDurableObject('Table', { name: tableId, webSockets: 'close' }),
+    /** Forgets everything in memory but keeps the sockets, as when a table sleeps between messages. */
+    sleep: (tableId: string) =>
+      harness.getWorker().evictDurableObject('Table', { name: tableId, webSockets: 'hibernate' }),
     /** People in seats 0 upwards. Nobody has pressed start. */
     async seated(tableId: string, people: number): Promise<Player[]> {
       const players: Player[] = [];
