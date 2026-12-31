@@ -33,7 +33,7 @@ export function rowsFor(s: Settings): Row[] {
   ];
 }
 
-/** The house rules, and who made the tile sounds. Without `change` the rules can only be read. */
+/** The house rules. Without `change` the rules can only be read. */
 export function Rules({ settings, change }: { settings: Settings; change?: (s: Settings) => void }) {
   return (
     <dl className="rules">
@@ -58,10 +58,6 @@ export function Rules({ settings, change }: { settings: Settings; change?: (s: S
           </div>
         );
       })}
-      <div className="credit">
-        <dt>Tile sounds</dt>
-        <dd lang="ja">みんなの創作支援サイトTスタ/T-STUDIO</dd>
-      </div>
     </dl>
   );
 }

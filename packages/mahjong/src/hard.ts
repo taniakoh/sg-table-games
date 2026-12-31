@@ -11,7 +11,7 @@ import type { PlayerView, SeatView } from './view.js';
 
 const KINDS = Array.from({ length: 34 }, (_, k) => k);
 
-// USUAL, ends and READY were measured over games between Normal bots.
+// USUAL, ends and READY were measured over games between Steady bots.
 
 /** Chance in one go-round of taking a useful tile, by how many steps are left. Used for steps too far ahead to count. */
 const USUAL = [0.12, 0.2, 0.32, 0.45, 0.55];

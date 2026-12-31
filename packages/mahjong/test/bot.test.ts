@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { newStats, playGame, rng } from '../scripts/play.js';
-import { BOT_LEVELS, SEATS, apply, botAction, kindOf, viewFor, type GameState, type Tile } from '../src/index.js';
+import {
+  BOT_LEVELS, SEATS, apply, botAction, createGame, kindOf, legalActions, viewFor, type BotSkill, type GameState, type Tile,
+} from '../src/index.js';
 import { kind, kinds, table, testSeed, tileIn } from './helpers.js';
 
 const FILLER = '147d 258b 369c ESWN';
 
-describe.each(BOT_LEVELS)('%s bots', (level) => {
+const SKILLS: readonly BotSkill[] = [...BOT_LEVELS, 'steady'];
+
+describe.each(SKILLS)('%s bots', (level) => {
   // playGame throws on an illegal move, a lost tile or a lost point.
   it.each([{}, { minTai: 3, shooterPaysAll: false }, { minTai: 2, taiLimit: 10, concealedHandTai: 1, instantPayouts: false }])(
     'make only legal moves and finish the game with %j', (rules) => {
@@ -37,7 +41,7 @@ describe.each(BOT_LEVELS)('%s bots', (level) => {
 });
 
 /** Seat 0 throws a tile. Returns what seat 1 does about it. */
-const answer = (hand: string, thrown: string, level: 'easy' | 'normal') => {
+const answer = (hand: string, thrown: string, level: 'easy' | 'normal' | 'steady') => {
   const s = table([`${thrown} 147d 258b 369c ESWN`, hand, '1b', '1b']);
   return botAction(viewFor(apply(s, 0, { type: 'discard', tile: tileIn(s, 0, thrown) }).state, 1), level);
 };
@@ -57,6 +61,42 @@ describe('an easy bot', () => {
     expect(answer('22b 123d 789c 46c E N 9d', '2b', 'easy')).toEqual({ type: 'pong' });
     expect(answer('22b 123d 789c 46c E N 9d', '2b', 'normal')).toEqual({ type: 'pass' });
   });
+});
+
+describe('slips', () => {
+  /** Of the moves where Steady claims, or throws, the share where this level does something else. Steady plays the hands. */
+  const slipped = (level: BotSkill) => {
+    const n = { claims: 0, missed: 0, throws: 0, loose: 0 };
+    for (let i = 1; i <= 60; i++) {
+      let s = createGame({}, testSeed(i)).state;
+      while (s.phase === 'turn' || s.phase === 'claim') {
+        const seat = SEATS.find((x) => legalActions(s, x).length)!;
+        const view = viewFor(s, seat);
+        const best = botAction(view, 'steady')!;
+        const move = botAction(view, level)!;
+        if (best.type === 'discard') {
+          n.throws++;
+          if (move.type !== 'discard' || kindOf(move.tile) !== kindOf(best.tile)) n.loose++;
+        } else if (view.claimable && best.type !== 'pass' && best.type !== 'hu') {
+          n.claims++;
+          if (move.type === 'pass') n.missed++;
+        }
+        s = apply(s, seat, best).state;
+      }
+    }
+    return { missed: n.missed / n.claims, loose: n.loose / n.throws };
+  };
+
+  it('happen now and then at Normal, and more at Easy', () => {
+    const normal = slipped('normal');
+    const easy = slipped('easy');
+    expect(normal.missed).toBeGreaterThan(0.1);
+    expect(normal.missed).toBeLessThan(0.3);
+    expect(normal.loose).toBeGreaterThan(0.05);
+    expect(normal.loose).toBeLessThan(0.2);
+    expect(easy.missed).toBeGreaterThan(normal.missed);
+    expect(easy.loose).toBeGreaterThan(normal.loose);
+  }, 60_000);
 });
 
 describe('a hard bot', () => {

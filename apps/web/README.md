@@ -39,7 +39,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Sign.ts` | The sign in the middle closing up into the tiles left, instead of swapping at once |
 | `src/Sort.ts` | Your hand sliding into order when tiles join or leave it |
 | `src/fly.ts`, `src/fly.css` | How any tile flies to its place, for throws and for finished sets |
-| `src/Settings.tsx` | Each player's own switches for music, sound and vibration |
+| `src/Settings.tsx` | Each player's own switches for music, sound and vibration, and the credits |
 | `src/sound.ts` | Which sound goes with a change of view, and the sounds themselves |
 | `src/haptics.ts` | What a phone does in your hand |
 | `src/sounds/` | Recordings of real tiles for discards, claims and the mouse over your hand, by T-STUDIO, and of a counter bell, plates and ice for the food in the lobby, from BigSoundBank. `public/sounds-licence.txt` has the credit and terms |

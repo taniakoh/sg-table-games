@@ -5,10 +5,10 @@ import { levelFor, withDefaults, type Settings } from '../src/settings.js';
 
 const usual: Settings = { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000, bots: 'normal' };
 
-it('plays at the table\'s level in empty seats, and at Normal for someone who dropped', () => {
+it('plays at the table\'s level in empty seats, and at Steady for someone who dropped', () => {
   for (const bots of ['easy', 'normal', 'hard'] as const) {
     expect(levelFor(false, { ...usual, bots })).toBe(bots);
-    expect(levelFor(true, { ...usual, bots })).toBe('normal');
+    expect(levelFor(true, { ...usual, bots })).toBe('steady');
   }
 });
 

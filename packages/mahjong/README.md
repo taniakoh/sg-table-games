@@ -34,14 +34,15 @@ nextHand(state);               // when state.phase is 'hand-over'
 
 ## Bots
 
-`BOT_LEVELS` lists the levels: easy, normal and hard. `botAction` plays at normal unless told otherwise. The [spec](../../docs/mahjong-spec.md#bots) says how each one plays. None of them uses chance, so the same view always gets the same move.
+`BOT_LEVELS` lists the levels: easy, normal and hard. There is also `steady`, which is Normal without the slips. It plays for people who lost their connection and is not offered to the host. `botAction` plays at normal unless told otherwise. The [spec](../../docs/mahjong-spec.md#bots) says how each one plays. None of them uses chance, so the same view always gets the same move.
 
 `npm run compare` shows whether a level is really stronger. It plays every deal four times with the tested bot in a different seat, so luck with the tiles mostly cancels out. Read `pointsPerGame` against `standardError`: a gap of three or more standard errors is not luck. Run it after changing a bot. With default house rules, on deals not used for tuning:
 
 | Level | Games | Points a game against Normal | Standard error |
 | --- | --- | --- | --- |
-| Hard | 1,200 | +29 | 6 |
-| Easy | 800 | -28 | 7 |
+| Hard | 400 | +135 | 14 |
+| Steady | 400 | +85 | 14 |
+| Easy | 400 | -62 | 12 |
 
 ## What the server must do
 

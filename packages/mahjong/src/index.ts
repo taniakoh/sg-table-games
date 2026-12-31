@@ -6,4 +6,4 @@ export {
   apply, availableWin, createGame, firstDealer, legalActions, nextHand, nextSeat, seatWind, timeoutAction, DEAD_WALL, type Step,
 } from './engine.js';
 export { eventFor, viewFor, type PlayerView, type SeatView } from './view.js';
-export { BOT_LEVELS, botAction, type BotLevel } from './bot.js';
+export { BOT_LEVELS, botAction, type BotLevel, type BotSkill } from './bot.js';

@@ -4,15 +4,16 @@
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { BOT_LEVELS, SEATS, type BotLevel } from '../src/index.js';
+import { BOT_LEVELS, SEATS, type BotSkill } from '../src/index.js';
 import { newStats, playGame, rng } from './play.js';
 
 interface Result { points: number[]; wins: number; allWins: number; hands: number; won: number; shot: number }
 
-const level = (process.argv[2] ?? 'hard') as BotLevel;
+const level = (process.argv[2] ?? 'hard') as BotSkill;
 const deals = Number(process.argv[3] ?? 100);
 const first = Number(process.argv[4] ?? 1);
-if (!BOT_LEVELS.includes(level)) throw new Error(`Choose one of ${BOT_LEVELS.join(', ')}`);
+const skills: readonly BotSkill[] = [...BOT_LEVELS, 'steady'];
+if (!skills.includes(level)) throw new Error(`Choose one of ${skills.join(', ')}`);
 
 /** Points won per game by the bot being tested, one figure for each deal. */
 function play(from: number, step: number): Result {

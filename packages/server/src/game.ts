@@ -4,10 +4,10 @@
  */
 import {
   BOT_LEVELS, DEFAULT_RULES, IllegalAction, RULE_OPTIONS, SEATS, apply, botAction, createGame, eventFor, legalActions, newSeed, nextHand, timeoutAction, viewFor,
-  type Action, type BotLevel, type GameEvent, type GameState, type HouseRules, type PlayerView, type Seat, type Step,
+  type Action, type BotLevel, type BotSkill, type GameEvent, type GameState, type HouseRules, type PlayerView, type Seat, type Step,
 } from '@sg-table-games/mahjong';
 
-export type { Action, BotLevel, GameEvent, GameState, HouseRules, PlayerView, Seat, Step };
+export type { Action, BotLevel, BotSkill, GameEvent, GameState, HouseRules, PlayerView, Seat, Step };
 
 export const PLAYERS = SEATS.length;
 
@@ -49,7 +49,7 @@ export function act(state: GameState, seat: Seat, action: Action): Step | null {
 export const canAct = (state: GameState, seat: Seat): boolean => legalActions(state, seat).length > 0;
 export const timeout = (state: GameState, seat: Seat): Action | null => timeoutAction(state, seat);
 /** A bot sees only what a person in its seat would see. */
-export const bot = (state: GameState, seat: Seat, level: BotLevel): Action | null => botAction(viewFor(state, seat), level);
+export const bot = (state: GameState, seat: Seat, level: BotSkill): Action | null => botAction(viewFor(state, seat), level);
 
 /** Which timer applies now. */
 export function stage(state: GameState): 'turn' | 'claim' | 'round-over' | 'game-over' {

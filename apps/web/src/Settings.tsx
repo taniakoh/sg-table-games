@@ -17,7 +17,27 @@ function Switch({ name, icon, read, listen, set }: SwitchProps) {
   );
 }
 
-/** What each player picks for themselves, kept on their own device. The rules for the whole table are in Rules.tsx. */
+/** The terms page and public/sounds-licence.txt have the links and full details. */
+function Credits() {
+  return (
+    <section className="credits" aria-labelledby="credits">
+      <h3 id="credits">Credits</h3>
+      <p>Made by taniakoh</p>
+      <dl>
+        <dt>Tile sounds</dt>
+        <dd lang="ja">みんなの創作支援サイトTスタ/T-STUDIO</dd>
+        <dt>Other sounds</dt>
+        <dd>Joseph SARDIN, BigSoundBank</dd>
+        <dt>Music</dt>
+        <dd>Original, played with VCSL, VSCO 2 and Shinyguitar recordings</dd>
+        <dt>Fonts</dt>
+        <dd>Mochiy Pop One, Zen Maru Gothic, Mansalva, Limelight</dd>
+      </dl>
+    </section>
+  );
+}
+
+/** What each player picks for themselves, kept on their own device, and who made the game. The rules for the whole table are in Rules.tsx. */
 export function Settings() {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = () => dialog.current?.close();
@@ -40,6 +60,7 @@ export function Settings() {
           <Switch name="Music" icon="music" read={musicOn} listen={onMusicChange} set={setMusic} />
           <Switch name="Sound" icon="sound" read={soundOn} listen={onSoundChange} set={setSound} />
           {canBuzz && <Switch name="Vibration" icon="haptics" read={hapticsOn} listen={onHapticsChange} set={setHaptics} />}
+          <Credits />
         </div>
       </dialog>
     </>

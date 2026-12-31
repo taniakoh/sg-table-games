@@ -243,13 +243,13 @@ A bot uses the same `PlayerView` a person gets, so it cannot cheat. The host pic
 
 | Level | How it plays |
 | --- | --- |
-| Easy | Aims for any four sets and a pair and forgets it needs tai, so it often cannot hu. Overlooks a chi that fills a gap, and a pong of a tile it also holds neighbours of |
-| Normal | Claims only when that moves it closer to a hand worth the minimum tai, and otherwise discards its least useful tile |
+| Easy | Aims for any four sets and a pair and forgets it needs tai, so it often cannot hu. Overlooks a chi that fills a gap, and a pong of a tile it also holds neighbours of. Misses about 3 in 10 of the other claims it wants, and on about 1 in 4 turns throws a tile that sets it back a little |
+| Normal | Claims only when that moves it closer to a hand worth the minimum tai, and otherwise discards its least useful tile. Slips like a casual player: it misses about 1 in 5 claims it wants, and on about 1 in 7 turns throws a tile that sets it back a little |
 | Hard | Counts the tiles still left to pick the quickest hand, and avoids discards others look close to winning on. Gives up a far-off hand and plays safe when somebody looks ready |
 
-Every level calls hu whenever it can, and makes the same move from the same view.
+Every level calls hu whenever it can, and makes the same move from the same view. Slips are worked out from the bot's own tiles and the tile it may claim, not from chance. A bot that is one tile from winning never throws a tile that sets it back.
 
-The table's level covers seats that were empty at the start and seats given up with Leave. A bot playing for someone who lost their connection is always Normal, so the choice neither helps nor hurts them.
+The table's level covers seats that were empty at the start and seats given up with Leave. A bot playing for someone who lost their connection is always Steady: Normal without the slips. The host cannot choose it. The table's level then neither helps nor hurts them, and dropping out costs them little.
 
 ## Build plan
 
