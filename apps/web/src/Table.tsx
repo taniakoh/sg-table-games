@@ -8,10 +8,10 @@ import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
 import { LeaveGame } from './LeaveGame.js';
 import { Leaving } from './Leaving.js';
-import { MusicButton } from './MusicButton.js';
 import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
-import { SoundButton } from './SoundButton.js';
+import { buzz } from './haptics.js';
+import { Settings } from './Settings.js';
 import { TableTop } from './TableTop.js';
 import { play } from './sound.js';
 import { lifted, tapOn, type Pick } from './tap.js';
@@ -149,7 +149,7 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
             <header>
               <h2>{roundName(game)}</h2>
               <LeaveGame table={table} leave={leave} />
-              <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><MusicButton /><SoundButton />
+              <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><Settings />
               <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
             </header>
             <ul className="tally">{order.map((s) => <li key={s}>{playerName(table, s)} <b>{game.seats[s].points}</b></li>)}</ul>
@@ -344,8 +344,8 @@ function Hand({ game, waiting, act, say }: HandProps) {
 
   const tap = (tile: Tile, el: HTMLElement) => {
     const now = tapOn(tile, pick, game, waiting, performance.now() - changed.current);
-    if (now.does === 'throw') act(now.action);
-    if (now.does === 'lift') { setPick({ tile, version, handNumber: game.handNumber }); setRefused(null); }
+    if (now.does === 'throw') { buzz('discard'); act(now.action); }
+    if (now.does === 'lift') { buzz('pick'); setPick({ tile, version, handNumber: game.handNumber }); setRefused(null); }
     if (now.does !== 'refuse') return;
     // Above your hand it would cover your choices.
     if (able) say(now.why);

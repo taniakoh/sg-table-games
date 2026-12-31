@@ -39,9 +39,11 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Sign.ts` | The sign in the middle closing up into the tiles left, instead of swapping at once |
 | `src/Sort.ts` | Your hand sliding into order when tiles join or leave it |
 | `src/fly.ts`, `src/fly.css` | How any tile flies to its place, for throws and for finished sets |
-| `src/sound.ts`, `src/SoundButton.tsx` | Which sound goes with a change of view, the sounds themselves, and the mute button |
+| `src/Settings.tsx` | Each player's own switches for music, sound and vibration |
+| `src/sound.ts` | Which sound goes with a change of view, and the sounds themselves |
+| `src/haptics.ts` | What a phone does in your hand |
 | `src/sounds/` | Recordings of real tiles for discards, claims and the mouse over your hand, by T-STUDIO, and of a counter bell, plates and ice for the food in the lobby, from BigSoundBank. `public/sounds-licence.txt` has the credit and terms |
-| `src/music.ts`, `src/MusicButton.tsx`, `src/music/` | The background music and its own on/off button. `docs/music` has the notes and the script that plays them on recorded instruments. `public/sounds-licence.txt` lists the recordings |
+| `src/music.ts`, `src/music/` | The background music. `docs/music` has the notes and the script that plays them on recorded instruments. `public/sounds-licence.txt` lists the recordings |
 | `src/floor.svg`, `src/marble.svg`, `src/specks.svg`, `src/wood.svg`, `src/paint.svg`, `src/worn.svg` | The surfaces: chipped cement tiles, veined marble, the specks in it, the boards under it, and the brush strokes and rubbed edges of the dark signs. `docs/textures/textures.mjs` draws them, so change that and run it again |
 | `public/` | Privacy policy and terms, at `/privacy` and `/terms` |
 | `src/HandResult.tsx` | Tai, payments, Ready and the final ranking |
@@ -72,7 +74,8 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - Each of the other players has one line of tiles along their edge of the table: bonus tiles, the tiles they hold as one solid wall, then the sets they have shown. The table narrows towards the far side and the side walls lean with it.
 - Buttons are icons (`src/Icon.tsx`), each with a name for screen readers and mouse users. Hu, Pong, Gang and Chi stay words, because no icon is widely known for them, and Pass has both. Only Hu and the main step on a screen are solid yellow.
 - Condensed milk cream (`--glow`) marks whose turn it is. Red paint (`--go`, `--mark`) marks what you can press or take: the main buttons, Hu, the tile you can claim and the tile you picked. Do not go back to amber yellow. The latest discard has a dark outline.
-- The table shows only what you need to play. Points and the round are in the menu. The house rules, music and sound are under Menu. Other players' tiles stand with their faces to their owner and their backs to the table, so you can see how many each one holds. Those at the sides are drawn at an angle, because a flat column of them looks like tiles lying down.
+- On phones that can vibrate, which leaves out iPhones, picking a tile gives a light tick and discarding it a firmer one. A chi, pong, gang or hu knocks as its word lands, and your turn or a tile you can claim buzzes twice. Other people's discards do nothing. Settings has a switch for it, which only those phones show.
+- The table shows only what you need to play. Points and the round are in the menu. The house rules and Settings are under Menu. Music, sound and vibration are switches in Settings, which also opens from the lobby. Other players' tiles stand with their faces to their owner and their backs to the table, so you can see how many each one holds. Those at the sides are drawn at an angle, because a flat column of them looks like tiles lying down.
 - Tiles show no English names, only a number or wind letter and one large symbol, like a playing card. Tapping one on the table writes its name on the plate.
 - With a mouse, pointing at a face-up tile on the table holds up a large version beside it, with the picture from your own hand: discards, bonus tiles and shown sets. It keeps off the tile itself, your hand, your moves, the plate and the timer, and stays on screen. Clicks go through it. A tile that is still moving, or face down, does not react, and touch screens do not have it.
 - Every way to chi, pong or gang has its own button, which shows the whole set with the tile you would take outlined in red. If there are too many for one line they stack upwards. Two or more ways to chi share one sign, with a line between them. Whichever button is under the mouse or finger turns cream, or a brighter red for Hu, and with a mouse its tiles lift.

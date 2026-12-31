@@ -8,8 +8,7 @@ import { Lobby } from '../src/Lobby.js';
 import { peopleNews, seatNote, waitingFor } from '../src/names.js';
 
 // They read their setting from the browser.
-vi.mock('../src/MusicButton.js', () => ({ MusicButton: () => null }));
-vi.mock('../src/SoundButton.js', () => ({ SoundButton: () => null }));
+vi.mock('../src/Settings.js', () => ({ Settings: () => null }));
 
 const person = (name: string, more: Partial<SeatInfo> = {}): SeatInfo =>
   ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, host: false, ...more });
