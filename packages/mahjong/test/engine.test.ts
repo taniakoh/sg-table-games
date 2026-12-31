@@ -45,7 +45,7 @@ describe('claims', () => {
     expect(s.phase).toBe('claim');
     s = act(s, 2, { type: 'hu' });
     expect(s.result).toMatchObject({ type: 'win', winner: 2, from: 0, tai: 4 });
-    expect(s.players.map((p) => p.points)).toEqual([968, 1000, 1032, 1000]);
+    expect(s.players.map((p) => p.points)).toEqual([680, 1000, 1320, 1000]);
   });
 
   it('does not offer hu below the minimum tai', () => {
@@ -73,10 +73,10 @@ describe('claims', () => {
 });
 
 describe('kongs', () => {
-  it('a concealed kong pays 4 each and draws a replacement from the back', () => {
+  it('a concealed kong pays 40 each and draws a replacement from the back', () => {
     const s0 = table(['5555c 123d 456b 78b HH', JUNK, JUNK2, '147d 258b 369c ESW R'], { back: ['9b'] });
     const { state: s, events } = apply(s0, 0, { type: 'kong', kind: kind('5c') });
-    expect(s.players.map((p) => p.points)).toEqual([1012, 996, 996, 996]);
+    expect(s.players.map((p) => p.points)).toEqual([1120, 960, 960, 960]);
     expect(kindOf(s.drawn!)).toBe(kind('9b'));
     const kong = events.find((e) => e.type === 'kong')!;
     expect(eventFor(kong, 1)).toMatchObject({ meld: { kind: -1, tiles: [] } });
@@ -85,11 +85,11 @@ describe('kongs', () => {
     expect(viewFor(s, 0).winning).toMatchObject({ tai: 1 });
   });
 
-  it('a kong from a discard pays 2 each', () => {
+  it('a kong from a discard pays 20 each', () => {
     let s = table(['5c 147d 258b 369c ESWN', '11d 22b 33b 99d 88d G RR 7b', '555c 11b 44b 66b 77b H N', JUNK2]);
     s = discard(s, 0, '5c');
     s = act(s, 2, { type: 'kong', kind: kind('5c') });
-    expect(s.players.map((p) => p.points)).toEqual([998, 998, 1006, 998]);
+    expect(s.players.map((p) => p.points)).toEqual([980, 980, 1060, 980]);
     expect(s.players[2].melds[0].tiles).toHaveLength(4);
   });
 
@@ -108,12 +108,12 @@ describe('kongs', () => {
     expect(types(s, 1)).toEqual(['hu', 'pass']);
     s = act(s, 1, { type: 'hu' });
     expect(s.result).toMatchObject({ winner: 1, from: 0, tai: 5 });
-    expect(s.players[0].points).toBe(1000 - 64);
+    expect(s.players[0].points).toBe(1000 - 640);
   });
-  it('an added kong pays 2 each once nobody robs it', () => {
+  it('an added kong pays 20 each once nobody robs it', () => {
     let s = act(robbery(), 0, { type: 'kong', kind: kind('4d') });
     s = act(s, 1, { type: 'pass' });
-    expect(s.players[0].points).toBe(1006);
+    expect(s.players[0].points).toBe(1060);
     expect(s.players[0].melds[0]).toMatchObject({ type: 'kong', concealed: false });
   });
   it('only thirteen wonders can rob a concealed kong', () => {

@@ -7,19 +7,21 @@ import { Clock, TimeRing, WhenLeft } from './Countdown.js';
 import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
 import { LeaveGame } from './LeaveGame.js';
-import { MusicButton } from './MusicButton.js';
+import { Leaving } from './Leaving.js';
 import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
-import { SoundButton } from './SoundButton.js';
+import { buzz } from './haptics.js';
+import { Settings } from './Settings.js';
 import { TableTop } from './TableTop.js';
 import { play } from './sound.js';
+import { lifted, tapOn, type Pick } from './tap.js';
 import { useDraws } from './Draw.js';
 import { useSignChange } from './Sign.js';
 import { inOrder, useSorting } from './Sort.js';
 import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
 import { Zoom } from './Zoom.js';
-import { WINDS, actionName, playerName, setTiles, tileName } from './names.js';
+import { WINDS, actionName, playerName, roundName, seatNote, setTiles, tileName } from './names.js';
 
 interface Props {
   table: Snapshot['table'];
@@ -44,7 +46,7 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
   useSignChange(board);
   useFit(() => [...board.current!.querySelectorAll<HTMLElement>('.discards')], game.seats.map((s) => s.discards.length).join());
   useEffect(markGuideSeen, []);
-  /** The name of the table tile that was just tapped, because those only show a picture */
+  /** The name of the table tile that was just tapped, because those only show a picture. Also why a tile cannot be thrown while you have a choice to make. */
   const [named, setNamed] = useState<{ name: string } | null>(null);
   useEffect(() => {
     if (!named) return;
@@ -75,7 +77,6 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
   const order = SEATS.map((i) => ((game.you + i) % 4) as Seat);
   const claiming = game.phase === 'claim';
   const total = claiming ? table.settings.claim : table.settings.turn;
-  const round = `${WINDS[game.prevailingWind]} round`;
 
   const player = (s: Seat, place: Place) => (
     <Player
@@ -146,9 +147,9 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
         {open === 'menu' && (
           <div className="overlay">
             <header>
-              <h2>{`${round}, hand ${game.handNumber + 1}`}</h2>
+              <h2>{roundName(game)}</h2>
               <LeaveGame table={table} leave={leave} />
-              <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><MusicButton /><SoundButton />
+              <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><Settings />
               <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
             </header>
             <ul className="tally">{order.map((s) => <li key={s}>{playerName(table, s)} <b>{game.seats[s].points}</b></li>)}</ul>
@@ -162,7 +163,8 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
         {me.melds.length > 0 && <div className="shown"><Sets melds={me.melds} zoom /></div>}
         <Moves choices={choices} game={game} waiting={waiting} act={act} />
       </div>
-      <Hand version={game.version} tiles={me.hand ?? []} drawn={game.drawn} discards={discards} waiting={waiting} act={act} />
+      <Hand game={game} waiting={waiting} act={act} say={(name) => setNamed({ name })} />
+      <Leaving shows={open} find={() => board.current?.querySelector('.top > :is(.overlay, .guide)')} way={() => 'up'} />
       <Zoom board={board} game={game} />
       <p className="sideways"><span className="phone">Turn your phone sideways to play</span><span className="window">Make the window wider to play</span></p>
     </section>
@@ -268,11 +270,13 @@ interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; 
 /** One side of the table: who sits there and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
 function Player({ place, table, seat, timer }: PlayerProps) {
   const info = table.seats[seat.seat];
-  const status = info.away ? 'Away, bot playing' : !info.bot && !info.connected ? 'Away' : info.next ? `${info.next} is next` : info.left ? `${info.left} left` : '';
+  const status = seatNote(info);
   const name = playerName(table, seat.seat);
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
   const side = useRef<HTMLElement>(null);
-  useFit(() => (place === 'near' ? [] : [side.current!]), `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount}`, place === 'far');
+  useFit(() => (place === 'near' ? [] : [side.current!]), `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount} ${status}`, place === 'far');
+  /** Across the table there is no room for it below the name except over their tiles. */
+  const note = status && <p className="status" title={status}>{status}</p>;
   return (
     <section className={`player ${place}${timer ? ' active' : ''}`} aria-label={name} ref={side}>
       <header>
@@ -283,9 +287,10 @@ function Player({ place, table, seat, timer }: PlayerProps) {
         </span>
         <div className="about">
           <strong>{seat.seat === table.you ? 'You' : name}</strong>
+          {place === 'far' && note}
         </div>
       </header>
-      {status && <p className="status" title={status}>{status}</p>}
+      {place !== 'far' && note}
       {place !== 'near' && (
         <div className="line" style={{ '--n': seat.handCount } as CSSProperties}>
           <Bonus name={name} tiles={seat.bonus} />
@@ -308,19 +313,51 @@ function Discards({ place, name, tiles, claimable, latest }: DiscardsProps) {
   );
 }
 
-interface HandProps {
-  version: number;
-  tiles: Tile[];
-  drawn: Tile | null;
-  discards: Extract<Action, { type: 'discard' }>[];
-  waiting: boolean;
-  act: (action: Action) => void;
-}
+interface HandProps { game: PlayerView; waiting: boolean; act: (action: Action) => void; /** Writes on the sign for a moment */ say: (words: string) => void }
 
-function Hand({ version, tiles, drawn, discards, waiting, act }: HandProps) {
-  // A pick lasts until the table changes, so an old one can never turn a single tap into a discard.
-  const [pick, setPick] = useState<{ tile: Tile; version: number } | null>(null);
-  const picked = pick?.version === version ? pick.tile : null;
+const NONE: Tile[] = [];
+
+/** Milliseconds for the reason a tile stays in your hand to float away, as in style.css */
+const REFUSED = 1600;
+/** Pixels the words can reach above a tile, and past each side of it */
+const WORDS = { high: 85, wide: 60 };
+
+function Hand({ game, waiting, act, say }: HandProps) {
+  const { drawn, version } = game;
+  const tiles = game.seats[game.you].hand ?? NONE;
+  const [pick, setPick] = useState<Pick | null>(null);
+  const picked = lifted(pick, game);
+  /** When the table last changed */
+  const changed = useRef(0);
+  useLayoutEffect(() => { changed.current = performance.now(); }, [version]);
+
+  /** Why the tile you just tried to throw stays in your hand, the middle of that tile, and whether the sign is in the way. `at` starts the words again for every tap. */
+  const [refused, setRefused] = useState<{ why: string; x: number; over: boolean; at: number } | null>(null);
+  useEffect(() => {
+    if (!refused) return;
+    const timer = setTimeout(() => setRefused(null), REFUSED);
+    return () => clearTimeout(timer);
+  }, [refused]);
+  // Old news as soon as you can move, or can no longer
+  const able = game.legal.length > 0;
+  useEffect(() => setRefused(null), [able]);
+
+  const tap = (tile: Tile, el: HTMLElement) => {
+    const now = tapOn(tile, pick, game, waiting, performance.now() - changed.current);
+    if (now.does === 'throw') { buzz('discard'); act(now.action); }
+    if (now.does === 'lift') { buzz('pick'); setPick({ tile, version, handNumber: game.handNumber }); setRefused(null); }
+    if (now.does !== 'refuse') return;
+    // Above your hand it would cover your choices.
+    if (able) say(now.why);
+    else {
+      const tile = el.getBoundingClientRect();
+      const sign = el.closest('.table')!.querySelector('.plate')!.getBoundingClientRect();
+      const over = sign.bottom > tile.top - WORDS.high && sign.left < tile.right + WORDS.wide && sign.right > tile.left - WORDS.wide;
+      setRefused({ why: now.why, x: el.offsetLeft + el.offsetWidth / 2, over, at: performance.now() });
+    }
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate({ translate: ['0', '-5px', '5px', '-4px', '4px', '-2px', '0'] }, 340);
+  };
+
   const row = useRef<HTMLDivElement>(null);
   /** Where the keyboard last was in the hand */
   const focused = useRef<{ tile: Tile; index: number } | null>(null);
@@ -338,7 +375,6 @@ function Hand({ version, tiles, drawn, discards, waiting, act }: HandProps) {
   return (
     <div className="hand" ref={row} role="group" aria-label="Your hand">
       {inOrder(tiles, drawn).map((t, index) => {
-        const discard = discards.find((a) => a.tile === t);
         return (
           <button
             key={t}
@@ -346,21 +382,18 @@ function Hand({ version, tiles, drawn, discards, waiting, act }: HandProps) {
             style={{ '--i': index } as CSSProperties}
             aria-label={t === drawn ? `${tileName(t)}, just drawn` : tileName(t)}
             aria-pressed={t === picked}
-            // Not `disabled`, which would drop the keyboard focus at the end of every turn.
-            aria-disabled={!discard || waiting}
+            // Not `disabled`, which would drop the keyboard focus after every move.
+            aria-disabled={waiting}
             onFocus={() => { focused.current = { tile: t, index }; }}
             // A finger only enters a tile by tapping it.
             onPointerEnter={(e) => { if (e.pointerType !== 'touch') play('touch'); }}
-            onClick={() => {
-              if (!discard || waiting) return;
-              if (t === picked) act(discard);
-              else setPick({ tile: t, version });
-            }}
+            onClick={(e) => tap(t, e.currentTarget)}
           >
             <TileFace tile={t} big />
           </button>
         );
       })}
+      <p className={refused?.over ? 'refused over' : 'refused'} aria-live="polite" style={{ '--x': `${refused?.x ?? 0}px` } as CSSProperties}>{refused && <span key={refused.at}>{refused.why}</span>}</p>
     </div>
   );
 }

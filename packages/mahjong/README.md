@@ -40,8 +40,8 @@ nextHand(state);               // when state.phase is 'hand-over'
 
 | Level | Games | Points a game against Normal | Standard error |
 | --- | --- | --- | --- |
-| Hard | 1,200 | +2.9 | 0.6 |
-| Easy | 800 | -2.8 | 0.7 |
+| Hard | 1,200 | +29 | 6 |
+| Easy | 800 | -28 | 7 |
 
 ## What the server must do
 

@@ -1,4 +1,4 @@
-import { PLAYERS, parseAction, parseLevel, parseRules, type Action, type GameEvent, type PlayerView, type Seat } from './game.js';
+import { PLAYERS, parseAction, parseLevel, parseRules, type Action, type GameEvent, type PlayerView, type Progress, type Seat } from './game.js';
 import { CLAIM_OPTIONS, TURN_OPTIONS, type Settings } from './settings.js';
 
 export type ClientMessage =
@@ -10,6 +10,8 @@ export type ClientMessage =
   /** After a hand: agree to show everyone's hands, or take it back */
   | { type: 'lobby'; op: 'show'; on: boolean }
   | { type: 'lobby'; op: 'rules'; settings: Settings };
+
+export type { Progress };
 
 export interface SeatInfo {
   /** null for an empty seat */
@@ -28,6 +30,8 @@ export interface SeatInfo {
   next: string | null;
   /** Who gave up this seat during the game, until another person takes it */
   left: string | null;
+  /** Whoever sits here is the host */
+  host: boolean;
 }
 
 /** Everything the client needs to draw the screen. */
@@ -44,6 +48,10 @@ export interface Snapshot {
     waitingFor: Seat | null;
     /** A game is under way, so seats and rules are locked */
     playing: boolean;
+    /** How far the game has got, or null in the lobby. Everyone is told, seated or not. */
+    progress: Progress | null;
+    /** You are back, and a move was made for you while you were gone. True only once for each return. */
+    playedForYou: boolean;
     settings: Settings;
   };
   /** null in the lobby, and for anyone without a seat */

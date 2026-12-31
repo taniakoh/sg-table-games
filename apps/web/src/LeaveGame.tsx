@@ -4,6 +4,9 @@ import { IconButton } from './Icon.js';
 
 interface Props { table: Snapshot['table']; leave: () => void }
 
+/** Milliseconds for the question to fade in leaving.css, so that it is gone before the table goes */
+const FADE = 150;
+
 /** Gives up your seat during a game. It asks first, because a bot takes over at once. */
 export function LeaveGame({ table, leave }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -20,7 +23,7 @@ export function LeaveGame({ table, leave }: Props) {
         <div className="actions">
           {/* First, so that it has the focus and a stray Enter changes nothing */}
           <button onClick={close}>Stay</button>
-          <button className="main" onClick={() => { close(); leave(); }}>Leave</button>
+          <button className="main" onClick={() => { close(); setTimeout(leave, FADE); }}>Leave</button>
         </div>
       </dialog>
     </>

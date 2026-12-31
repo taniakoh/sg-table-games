@@ -4,11 +4,11 @@ import type { Snapshot } from '@sg-table-games/server/messages';
 import { Guide, GuideButton } from './Guide.js';
 import { IconButton } from './Icon.js';
 import { MotionBlur } from './MotionBlur.js';
-import { MusicButton } from './MusicButton.js';
+import { roundName } from './names.js';
 import { Rules } from './Rules.js';
 import { Seat } from './Seat.js';
 import { SeatSign } from './SeatSign.js';
-import { SoundButton } from './SoundButton.js';
+import { Settings } from './Settings.js';
 import { StartButton } from './StartButton.js';
 import { TableTop } from './TableTop.js';
 import type { LobbyMessage } from './useTable.js';
@@ -20,7 +20,7 @@ export function Lobby({ title, table, lobby }: Props) {
   const [open, setOpen] = useState<'rules' | 'guide' | null>(null);
   const showRules = open === 'rules';
   const toggle = (panel: 'rules' | 'guide') => setOpen(open === panel ? null : panel);
-  const { you, seats, playing, waitingFor, youHost, host } = table;
+  const { you, seats, playing, waitingFor, youHost, host, progress } = table;
   const canSit = (i: number) => (playing ? you === null && seats[i].bot && !seats[i].next : !seats[i].name && !seats[i].bot);
   /** True until you sit down, so that START makes its entrance then, and not when you come back from the rules */
   const standing = useRef(you === null);
@@ -34,13 +34,12 @@ export function Lobby({ title, table, lobby }: Props) {
   else if (you === null && !anyFree) hint = 'This table is full.';
 
   return (
-    <section className="lobby">
+    <section className={playing ? 'lobby playing' : 'lobby'}>
       <h1>{title}</h1>
       <div className="corner">
         <GuideButton open={open === 'guide'} toggle={() => toggle('guide')} />
         <IconButton icon={showRules ? 'back' : 'rules'} label={showRules ? 'Back to seats' : 'House rules'} onClick={() => toggle('rules')} />
-        <MusicButton />
-        <SoundButton />
+        <Settings />
       </div>
       {open === 'guide' ? <Guide settings={table.settings} /> : showRules ? (
         <>
@@ -61,6 +60,7 @@ export function Lobby({ title, table, lobby }: Props) {
               <div className="actions">
                 {you !== null && !playing && <StartButton fresh={standing.current} onClick={() => lobby({ type: 'lobby', op: 'start' })} />}
               </div>
+              {playing && progress && <p className="progress">{roundName(progress)}</p>}
               {you === null && !playing && anyFree && <SeatSign />}
               {hint && <p>{hint}</p>}
             </div>

@@ -190,15 +190,27 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .icon.main { width: 56px; height: 56px; }
 .icon.main svg { width: 30px; height: 30px; }
 
-/* Asks before you leave a game. */
-.leaving {
+/* Panels over the whole screen: one asks before you leave a game, the other holds your own settings. */
+.leaving, .settings {
   margin: auto; width: min(360px, calc(100% - 32px)); padding: 18px 20px 20px; border: 0; border-radius: 16px;
   background: var(--ivory); color: var(--text); box-shadow: 0 8px 24px #0008;
 }
-.leaving::backdrop { background: #06201b99; }
-.leaving h2 { font-family: var(--loud); font-size: 20px; }
+:is(.leaving, .settings)::backdrop { background: #06201b99; }
+:is(.leaving, .settings) h2 { font-family: var(--loud); font-size: 20px; }
 .leaving p { margin: 6px 0 16px; }
 .leaving .actions { justify-content: flex-end; gap: 12px; }
+dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
+.settings > div { padding: 12px 18px 14px; }
+.settings header { display: flex; align-items: center; justify-content: space-between; }
+.settings [role='switch'] { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; text-align: left; }
+.settings [role='switch'] + [role='switch'] { border-top: 1px solid var(--line); }
+.settings [role='switch'] svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.settings [role='switch'] span { flex: 1; }
+/* The knob moves as well as the colour, so that nobody has to tell the colours apart. */
+.settings [role='switch'] i { width: 46px; height: 26px; border-radius: 13px; background: #7d7666; transition: background 0.15s; }
+.settings [role='switch'] i::before { content: ''; display: block; width: 20px; height: 20px; margin: 3px; border-radius: 50%; background: var(--ivory); transition: translate 0.15s; }
+.settings [aria-checked='true'] i { background: var(--jade); }
+.settings [aria-checked='true'] i::before { translate: 20px; }
 
 /* ---------------------------------------------------------------- tiles */
 
@@ -348,8 +360,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .player.far .line { position: relative; top: var(--drop); flex: none; align-items: flex-end; gap: 8px; }
 .player.far .shown { flex-wrap: nowrap; }
 .player.far .bonus:not(.many) { --small: 24px; }
-/* Over the backs of their tiles, where it hides nothing you need to see */
-.player.far .status { position: absolute; z-index: 1; top: calc(100% - 10px); }
+/* Part of their name, because below it are their tiles */
+.player.far .status { margin: 0; padding: 0; border-radius: 0; background: none; line-height: 1.35; color: var(--dim); }
 
 /* Tiles other players hold, standing up as one wall: a thin ivory edge on their owner's side, and jade backs towards the table */
 .rack { display: flex; flex: none; border-radius: 3px; box-shadow: 1px 4px 5px #06201b99; }
@@ -541,6 +553,19 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .hand button.drawn { margin-left: var(--drawn); }
 .hand button[aria-pressed='true'] { transform: translateY(-8px); box-shadow: inset 0 -5px 0 var(--jade), 0 0 0 3px var(--mark); }
 .hand button .face { height: 100%; }
+/* Why the tile you tried to throw stays. The words pop up a little above it, float away and fade, and never pass the edge of the screen. */
+.refused { position: absolute; z-index: 2; bottom: calc(100% + 26px); left: clamp(104px, var(--x), 100% - 104px); width: 0; display: flex; justify-content: center; pointer-events: none; }
+.refused span { flex: none; color: #fff; font: 18px/1.2 var(--loud); white-space: nowrap; -webkit-text-stroke: 5px var(--pill); paint-order: stroke fill; animation: float-off 1.6s both; }
+@keyframes float-off {
+  0% { opacity: 0; transform: translateY(12px) scale(0.7); animation-timing-function: ease-out; }
+  10% { opacity: 1; transform: translateY(0) scale(1.08); animation-timing-function: ease-in-out; }
+  17% { transform: none; }
+  50% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translateY(-36px); }
+}
+/* The sign steps aside when the words would run into it. */
+.top > .plate { transition: opacity 0.15s ease-out; }
+.table:has(.refused.over span) .top > .plate { opacity: 0; }
 
 /* ---------------------------------------------------------------- lobby and results */
 
@@ -781,7 +806,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
-  body::before, .your-turn::after, .plate.yours:nth-child(n), .your-turn .hand button, .torn, .ellipsis i, .turning i, .bounce, .bounce > span, .bounce .cube, [role='status'].lost:not(:empty) { animation: none; }
+  .refused span:nth-child(n), body::before, .your-turn::after, .plate.yours:nth-child(n), .your-turn .hand button, .torn, .ellipsis i, .turning i, .bounce, .bounce > span, .bounce .cube, [role='status'].lost:not(:empty) { animation: none; }
   .hand button:nth-child(n):hover, .moves button:nth-child(n):hover :is(.set, .worth .tile):nth-child(n) { translate: none; }
   .hand button:nth-child(n):hover::after { bottom: 0; }
 }
@@ -910,8 +935,9 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player.right header { align-self: flex-end; max-width: calc(100% - 50px); margin-right: 50px; }
   .player:is(.left, .right) .about { margin: 0 0 0 calc(var(--avatar) * -0.5); padding: 3px 9px 4px calc(var(--avatar) * 0.5 + 6px); border-radius: 0 11px 11px 0; text-align: left; }
   .player:is(.left, .right) .about strong { font-size: 12px; }
-  .player:is(.left, .right) .status { margin-top: 42px; max-width: 100%; }
-  .player.right .status { right: 0; }
+  /* In a row of its own, so that it covers no tiles. The wall closes up to make room. */
+  .player:is(.left, .right) .status { position: static; flex: none; align-self: flex-start; margin: 0; max-width: 100%; }
+  .player.right .status { align-self: flex-end; }
   .player:is(.left, .right) .line { flex: 1; min-height: 0; gap: 4px; }
   .player:is(.left, .right) .bonus { margin: 0; }
   .player:is(.left, .right) .bonus:not(.many) { flex-wrap: nowrap; }
@@ -964,6 +990,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player.right header { min-height: 44px; }
   .player.far { --small: 20px; --held: 10px; }
   .player.far header { min-width: 66px; max-width: 104px; }
+  .player.far:has(.status) header { max-width: 154px; }
   .mine { gap: 6px; }
   .mine > .bonus { --small: 22px; }
   .mine > .shown { --small: 23px; gap: 6px; }
@@ -977,6 +1004,13 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .near .order { --fx: 160%; --fy: 0%; translate: calc(-100% - 135px); }
 }
 @media (min-width: 664px) and (max-width: 720px) and (max-height: 430px) { .order svg + svg { display: none; } .far .order { translate: 150px; } .start svg { width: 210px; } .lobby h1 { font-size: 24px; } }
+
+/* The pointer to the guide hangs to the right here, and the name across the table stops short of it. */
+@media (min-width: 664px) and (max-height: 599px) {
+  .lobby .guide-button .pointer { right: auto; left: 0; }
+  .lobby .guide-button .pointer::before { right: auto; left: 16px; }
+  .lobby:has(.pointer) .far .tag { max-width: calc(50vw - var(--stool) / 2 - 214px); }
+}
 
 /* Discord's small floating window is too small to play in, and so is a phone held upright, so they only show whose turn it is. */
 .sideways, .sideways .phone { display: none; }
@@ -995,13 +1029,15 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .sideways { display: block; z-index: 3; position: absolute; inset: auto 0 14%; margin: 0 auto; width: fit-content; max-width: 100%; padding: 8px 18px 10px; border-radius: 16px; background: var(--painted), var(--pill); color: var(--light); box-shadow: var(--lift); font: 17px/1.35 var(--loud); text-align: center; }
 }
 @media (max-height: 260px) {
-  .lobby .actions, .corner, .avatar, .seating .table-top, .stool, .order, .get-up, .seats .free { display: none; }
+  .lobby .actions, .corner, .avatar, .seating .table-top, .stool, .order, button.get-up, .seats .free { display: none; }
+  /* Someone waiting needs to know how far the game is more than who is in it. */
+  .lobby.playing .seats { display: none; }
   .lobby { padding-top: 0; }
   /* There is no marble here to carve */
   .seat-sign { font-size: 28px; color: var(--light); text-shadow: 1px 2px 0 #06201bb3; }
   /* Only the names of who is here */
   .seating { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .lobby:not(.playing) .seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .seats li:nth-child(n) { display: block; }
   .seats li.free { display: none; }
   .seats li:nth-child(n) .tag { display: block; margin: 0; }

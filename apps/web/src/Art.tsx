@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { CAT, EAST, FLOWER, RED, SEASON, WHITE, rankOf, suitOf, type Kind } from '@sg-table-games/mahjong';
 
 /**
@@ -15,14 +15,14 @@ const BROWN = '#8a4b08';
 /** 万, in its place on a 40 x 52 face. It never moves between tiles. */
 const WAN = 'M10.4 29.8H29.6M17.4 29.8Q17.4 40.4 10.4 45M17.2 35.4H26.8Q26.8 44.4 24 45Q22.4 45.2 20.8 44.2';
 
-/** East, South, West, North, Red, Green. White is a frame. */
+/** East, South, West, North, Red, Green. White is a frame. Green has so many strokes that they are drawn thinner. */
 const HONOURS = [
   'M6 9H34M20 3V37M10 15H30V26H10ZM10 20.5H30M18 27L6 36M22 27L34 36',
   'M6 8H34M20 3V14M8 37V14H32V34Q32 37 29 37M15 17L17 21M25 17L23 21M13 23H27M13 29H27M20 23V36',
   'M5 6H35M8 14H32V36H8ZM16 6V14Q16 23 11 26M24 6V23H31',
   'M15 4V35M5 14H15M4 32L15 27M25 4V31Q25 35 29 35H35V29M35 11L25 18',
   'M7 12H33V26H7ZM20 3V38',
-  'M7 6H16Q14 13 5 17M9 10L13 13M24 4Q26 12 35 16M34 5L28 10M6 20H16V25H7V30H17V35Q17 38 12 37M23 20V23Q23 26 20 27M23 20H31V25H35M21 30H33Q30 36 20 39M23 31Q28 37 35 39',
+  'M6 5.4H17.6Q14 14 3.4 18.6M8 9.4L12 13M22.4 3Q26 14 36.8 18.2M30.8 3.4L25.4 8M35.2 7.6L28.8 12.2M9.4 19H16.8V24.4H8.6V30.2H16.6Q16.6 37.4 13.4 37.4Q11 37.5 9 36.8M22.8 18.4Q23 23 20 25.2M22.8 18.4H29V22.2Q29 24.4 31.2 24.4H34.4M21.6 28.8H32.4Q29.4 35 20.6 37.8M23 30.8Q27.6 35.6 35 37.8',
 ];
 
 /** Figures and wind letters, 14 x 20 */
@@ -41,33 +41,7 @@ const Strokes = ({ d, color, width = 3.6 }: { d: string; color: string; width?: 
 const petals = (n: number, petal: ReactNode) =>
   Array.from({ length: n }, (_, i) => <g key={i} transform={`rotate(${(360 / n) * i} 20 20)`}>{petal}</g>);
 
-/** Plum blossom, orchid, chrysanthemum, bamboo */
-const FLOWERS = [
-  <>{petals(5, <circle cx={20} cy={10.5} r={7} fill={CRIMSON} />)}<circle cx={20} cy={20} r={4.5} fill="#f4c64e" /></>,
-  <>
-    {petals(3, <ellipse cx={20} cy={10} rx={4} ry={9} fill="#8e3a8c" />)}
-    <g transform="rotate(60 20 20)">{petals(3, <ellipse cx={20} cy={11} rx={5.5} ry={7.5} fill="#8e3a8c" opacity={0.72} />)}</g>
-    <circle cx={20} cy={20} r={4} fill="#f4c64e" />
-  </>,
-  <>{petals(12, <ellipse cx={20} cy={9} rx={2.6} ry={8} fill="#b05a00" />)}<circle cx={20} cy={20} r={5} fill={BROWN} /></>,
-  <>
-    <Strokes d="M17 38V4M14 15H20M14 27H20" color={GREEN} width={4} />
-    <path d="M19 13Q27 4 36 5Q32 15 19 15ZM19 25Q29 19 37 23Q31 32 19 27ZM15 21Q8 15 3 18Q6 27 15 24Z" fill={GREEN} />
-  </>,
-];
-
-/** Spring, summer, autumn, winter */
-const SEASONS = [
-  <>
-    <Strokes d="M20 38V18" color={GREEN} width={4} />
-    <path d="M20 22Q4 22 4 6Q20 6 20 22ZM20 18Q21 5 36 5Q36 19 20 20Z" fill={GREEN} />
-  </>,
-  <>{petals(8, <rect x={18} y={1} width={4} height={8} rx={2} fill="#c2571a" />)}<circle cx={20} cy={20} r={9} fill="#c2571a" /></>,
-  <><path d="M20 2L25 11L34 8L32 18L38 23L29 27L28 33L20 30L12 33L11 27L2 23L8 18L6 8L15 11Z" fill={CRIMSON} /><Strokes d="M20 14V39" color={BROWN} width={2.6} /></>,
-  <>{petals(6, <Strokes d="M20 20V3M15 6L20 11L25 6" color={BLUE} width={3} />)}</>,
-];
-
-const ORANGE = '#dc7030', SCARLET = '#cf3a22', TERRACOTTA = '#c2571a', GREY = '#76828f', PINK = '#eda593', PALE = '#f1f7f3';
+const ORANGE = '#dc7030', SCARLET = '#cf3a22', TERRACOTTA = '#c2571a', GREY = '#76828f', PINK = '#eda593', PALE = '#f1f7f3', LEAFY = '#1f7f58';
 
 /** A flat colour inside a thick black line, like the Discord cover */
 const Inked = ({ d, fill, width = 2.4 }: { d: string; fill: string; width?: number }) => (
@@ -77,6 +51,100 @@ const Inked = ({ d, fill, width = 2.4 }: { d: string; fill: string; width?: numb
 const Tube = ({ d, color, width }: { d: string; color: string; width: number }) => (
   <><Strokes d={d} color={INK} width={width + 4.2} /><Strokes d={d} color={color} width={width} /></>
 );
+
+/** Both halves of something that is the same on the left and the right */
+const Mirrored = ({ children }: { children: ReactNode }) => <>{children}<g transform="matrix(-1 0 0 1 40 0)">{children}</g></>;
+
+/** Where the flowers of a bunch of ixora go, with a turn in degrees. The last is in front. */
+const IXORA = [[20, 9.4, 45], [9.4, 16.4, 20], [30.6, 16.4, -20], [13.4, 27.4, 62], [26.6, 27.4, -62], [20, 18.6, 0]];
+const FLORET = 'M0 -9.4Q5 -5.6 2.4 -2.4Q5.6 -5 9.4 0Q5.6 5 2.4 2.4Q5 5.6 0 9.4Q-5 5.6 -2.4 2.4Q-5.6 5 -9.4 0Q-5.6 -5 -2.4 -2.4Q-5 -5.6 0 -9.4Z';
+
+/** Flowers seen all over Singapore: Vanda Miss Joaquim, bougainvillea, frangipani, ixora */
+const FLOWERS = [
+  <>
+    <Mirrored><Inked d="M19.5 20C11 20 4.5 25 7.4 30.6C11 34.6 18 29 20 22Z" fill="#ecd3f0" width={1.9} /></Mirrored>
+    <Inked d="M20 19C12.4 15 11.6 4 20 2.4C28.4 4 27.6 15 20 19Z" fill="#c987d3" width={1.9} />
+    <Mirrored><Inked d="M19 19C13 8 3.4 7 2.2 13.4C1.6 19.6 10 23.4 19 20.4Z" fill="#c987d3" width={1.9} /></Mirrored>
+    <Inked d="M20 20C16 24.6 10 30 11 35.4C14.4 38.8 17.4 36 20 37.8C22.6 36 25.6 38.8 29 35.4C30 30 24 24.6 20 20Z" fill="#a62f92" width={1.9} />
+    <Inked d="M20 13.6Q25 14.4 24.4 19.4Q23.4 24.6 20 26Q16.6 24.6 15.6 19.4Q15 14.4 20 13.6Z" fill={ORANGE} width={1.7} />
+    <circle cx={20} cy={17.6} r={1.7} fill={PAPER} />
+  </>,
+  <g transform="translate(0 1.75)">
+    <g transform="rotate(60 20 20)">{petals(3, <Inked d="M20 18C14.6 14 15.4 7 20 2.6C24.6 7 25.4 14 20 18Z" fill={LEAFY} width={1.7} />)}</g>
+    {petals(3, <><Inked d="M20 21C10.4 18 8.4 8.4 20 -.8C31.6 8.4 29.6 18 20 21Z" fill="#d4367f" width={1.9} /><Strokes d="M20 14V5.4" color="#f3a3c6" width={1.3} /></>)}
+    {petals(3, <circle cx={20} cy={16.4} r={2.3} fill={PAPER} stroke={INK} strokeWidth={1.2} />)}
+  </g>,
+  <g transform="translate(-.2 1)">
+    {petals(5, <Inked d="M20 20C12 15.6 10.6 5 17.6 1.6C25.6 .4 29.4 9.4 20 20Z" fill={PAPER} width={1.9} />)}
+    {petals(5, <path d="M20 20C16.6 17.6 15.8 12.6 18.4 9.6C21.8 11 22.8 15.6 20 20Z" fill="#f4b93e" />)}
+    <circle cx={20} cy={20} r={1.8} fill={ORANGE} />
+  </g>,
+  <>
+    <Mirrored><Inked d="M20 34Q8 43.4 1.6 30Q11 23 20 34Z" fill={LEAFY} width={1.8} /></Mirrored>
+    <g transform="translate(3.2 .2) scale(.84)">
+      {/* The black line goes round the whole bunch. Round every flower, it fills in when small. */}
+      {IXORA.map(([x, y, turn]) => <path key={`${x} ${y}`} d={FLORET} transform={`translate(${x} ${y}) rotate(${turn})`} fill={INK} stroke={INK} strokeWidth={3.6} strokeLinejoin="round" />)}
+      <circle cx={20} cy={18.6} r={13} fill="#9c2413" />
+      {IXORA.map(([x, y, turn]) => (
+        <g key={`${x} ${y}`} transform={`translate(${x} ${y}) rotate(${turn})`}>
+          <path d={FLORET} fill={SCARLET} stroke="#9c2413" strokeWidth={0.9} strokeLinejoin="round" /><circle r={2} fill="#f7c0b2" />
+        </g>
+      ))}
+    </g>
+  </>,
+];
+
+/** A small scene inside a round frame, like an old printed label */
+function Label({ sky, children }: { sky: string; children: ReactNode }) {
+  // Each copy needs its own id: a clip borrowed from a hidden tile would not work
+  const id = `label${useId().replace(/\W/g, '')}`;
+  return (
+    <>
+      <clipPath id={id}><circle cx={20} cy={20} r={17.6} /></clipPath>
+      <g clipPath={`url(#${id})`}><rect width={40} height={40} fill={sky} />{children}</g>
+      <circle cx={20} cy={20} r={17.8} fill="none" stroke={INK} strokeWidth={2.1} />
+    </>
+  );
+}
+
+const Blossom = ({ x, y, size }: { x: number; y: number; size: number }) => {
+  const petal = (i: number, ink: boolean) => (
+    <circle key={`${i}${ink}`} cy={-3.2} r={ink ? 3.3 : 1.9} fill={ink ? INK : PINK} transform={`rotate(${i * 72 + 12})`} />
+  );
+  return (
+    <g transform={`translate(${x} ${y}) scale(${size})`}>
+      {[0, 1, 2, 3, 4].map((i) => petal(i, true))}{[0, 1, 2, 3, 4].map((i) => petal(i, false))}
+      <circle r={2.2} fill={PINK} /><circle r={1.7} fill="#d4367f" />
+    </g>
+  );
+};
+
+/** Spring blossom, summer sun over the sea, autumn hills under the moon, winter mountains */
+const SEASONS = [
+  <Label sky="#bfe3d2">
+    <Inked d="M-2 34Q10 23 21 30Q30 24 42 30V42H-2Z" fill={LEAFY} width={1.7} />
+    <Tube d="M42 9Q31 11 25 17.4Q18 22.6 7 21.4M31 12.4Q27 9.4 21.4 9.6" color={BROWN} width={2} />
+    <Blossom x={19.4} y={9.8} size={0.92} /><Blossom x={11} y={19.6} size={1.05} /><Blossom x={26} y={19.4} size={1.05} />
+  </Label>,
+  <Label sky={PALE}>
+    <circle cx={24} cy={15.4} r={9.4} fill={SCARLET} stroke={INK} strokeWidth={1.8} />
+    <Inked d="M-2 24Q3 18.6 8.6 22.6T19.6 22.6T30.6 22.6T42 22V42H-2Z" fill="#3f7fd6" width={1.7} />
+    <Inked d="M-2 32Q4 26.4 10 30.4T22 30.4T34 30.4T46 30V44H-2Z" fill={BLUE} width={1.7} />
+    <Strokes d="M5 26.4Q8 25 10.4 26.6M24 26.4Q27 25 29.6 26.6" color={PALE} width={1.4} />
+  </Label>,
+  <Label sky="#e9a07a">
+    <circle cx={13} cy={12.6} r={5.4} fill={PALE} stroke={INK} strokeWidth={1.7} />
+    <Inked d="M-2 32Q8 18 17 25Q26 13 42 25V42H-2Z" fill={SCARLET} width={1.7} />
+    <Inked d="M-2 38Q12 27 24 32.4Q34 28 42 33V44H-2Z" fill="#8f2312" width={1.7} />
+    <Strokes d="M22 9.6Q24.2 7.6 25.4 10Q27.2 7.8 29.2 9.6M27.4 15Q29.2 13.4 30.2 15.4Q31.8 13.6 33.4 15" color={INK} width={1.6} />
+  </Label>,
+  <Label sky={BLUE}>
+    <Inked d="M-2 34L14 11L22 22.4L27.6 15L42 34V42H-2Z" fill="#7fa3d6" width={1.7} />
+    <Inked d="M14 11L20.2 19.8L17 18.8L14.6 21.6L11.4 18.6L8.2 19.4ZM27.6 15L32.8 21.8L29.4 20.8L27 23L24.2 19.6Z" fill={PALE} width={1.4} />
+    <Inked d="M-2 34Q10 26.6 22 31Q32 27 42 32V44H-2Z" fill={PALE} width={1.7} />
+    <path d="M9.4 11.6h.01M22.4 9.4h.01M30.6 11.4h.01M27 6.2h.01M16.8 6h.01" stroke={PALE} strokeWidth={2.6} strokeLinecap="round" />
+  </Label>,
+];
 
 /**
  * Cat, rat, rooster, centipede: whole animals, each with an outline of its own, so that they read at 12 px. Each pair is a
@@ -125,23 +193,6 @@ const ANIMALS = [
   </>,
 ];
 
-const BEAK = '#ee9b1f';
-
-/** A Javan mynah, the one at every kopitiam, for 1 bamboo: a tuft, a pale eye and a white flash on the wing */
-const MYNAH = (
-  <>
-    <Strokes d="M17 41V46M14.4 46H19.6M23 41V46M20.4 46H25.6" color={BEAK} width={2} />
-    <path d="M10.5 29L4.6 39.6Q4.4 41.4 6.4 41L14 38Z" fill={INK} stroke={INK} strokeWidth={1.5} strokeLinejoin="round" />
-    <path d="M22.6 8.4C29.6 8.4 32.6 13.4 32.2 19C32 22.6 32.6 25 32.2 29.4C31.6 37.4 26.6 42 19.8 42C12.6 42 8.6 37 9.4 30.4C10 25.6 13.6 23.4 13.8 18C14 12.4 17 8.4 22.6 8.4Z" fill={INK} />
-    <Strokes d="M20 9.6Q18.2 6.4 15.2 6.8M22.6 9Q22 5.8 19.6 4.8" color={INK} width={2} />
-    <path d="M31 15L37.6 18.4Q38 19.2 37 19.6L31 22Z" fill={BEAK} stroke={INK} strokeWidth={1} strokeLinejoin="round" />
-    <circle cx={25.4} cy={17} r={3.3} fill={PAPER} /><circle cx={26.1} cy={17.1} r={1.9} fill={INK} /><circle cx={26.8} cy={16.4} r={0.65} fill={PAPER} />
-    <path d="M31.4 28.4C31 36.4 27 40.8 21.4 40.8C24.6 37.6 26 31.6 31.4 28.4Z" fill="#8b97a3" />
-    <path d="M12 28.6Q18.6 25.6 22.4 30Q20.6 37 13.4 37.4Q10.8 33.4 12 28.6Z" fill="#4b535d" />
-    <Strokes d="M14.2 34.4Q18 34.6 20 31.4" color={PAPER} width={2} />
-  </>
-);
-
 type Place = [x: number, y: number];
 const grid = (xs: number[], ys: number[]): Place[] => ys.flatMap((y) => xs.map((x): Place => [x, y]));
 
@@ -166,15 +217,15 @@ const DOTS: { r: number; at: Place[]; colors: string[] }[] = [
   { r: 5.3, at: grid([8.8, 20, 31.2], [12, 26, 40]), colors: [G, G, G, R, R, R, B, B, B] },
 ];
 
-/** 2 to 9 bamboo, with any lean in degrees. 8 is a W over an M, with the slanted ones behind. */
-const STICKS: { long: number; at: [x: number, y: number, lean?: number][]; colors?: string[] }[] = [
+/** 2 to 9 bamboo. 8 is drawn on its own. */
+const STICKS: ({ long: number; at: [x: number, y: number][]; colors?: string[] } | null)[] = [
   { long: 17.6, at: grid([20], [15.8, 36.2]) },
   { long: 17.6, at: [[20, 15.8], [10.4, 36.2], [29.6, 36.2]] },
   { long: 17.6, at: grid([12.8, 27.2], [15.8, 36.2]) },
   { long: 17.6, at: [...grid([10.4, 29.6], [15.8, 36.2]), [20, 26]], colors: [G, G, G, G, R] },
   { long: 17.6, at: grid([10.4, 20, 29.6], [15.8, 36.2]) },
   { long: 12, at: [[20, 13], ...grid([10.4, 20, 29.6], [26, 39])], colors: [R, G, B, G, G, B, G] },
-  { long: 17.6, at: [[15.6, 16.2, 36], [24.4, 16.2, -36], [15.6, 35.8, -36], [24.4, 35.8, 36], ...grid([8.6, 31.4], [15.8, 36.2])] },
+  null,
   { long: 12, at: grid([10.4, 20, 29.6], [13, 26, 39]), colors: [G, R, G, G, R, G, G, R, G] },
 ];
 const WIDE = 6.8;
@@ -196,10 +247,11 @@ const Star = ({ r, color, soft }: { r: number; color: string; soft: number }) =>
   <path d={STAR} transform={`scale(${r})`} fill={color} stroke={color} strokeWidth={soft / r} strokeLinejoin="round" />
 );
 
-/** An iced gem: a star of icing on a round biscuit. Small ones are the colour of the icing, with a pale star. */
-const Gem = ({ x, y, r, color, plain }: { x: number; y: number; r: number; color: string; plain: boolean }) => {
-  // Thinner on small gems, so that the icing stays bright
-  const line = Math.min(1.1, r * 0.13);
+/**
+ * An iced gem: a star of icing on a round biscuit. Small ones are the colour of the icing, with a pale star.
+ * `line` is thinner on small gems, so that the icing stays bright.
+ */
+const Gem = ({ x, y, r, color, plain, line = Math.min(1.1, r * 0.13) }: { x: number; y: number; r: number; color: string; plain: boolean; line?: number }) => {
   return (
     <g transform={`translate(${x} ${y})`}>
       <circle r={r} fill={plain ? color : INK} />
@@ -232,18 +284,53 @@ const Stick = ({ x, y, lean = 0, long, color, plain }: { x: number; y: number; l
   );
 };
 
+/** 8 bamboo: four sticks that share their ends make a W, over the same upside down. Joined as on real tiles, so none lies on top. */
+const Eight = ({ plain }: { plain: boolean }) => {
+  const w = 'M8.6 10.1V21.5L20 10.6L31.4 21.5V10.1';
+  const half = plain ? <Strokes d={w} color={G} width={5.4} /> : (
+    <>
+      <Strokes d={w} color={INK} width={6.2} /><Strokes d={w} color={G} width={4.1} />
+      {[[8.6, 15.8, 0], [14.3, 16.05, 46.3], [25.7, 16.05, -46.3], [31.4, 15.8, 0]].map(([x, y, lean]) => (
+        <g key={x} transform={`translate(${x} ${y}) rotate(${lean})`}>
+          <rect x={-2.05} y={-0.5} width={4.1} height={1} fill={INK} opacity={0.4} />
+          <Strokes d="M0 -3.8V-2M0 2V3.8" color={SHINE[G]} width={1.15} />
+        </g>
+      ))}
+    </>
+  );
+  return <>{half}<g transform="matrix(1 0 0 -1 0 52)">{half}</g></>;
+};
+
+const WING = '#125039';
+
+/** A mata puteh, the songbird of void deck bird corners, for 1 bamboo. It is as green as its suit, and sits on one stick. */
+const MATA_PUTEH = (
+  <g transform="translate(.1 1.6) scale(.95)">
+    <Inked d="M11 28L3.2 35.4Q3.4 38 6 37.6L15 35Z" fill={WING} width={1.9} />
+    <Inked d="M24 7.6C31.4 7.6 34.6 13.4 34 19.4C34.4 29.4 29 38.4 19.4 38.4C10.6 38.4 7 32.4 8.6 26.4C10 20.6 14.4 19.4 15.4 14.8C16.4 10.4 19.4 7.6 24 7.6Z" fill={G} width={1.9} />
+    <path d="M33 21C33.4 30 28 37.4 19.8 37.4C21.4 31 25 25 33 21Z" fill="#e3f1df" />
+    <path d="M33.1 17C33.6 22.6 31.4 27 27.2 27.6C25 24.4 27.2 19.4 33.1 17Z" fill="#f0cf3c" />
+    <Inked d="M33.4 13.2L39 16.2L33.6 17.6Z" fill={GREY} width={1.5} />
+    <circle cx={26.8} cy={14.6} r={4.5} fill={PAPER} /><circle cx={27.4} cy={14.7} r={2.6} fill={INK} /><circle cx={28.3} cy={13.8} r={0.85} fill={PAPER} />
+    <path d="M11.6 26Q18.4 21.8 23 27Q21.6 34.2 13.6 34.6Q10 31 11.6 26Z" fill={WING} /><Strokes d="M14.4 31.6Q18 31.6 19.8 28.6" color={SHINE[G]} width={1.7} />
+    <Stick x={20} y={41.4} lean={90} long={32} color={G} plain={false} />
+    {[17.4, 23.4].map((x) => <rect key={x} x={x - 2.3} y={36.8} width={4.6} height={4} rx={1.8} fill={GREY} stroke={INK} strokeWidth={1.2} />)}
+  </g>
+);
+
 /** A circles, bamboo or characters tile. `plain` leaves out the detail that blurs on a small tile. */
 function suited(kind: Kind, plain: boolean): ReactNode {
   const n = rankOf(kind) - 1;
   const suit = suitOf(kind);
   if (suit === 2) return <><g transform="translate(0 -.8)"><Strokes d={NUMBERS[n]} color={B} width={3.4} /></g><Strokes d={WAN} color={R} width={3.5} /></>;
   if (suit === 1) {
-    if (n === 0) return <g transform="translate(-1.2 .6)">{MYNAH}</g>;
-    const { at, long, colors } = STICKS[n - 1];
-    return at.map(([x, y, lean], i) => <Stick key={i} x={x} y={y} lean={lean} long={long} color={colors?.[i] ?? G} plain={plain} />);
+    if (n === 0) return MATA_PUTEH;
+    const sticks = STICKS[n - 1];
+    if (!sticks) return <Eight plain={plain} />;
+    return sticks.at.map(([x, y], i) => <Stick key={i} x={x} y={y} long={sticks.long} color={sticks.colors?.[i] ?? G} plain={plain} />);
   }
   // Small, the leaf would make it look like a flower tile.
-  if (n === 0) return plain ? <Gem x={20} y={26} r={13} color={R} plain /> : <>{LEAF}<Gem x={20} y={26} r={11.6} color={R} plain={false} /></>;
+  if (n === 0) return plain ? <Gem x={20} y={26} r={15} color={R} plain={false} line={1.6} /> : <>{LEAF}<Gem x={20} y={26} r={11.6} color={R} plain={false} /></>;
   const { r, at, colors } = DOTS[n - 1];
   return at.map(([x, y], i) => <Gem key={i} x={x} y={y} r={r} color={colors[i]} plain={plain} />);
 }
@@ -289,7 +376,7 @@ export function Symbol({ kind }: { kind: Kind }) {
 
 function symbol(k: Kind): ReactNode {
   if (k === WHITE) return <><rect x={6} y={3} width={28} height={34} rx={2} fill="none" stroke={BLUE} strokeWidth={3} /><rect x={12} y={9} width={16} height={22} rx={1} fill="none" stroke={BLUE} strokeWidth={1.8} /></>;
-  if (k < FLOWER) return <Strokes d={HONOURS[k - EAST]} color={k < RED ? INK : k === RED ? CRIMSON : GREEN} />;
+  if (k < FLOWER) return <Strokes d={HONOURS[k - EAST]} color={k < RED ? INK : k === RED ? CRIMSON : GREEN} width={k > RED ? 3 : undefined} />;
   if (k < SEASON) return FLOWERS[k - FLOWER];
   if (k < CAT) return SEASONS[k - SEASON];
   // A little smaller, so that the outlines stay inside the square

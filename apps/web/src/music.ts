@@ -1,10 +1,10 @@
-/** Radio Cha-Cha, looped quietly under the game. The notes and the synth that made it are in docs/music. */
+/** Radio Cha-Cha, looped quietly under the game. The notes and the script that made it are in docs/music. */
 const KEY = 'music';
 /** Well under the tiles and the bell, because people are talking. */
 const VOLUME = 0.12;
 /** The file has half a second of the loop repeated at each end, so the padding an encoder adds never falls inside the loop. */
 const LOOP_START = 0.25;
-const LOOP_LENGTH = 3136000 / 44100;
+const LOOP_LENGTH = 4704000 / 44100;
 
 const file = new URL('./music/radio-cha-cha.m4a', import.meta.url).href;
 
