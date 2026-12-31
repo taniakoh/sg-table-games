@@ -1,7 +1,8 @@
 /** @jsxRuntime automatic */
 /**
  * The four screenshots on the Discord listing: pieces of the real game, cut out like stickers, with a few big words in the
- * cover's style. Everything inside a `Cut` is the game as it looks, only cropped and enlarged. `game/` holds those pictures,
+ * cover's style. The big words start with something you do, like the captions of other games, and they
+ * change sides from one picture to the next. Everything inside a `Cut` is the game as it looks, only cropped and enlarged. `game/` holds those pictures,
  * each 3840 x 2160, and `crop` counts as if they were 1280 x 720. The guide is from an 800 x 450 window, so that its tiles are larger.
  */
 import { createContext, useContext, type ReactNode } from 'react';
@@ -79,8 +80,8 @@ export const ShotTable = () => (
     <Rough>
       <Tile x={176} y={870} turn={-14} size={1.04} kind={CAT} />
       <Die top={5} x={170} y={590} size={48} turn={[32, -36, 6]} paint={DICE} />
-      <Title lines={['MAHJONG', 'JIO!']} x={392} y={48} size={174} tilt={-5} />
-      <Strip x={1220} y={120} width={760}>Right in your Discord call</Strip>
+      <Title lines={['PLAY WITH', 'FRIENDS!']} x={392} y={56} size={164} tilt={-5} grow={1.2} />
+      <Strip x={1220} y={120} width={850}>Mahjong in your Discord call</Strip>
     </Rough>
   </Sheet>
 );
@@ -89,13 +90,13 @@ export const ShotTable = () => (
 export const ShotClaim = () => (
   <Sheet colour={JADE}>
     <Rough><g opacity={0.5}><g style={{ mixBlendMode: 'multiply' }}><Specks at={FAR} /></g></g></Rough>
-    <Cut file="claim" crop={[300, 100, 680, 340]} x={1400} y={300} width={900} turn={2} round={16} />
+    <Cut file="claim" crop={[300, 100, 680, 340]} x={520} y={300} width={900} turn={-2} round={16} />
     <Cut file="claim" crop={[703, 444, 130, 94]} x={318} y={800} width={470} turn={-4} round={16} />
     <Cut file="claim" crop={[838, 444, 166, 94]} x={932} y={822} width={590} turn={1} round={16} />
     <Cut file="claim" crop={[1009, 444, 130, 94]} x={1548} y={800} width={470} turn={5} round={16} />
     <Rough>
-      <Title lines={['CHI? PONG?', 'OR GANG?']} x={470} y={50} size={180} tilt={-4} grow={1.3} />
-      <Strip x={480} y={540} width={800} colour={RED}>See the set before you take it</Strip>
+      <Title lines={['STEAL', 'THEIR TILES!']} x={1450} y={44} size={230} tilt={4} grow={0.76} />
+      <Strip x={1440} y={536} width={790} turn={2} colour={RED}>Grab what you need to win</Strip>
     </Rough>
   </Sheet>
 );
@@ -115,8 +116,8 @@ export const ShotHu = () => (
     <Cut file="hu" crop={[54, 363, 786, 230]} x={650} y={780} width={1130} turn={-2} round={48} />
     <Cut file="hu" crop={[872, 166, 358, 387]} x={1560} y={610} width={620} turn={2} corners={[[879.5, 166.5], [1229.8, 174], [1222.4, 552.5], [872.4, 545.5]]} />
     <Rough>
-      <Title lines={['HUAT AH!']} x={640} y={72} size={325} tilt={-4} paint={PALE} />
-      <Strip x={630} y={506} width={1070}>No need to count tai. The game does it.</Strip>
+      <Title lines={['BUILD YOUR', 'WINNING HAND!']} x={630} y={56} size={215} grow={0.88} tilt={-4} paint={PALE} />
+      <Strip x={630} y={506} width={520}>Then call hu!</Strip>
       <Tile x={1810} y={128} turn={24} size={0.62} kind={FA} />
       <Die top={4} x={1130} y={960} size={50} turn={[-38, -32, -22]} paint={[MINT, '#6fb398', DARK, WHITE]} />
     </Rough>
@@ -126,13 +127,14 @@ export const ShotHu = () => (
 /** Three hands from the cheat sheet. The whole sheet is too small to read here. */
 export const ShotGuide = () => (
   <Sheet colour={MINT}>
-    <Rough><Specks at={FAR} /><Tile x={90} y={640} turn={-24} size={0.6} kind={THREE_CHARACTERS} /></Rough>
-    <Cut file="guide" crop={[212, 287, 620, 385]} x={1346} y={560} width={1040} turn={2} round={12} />
+    <Rough><Specks at={FAR} /><Tile x={1846} y={634} turn={24} size={0.6} kind={THREE_CHARACTERS} /></Rough>
+    <Cut file="guide" crop={[212, 287, 620, 385]} x={576} y={560} width={1040} turn={-2} round={12} />
     <Rough>
-      <Tile x={300} y={860} turn={-9} size={1.12} kind={ONE_BAMBOO} />
-      <Tile x={600} y={900} turn={14} size={0.86} kind={FIVE_CIRCLES} />
-      <Title lines={['NEW TO', 'MAHJONG?']} x={400} y={80} size={170} tilt={-5} grow={1.05} />
-      <Strip x={430} y={560} width={620} colour={RED}>Cheat sheet inside</Strip>
+      <Tile x={1620} y={860} turn={9} size={1.12} kind={ONE_BAMBOO} />
+      <Tile x={1316} y={900} turn={-14} size={0.86} kind={FIVE_CIRCLES} />
+      <Title lines={['JUMP', 'RIGHT IN!']} x={1514} y={60} size={216} tilt={5} grow={0.86} />
+      <Strip x={1400} y={522} width={500} turn={2} size={56} colour={RED}>New to mahjong?</Strip>
+      <Strip x={1480} y={616} width={560} turn={2} size={56}>We'll show you how</Strip>
     </Rough>
   </Sheet>
 );
