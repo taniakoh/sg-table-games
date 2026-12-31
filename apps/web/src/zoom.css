@@ -1,10 +1,10 @@
 /* A tile on the table, held up large beside itself while the mouse is over it. It lies over everything on the table and lets clicks through. */
 .zoom {
-  --wide: 60px;
+  --wide: 60px; --deep: 5px;
   position: fixed; z-index: 3; box-sizing: border-box; width: var(--wide); height: calc(var(--wide) * 1.3); padding: 2px 2px 8px;
   border-radius: 10px; background: var(--face); pointer-events: none;
   /* The same tile as in your hand, higher off the table */
-  box-shadow: inset 0 -5px 0 var(--jade), inset 0 -7px 0 #b9cbc1, inset 0 1px 0 #fff, 0 0 0 1px #06201b59, 3px 6px 5px #06201b80, 6px 14px 20px #06201b8c;
+  box-shadow: var(--back), 0 0 0 1px #06201b59, 3px 6px 5px #06201b80, 6px 14px 20px #06201b8c;
   animation: held-up 0.1s ease-out;
 }
 .zoom .face { height: 100%; }

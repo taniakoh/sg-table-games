@@ -37,9 +37,7 @@
   --quiet: #3e5047;
   --ivory: #f8fbf9;
   --jade: #2f8a68;
-  /* A smooth face, a lit top edge, then a jade back */
   --face: linear-gradient(150deg, #fdfffe 30%, #e4ede7);
-  --back: inset 0 -2px 0 var(--jade), inset 0 -3px 0 #b9cbc1, inset 0 1px 0 #fff;
   --ink: #22262a;
   --accent: #c2412a;
   /* Time is nearly up */
@@ -221,19 +219,23 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .figure { width: 0.8em; height: 1.05em; margin: 0.06em 0 0.04em; }
 .tile .face:has(.figure) .symbol { width: 1em; height: 1em; }
 .picture { width: 100%; height: 100%; }
-/* Above the 2px of jade at the bottom of a small tile */
-.pattern { width: var(--small); height: calc(var(--small) * 1.3 - 2px); }
+/* Above the jade at the bottom of a small tile */
+.pattern { width: var(--small); height: calc(var(--small) * 1.3 - var(--deep)); }
+
+/* One body for every tile, in your hand, on the table and held up large: a lit top edge, a smooth face, then a jade back `--deep` thick. */
+.tile, .hand button, .zoom { --back: inset 0 calc(var(--deep) * -1) 0 var(--jade), inset 0 calc(var(--deep) * -1.4) 0 #b9cbc1, inset 0 1px 0 #fff; }
 
 .tile {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   min-width: var(--small); height: calc(var(--small) * 1.3);
-  /* Ivory on a jade back, seen from slightly above */
-  padding-bottom: 2px; border-radius: calc(var(--small) * 0.17); background: var(--face); box-shadow: var(--back), var(--tile-shadow);
+  /* As thick for its size as a tile in your hand */
+  --deep: calc(var(--small) * 0.09);
+  padding-bottom: var(--deep); border-radius: calc(var(--small) * 0.17); background: var(--face); box-shadow: var(--back), var(--tile-shadow);
   font-size: calc(var(--small) * 0.52);
 }
 /* Winds, dragons and animals have no number, so their picture fills the tile. */
 .tile .face:not(:has(.figure)) { font-size: 1.55em; }
-.tile.back { background: var(--jade); box-shadow: inset 0 -2px 0 var(--ivory), var(--tile-shadow); }
+.tile.back { background: var(--jade); box-shadow: inset 0 calc(var(--deep) * -1) 0 var(--ivory), var(--tile-shadow); }
 .tile.latest { outline: 2px solid var(--text); outline-offset: 1px; }
 .tile.marked { box-shadow: var(--back), 0 0 0 3px var(--mark), 0 0 0 5px var(--light); }
 
@@ -435,8 +437,6 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .your-turn .plate { position: relative; z-index: 1; border-radius: 14px; box-shadow: 0 3px 0 #06201b, 0 6px 10px #06201b66; animation: pop 0.35s ease-out; }
 .your-turn .prompt { font-size: 22px; color: var(--glow); white-space: nowrap; }
 .your-turn .hand button { animation: lift 0.4s calc(var(--i) * 25ms) ease-out; }
-/* While you wait, your tiles are a little darker, so that you see them light up. */
-.resting .hand button { filter: brightness(0.84) saturate(0.85); }
 @keyframes glow { 0% { opacity: 0; } 25% { opacity: 1; } 55% { opacity: 0.35; } 100% { opacity: 1; } }
 @keyframes pop { from { transform: scale(0.9); opacity: 0; } }
 /* Time is nearly up: the edge of the screen turns red, then the sign shakes once a second. */
@@ -444,9 +444,6 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .plate.yours:has(.clock.last) { animation: shake 1s linear infinite; }
 @keyframes shake { 0%, 36%, 100% { translate: 0; } 6%, 18%, 30% { translate: -4px; } 12%, 24% { translate: 4px; } }
 @keyframes lift { 40% { translate: 0 -9px; } }
-
-/* What has been thrown matters less than what is happening now. */
-.discards .tile:not(.latest, .marked) { filter: brightness(0.93) saturate(0.8); }
 
 .prompt { font-family: var(--loud); font-size: 17px; line-height: 1.2; }
 /* A player's picture and name stand out from the words round them. A very long name is cut short. */
@@ -534,9 +531,10 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .hand button {
   /* An equal share of the row, for 14 tiles and the space before the drawn one. */
   flex: 0 0 clamp(var(--least, 44px), calc((100% - 13 * var(--gap) - var(--drawn)) / 14), 72px);
+  --deep: 5px;
   height: 62px; min-width: 0; padding: 1px 1px 7px; border-radius: 9px;
-  background: var(--face); box-shadow: inset 0 -5px 0 var(--jade), inset 0 -7px 0 #b9cbc1, inset 0 1px 0 #fff, 1px 3px 2px #06201b80, 3px 7px 9px #06201b66; font-size: 28px;
-  transition: transform 0.1s, translate 0.12s ease-out, filter 0.2s;
+  background: var(--face); box-shadow: var(--back), 1px 3px 2px #06201b80, 3px 7px 9px #06201b66; font-size: 28px;
+  transition: transform 0.1s, translate 0.12s ease-out;
 }
 /* The tile under the mouse lifts half as far as a picked one. */
 @media (hover: hover) {
@@ -551,7 +549,7 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
   .hand button:not([aria-pressed='true']):hover::after { bottom: -4px; }
 }
 .hand button.drawn { margin-left: var(--drawn); }
-.hand button[aria-pressed='true'] { transform: translateY(-8px); box-shadow: inset 0 -5px 0 var(--jade), 0 0 0 3px var(--mark); }
+.hand button[aria-pressed='true'] { transform: translateY(-8px); box-shadow: var(--back), 0 0 0 3px var(--mark); }
 .hand button .face { height: 100%; }
 /* Why the tile you tried to throw stays. The words pop up a little above it, float away and fade, and never pass the edge of the screen. */
 .refused { position: absolute; z-index: 2; bottom: calc(100% + 26px); left: clamp(104px, var(--x), 100% - 104px); width: 0; display: flex; justify-content: center; pointer-events: none; }
