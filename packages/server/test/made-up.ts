@@ -10,6 +10,8 @@ export const TIMINGS: Timings = {
   turn: 20_000, claim: 15_000, ready: 30_000, look: 20_000, opening: 9_000, deal: 2_000, bot: [1_000, 1_000], pause: [500, 500],
   hold: 5_000, exit: 1_000, empty: 600_000, silent: 75_000,
 };
+/** More than any whole game needs */
+const MOST_WAKES = 20_000;
 type Brain = (view: PlayerView) => Action | null;
 /** Never claims, and otherwise discards the first tile it can. */
 export const passive: Brain = (v) => v.legal.find((a) => a.type === 'pass') ?? v.legal.find((a) => a.type === 'discard') ?? null;
@@ -123,14 +125,17 @@ export class MadeUpTable {
   /** Lets time pass, waking the table whenever it asked to be. */
   pass(ms: number) {
     const until = this.now + ms;
-    while (this.wakeAt !== null && this.wakeAt <= until) this.wake();
+    for (let i = 0; this.wakeAt !== null && this.wakeAt <= until; i++) {
+      if (i > MOST_WAKES) throw new Error('The table keeps asking to be woken');
+      this.wake();
+    }
     this.now = until;
   }
 
   /** Wakes the table until this is true. */
   until(done: () => boolean, what: string) {
     for (let i = 0; !done(); i++) {
-      if (this.wakeAt === null || i > 20_000) throw new Error(`Never got to ${what}`);
+      if (this.wakeAt === null || i > MOST_WAKES) throw new Error(`Never got to ${what}`);
       this.wake();
     }
   }
@@ -186,8 +191,6 @@ export function played(at: MadeUpTable, people: number): Guest[] {
 /** Plays to the end of this hand, then stops. */
 export function playHand(at: MadeUpTable, guests: Guest[]) {
   for (const g of guests) g.brain = passive;
-  at.pass(0);
-  // Nudges people who were already waiting to move.
   at.until(() => ['hand-over', 'game-over'].includes(guests[0].game.phase), 'the end of the hand');
   for (const g of guests) g.brain = null;
 }

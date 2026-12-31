@@ -22,3 +22,12 @@ it('accepts rules from a page opened before bots had levels', () => {
   const { bots: _, ...old } = usual;
   expect(parseMessage(JSON.stringify({ type: 'lobby', op: 'rules', settings: old }))).toEqual({ type: 'lobby', op: 'rules', settings: usual });
 });
+
+it('refuses rules that are not among the options, and drops anything extra', () => {
+  const parse = (settings: unknown) => parseMessage(JSON.stringify({ type: 'lobby', op: 'rules', settings }));
+  for (const bad of [
+    null, {}, { ...usual, turn: 1 }, { ...usual, claim: null }, { ...usual, rules: { ...usual.rules, minTai: 9 } },
+    { ...usual, rules: { minTai: 1 } }, { ...usual, rules: { ...usual.rules, winds: '1' } }, { ...usual, bots: 'expert' }, { ...usual, bots: null },
+  ]) expect(parse(bad), JSON.stringify(bad)).toBeNull();
+  expect(parse({ ...usual, extra: 1, rules: { ...usual.rules, extra: 1 } })).toEqual({ type: 'lobby', op: 'rules', settings: usual });
+});

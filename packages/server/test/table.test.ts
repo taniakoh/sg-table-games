@@ -1,7 +1,8 @@
+/** What only a real server can show: sockets, storage and the alarm. `made-up.ts` runs the rest without one. */
+import { once } from 'node:events';
+import { WebSocket as Browser } from 'ws';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { botAction } from '@sg-table-games/mahjong';
-import { keenOnKongs, Player, type Received } from '../scripts/player.js';
-import type { Snapshot } from '../src/messages.js';
+import { keenOnKongs, Player } from '../scripts/player.js';
 import { begin, startServer, type Server } from './server.js';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -18,7 +19,7 @@ describe('messages and seats', () => {
     const p = new Player(server.url.href, server.newTable());
     await p.open();
     const bad = [
-      'nonsense', 'null', '[]', '{"type":"cheat"}', '{"type":"lobby","op":"sit","seat":4}', '{"type":"lobby","op":"sit"}',
+      'nonsense', 'null', '[]', '{"type":"cheat"}', '{"type":"lobby","op":"sit","seat":4}', '{"type":"lobby","op":"sit"}', '{"type":"lobby","op":"show"}',
       '{"type":"action","id":"a","version":0,"action":{"type":"discard"}}',
       '{"type":"action","id":"a","version":0,"action":{"type":"chi","tiles":[1]}}',
       '{"type":"action","id":"","version":0,"action":{"type":"hu"}}',
@@ -73,50 +74,6 @@ describe('messages and seats', () => {
     for (const p of players) p.close();
   });
 
-  it('shows a visitor without a seat no game', async () => {
-    const id = server.newTable();
-    const [me] = await server.seated(id, 1);
-    await begin([me]);
-    const visitor = await new Player(server.url.href, id).join();
-    expect(visitor.latest).toMatchObject({ game: null, table: { you: null } });
-    me.close();
-    visitor.close();
-  });
-
-  it('accepts a claim answer after somebody else has answered the same claim', async () => {
-    const players = await server.seated(server.newTable(), 4);
-    let found = false;
-    await begin(players);
-    for (let i = 0; i < 3000 && !found; i++) {
-      const before = Math.max(...players.map(version));
-      const waiting = players.filter((p) => p.latest!.game!.legal.length);
-      const claiming = players[0].latest!.game!.phase === 'claim';
-      if (claiming && waiting.length > 1) {
-        // Passing keeps the claim open while anybody else has still to answer.
-        for (const p of waiting.slice(0, -1)) p.act({ type: 'pass' }, before);
-        const last = waiting.at(-1)!;
-        await Promise.all(waiting.slice(0, -1).map((p) => p.until(() => version(p) > before, 'its answer')));
-        expect(version(last)).toBe(before);
-        last.act({ type: 'pass' }, before);
-        await last.until(() => version(last) > before, 'the claim to settle');
-        expect(last.log.filter((m) => m.type === 'error')).toEqual([]);
-        found = true;
-        break;
-      }
-      if (players[0].latest!.game!.phase === 'hand-over') {
-        for (const p of players) p.send({ type: 'lobby', op: 'ready' });
-      } else {
-        // Avoid claims so that more discards are seen.
-        const p = waiting[0];
-        p.act(p.latest!.game!.legal.find((a) => a.type === 'pass') ?? discardOf(p));
-      }
-      await Promise.all(players.map((p) => p.until(() => version(p) > before, 'the next move')));
-      if (players[0].latest!.game!.phase === 'game-over') await begin(players);
-    }
-    expect(found).toBe(true);
-    for (const p of players) p.close();
-  }, 60_000);
-
   it('gives a player their seat and hand back after a reload', async () => {
     const id = server.newTable();
     const players = await server.seated(id, 4);
@@ -149,63 +106,6 @@ describe('messages and seats', () => {
     await Promise.all(players.map((p) => p.until(() => p.latest!.game!.phase === 'game-over', 'the end of the game', 60_000)));
     for (const p of players) p.close();
   }, 90_000);
-});
-
-describe('the opening of a hand', () => {
-  const OPENING = 1_500;
-  const DEAL = 700;
-  let server: Server;
-  beforeAll(async () => { server = await startServer({ opening: OPENING, deal: DEAL }); }, 60_000);
-  afterAll(() => server?.close());
-
-  it('gives everyone the same roll and costs the dealer no time, but does not hold them up', async () => {
-    const players = await server.seated(server.newTable(), 4);
-    await begin(players);
-    const { game, deadline, now } = players[0].latest!;
-    expect(game!.dice).toHaveLength(2);
-    expect(game!.dealer).toBe((game!.dice![0] + game!.dice![1] - 1) % 4);
-    for (const p of players) expect(p.latest!.game).toMatchObject({ dice: game!.dice, dealer: game!.dealer });
-    expect(deadline! - now).toBeGreaterThan(60_000 + OPENING - 500);
-
-    const mover = inTurn(players);
-    const before = version(mover);
-    mover.act(discardOf(mover));
-    await mover.until(() => version(mover) > before, 'the discard', 1_000);
-    // Only the first move gets the extra time.
-    expect(mover.latest!.deadline! - mover.latest!.now).toBeLessThanOrEqual(60_000);
-    for (const p of players) p.close();
-  }, 30_000);
-
-  it('gives the first move of a later hand its own, shorter time', async () => {
-    const players = await server.seated(server.newTable(), 4);
-    for (const p of players) p.brain = botAction;
-    await begin(players);
-    const me = players[0];
-    const next = () => me.log.find((m): m is Received & Snapshot => m.type === 'events'
-      && m.events.some((e) => e.type === 'hand-started') && m.game!.handNumber > 0 && m.game!.phase === 'turn');
-    await me.until(() => !!next(), 'the next hand', 60_000);
-    const { deadline, now } = next()!;
-    expect(deadline! - now).toBeGreaterThan(60_000 + DEAL - 300);
-    expect(deadline! - now).toBeLessThanOrEqual(60_000 + DEAL);
-    for (const p of players) p.close();
-  }, 70_000);
-
-  it('is over before a bot moves', async () => {
-    // Bots hold three seats, so a bot deals first at most tables.
-    for (let i = 0; i < 12; i++) {
-      const [me] = await server.seated(server.newTable(), 1);
-      await begin([me]);
-      const { game } = me.latest!;
-      if (game!.dealer === 0) { me.close(); continue; }
-      const began = performance.now();
-      const before = version(me);
-      await me.until(() => version(me) > before, 'the bot');
-      expect(performance.now() - began).toBeGreaterThan(OPENING - 300);
-      me.close();
-      return;
-    }
-    throw new Error('No bot dealt first in 12 games');
-  }, 60_000);
 });
 
 describe('the pause after a discard', () => {
@@ -244,16 +144,83 @@ describe('the pause after a discard', () => {
   }, 30_000);
 });
 
-describe('timers', () => {
+describe('connections that end', () => {
+  const EXIT = 700, SILENT = 1_500;
   let server: Server;
-  beforeAll(async () => { server = await startServer({ turn: 60, claim: 40, ready: 50 }); }, 60_000);
+  beforeAll(async () => { server = await startServer({ hold: 300, exit: EXIT, silent: SILENT, empty: 1_500 }); }, 60_000);
   afterAll(() => server?.close());
+  const seats = (p: Player) => p.latest!.table.seats;
 
-  it('plays on for people who do nothing, and starts the next hand without them', async () => {
-    const players = await server.seated(server.newTable(), 4);
-    await begin(players);
-    await players[0].until(() => (players[0].latest!.game!.handNumber) > 0, 'the second hand', 50_000);
-    expect(players[0].log.filter((m) => m.type === 'error')).toEqual([]);
-    for (const p of players) p.close();
+  /** Joins as this player over a socket that can close the way a browser does when its page goes. */
+  async function browser(id: string, token: string) {
+    const ws = new Browser(`${server.url.href.replace(/^http/, 'ws')}ws/${id}`);
+    await once(ws, 'open');
+    ws.send(JSON.stringify({ type: 'join', token, instanceId: id }));
+    return ws;
+  }
+
+  it('gives up the seat of someone who closed the game, but not of someone who still has another tab', async () => {
+    const id = server.newTable();
+    const [here, gone] = await server.seated(id, 2);
+    await begin([here, gone]);
+    const pings = setInterval(() => { for (const p of [here, gone]) if (!p.dropped) p.sendRaw('ping'); }, 300);
+    const ws = await browser(id, gone.token);
+    await once(ws, 'message');
+    gone.close();
+    await wait(100);
+    expect(seats(here)[1].connected).toBe(true);
+    ws.close(1001);
+    await here.until(() => !seats(here)[1].connected, 'the exit');
+    // Longer than the hold for a lost connection, which would have let a bot play without taking the seat
+    expect(seats(here)[1]).toMatchObject({ bot: false });
+    await here.until(() => seats(here)[1].bot, 'the bot', EXIT + 1_000);
+    expect(seats(here)[1].left).toEqual(expect.any(String));
+    clearInterval(pings);
+    here.close();
+  }, 30_000);
+
+  it('counts one that dies without closing as dropped, and does not affect anyone who still answers', async () => {
+    const [dead, here] = await server.seated(server.newTable(), 2);
+    dead.pinging = false;
+    const pings = setInterval(() => here.sendRaw('ping'), 300);
+    await begin([dead, here]);
+    await here.until(() => seats(here)[0].away, 'the silence to be noticed');
+    await wait(SILENT + 300);
+    expect(here.dropped).toBe(false);
+    expect(dead.dropped).toBe(true);
+    clearInterval(pings);
+    here.close();
+    dead.close();
+  }, 30_000);
+
+  it('are forgotten with the table once everyone has been gone too long', async () => {
+    const id = server.newTable();
+    const [me] = await server.seated(id, 1);
+    await begin([me]);
+    me.close();
+    await wait(3_000);
+    await me.reconnect();
+    expect(me.latest).toMatchObject({ game: null, table: { you: null, playing: false } });
+    me.close();
+  }, 30_000);
+});
+
+describe('a phone that lost its signal', () => {
+  it('is told of a move made for it since its old connection last said anything', async () => {
+    const server = await startServer({ turn: 1_000 });
+    try {
+      const id = server.newTable();
+      const players = await server.seated(id, 4);
+      await begin(players);
+      const mover = inTurn(players);
+      const other = players.find((p) => p !== mover)!;
+      const before = version(other);
+      await other.until(() => version(other) > before, 'their time to run out');
+      const back = await new Player(server.url.href, id, mover.token).join();
+      expect(back.latest!.table.playedForYou).toBe(true);
+      for (const p of [...players, back]) p.close();
+    } finally {
+      await server.close();
+    }
   }, 60_000);
 });
