@@ -306,7 +306,7 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .player { min-width: 0; min-height: 0; }
 /* A large picture in front of a slim name plate */
 .player header { --avatar: 42px; display: flex; align-items: center; width: fit-content; max-width: 100%; }
-.portrait { position: relative; z-index: 1; isolation: isolate; flex: none; }
+.portrait { position: relative; z-index: 2; isolation: isolate; flex: none; }
 .player .avatar { box-shadow: 0 0 0 2px var(--light), 1px 3px 6px #06201b80; }
 .player.active .avatar { box-shadow: 0 0 0 2px var(--pill); }
 /* Runs down round whoever everyone is waiting for */
@@ -317,11 +317,15 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
   font: 700 12px/18px var(--plain); text-align: center;
 }
 .wind.dealer { background: var(--go); color: var(--light); }
-.about {
-  min-width: 0; margin-left: calc(var(--avatar) * -0.5); padding: 3px 10px 4px calc(var(--avatar) * 0.5 + 7px); border-radius: 0 11px 11px 0;
+.about { min-width: 0; margin-left: calc(var(--avatar) * -0.5); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; }
+.about strong {
+  position: relative; z-index: 1; max-width: 100%; padding: 3px 10px 4px calc(var(--avatar) * 0.5 + 7px); border-radius: 0 11px 11px 0;
   background: var(--painted), var(--pill); color: var(--light); box-shadow: var(--lift);
-}
-.about strong { display: block; font-family: var(--loud); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  font-family: var(--loud); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Their points, on a white price tag hanging from the name sign. They change during a hand if gangs and animals pay at once. */
+.under { display: flex; align-items: center; gap: 5px; max-width: 100%; padding-left: calc(var(--avatar) * 0.5 + 8px); }
+.under b { flex: none; position: relative; z-index: 1; margin-top: -3px; padding: 0 6px 1px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--light); color: var(--ink); box-shadow: 1px 2px 0 var(--ink); font: 12px/1.2 var(--loud); rotate: -2deg; font-variant-numeric: tabular-nums; }
+.under .owing { color: var(--red); }
 .tally { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 6px; list-style: none; font-variant-numeric: tabular-nums; }
 /* Flowers, seasons and animals stay on the table beside whoever drew them. */
 .bonus { display: flex; flex-wrap: wrap; gap: 3px; }
@@ -348,10 +352,11 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .player.right { grid-area: right; flex-direction: row-reverse; }
 /* Down the sides the name goes under the picture. */
 .player.left header, .player.right header { flex: none; flex-direction: column; width: var(--who); }
-.player.left .about, .player.right .about { max-width: 100%; margin: 5px 0 0; padding: 2px 6px 3px; border-radius: 10px; text-align: center; }
-.player.left .about strong, .player.right .about strong { font-size: 11px; }
+.player.left .about, .player.right .about { max-width: 100%; margin: 5px 0 0; justify-items: center; }
+.player.left .about strong, .player.right .about strong { padding: 2px 6px 3px; border-radius: 10px; font-size: 11px; }
+.player:is(.left, .right) .under { padding: 0; }
 /* In front of their tiles, which a long name reaches */
-.player:is(.left, .right) .status { position: absolute; z-index: 1; margin-top: 84px; max-width: var(--side); }
+.player:is(.left, .right) .status { position: absolute; z-index: 1; margin-top: 112px; max-width: var(--side); }
 .line { display: flex; gap: 6px; }
 .line > * { flex: none; }
 .player.left .line, .player.right .line { --far: calc(var(--n) * var(--held) * 0.86 * var(--lean)); flex-direction: column; align-items: flex-start; min-width: 0; }
@@ -366,8 +371,9 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .player.far .line { position: relative; top: var(--drop); flex: none; align-items: flex-end; gap: 8px; }
 .player.far .shown { flex-wrap: nowrap; }
 .player.far .bonus:not(.many) { --small: 24px; }
-/* Part of their name, because below it are their tiles */
-.player.far .status { margin: 0; padding: 0; border-radius: 0; background: none; line-height: 1.35; color: var(--dim); }
+/* Beside their points, because below are their tiles */
+.player.far .status { min-width: 0; margin: 0; padding: 0 6px; line-height: 1.35; }
+.player.far:has(.status) header { max-width: 230px; }
 
 /* Tiles other players hold, standing up as one wall: a thin ivory edge on their owner's side, and jade backs towards the table */
 .rack { display: flex; flex: none; border-radius: 3px; box-shadow: 1px 4px 5px #06201b99; }
@@ -823,14 +829,16 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .table .table-top { --inset: calc(146px - 21vh) 74px -37px; }
   .top { --who: 100px; --side: 262px; --pool: clamp(150px, 16vw, 190px); --middle: 94px; gap: 8px 12px; }
   .player header { --avatar: 64px; }
-  .about { padding: 6px 18px 6px calc(var(--avatar) * 0.5 + 10px); border-radius: 0 14px 14px 0; }
+  .about strong { padding: 5px 18px 6px calc(var(--avatar) * 0.5 + 10px); border-radius: 0 14px 14px 0; }
   .player.far { --drop: 27px; }
   .discards.far { --hang: 22px; }
-  .player.far header { max-width: 260px; }
+  .player.far:nth-child(n) header { max-width: 260px; }
   .player.far .bonus:not(.many) { --small: 32px; }
   .player .bonus.many:nth-child(n) { --small: 22px; max-width: calc(4 * 24px); }
   .bonus.many:has(> :nth-child(9)):nth-child(n) { max-width: calc(6 * 24px); }
-  .player:is(.left, .right) .status { margin-top: 118px; }
+  .under { padding-left: calc(var(--avatar) * 0.5 + 12px); }
+  .under b { padding: 2px 9px 3px; font-size: 15px; }
+  .player:is(.left, .right) .status { margin-top: 152px; }
   .wind { min-width: 24px; border-radius: 12px; font-size: 15px; line-height: 24px; }
   .about strong, .player:is(.left, .right) .about strong { font-size: 16px; }
   .mine { min-height: 66px; }
@@ -881,7 +889,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .hand { --gap: 2px; --drawn: 6px; }
   .top { --who: 68px; --side: 158px; --pool: 84px; --middle: 62px; gap: 4px; }
   .player header { --avatar: 38px; }
-  .about { padding-right: 9px; padding-left: calc(var(--avatar) * 0.5 + 7px); }
+  .about strong { padding-right: 9px; padding-left: calc(var(--avatar) * 0.5 + 7px); }
   .player { --small: 20px; }
   .player:is(.left, .right) .bonus { gap: 1px; margin: 0; }
   .player:is(.left, .right) .bonus.many { --small: 14px; }
@@ -937,8 +945,9 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player:is(.left, .right) header { --avatar: 40px; flex-direction: row; width: fit-content; max-width: 100%; }
   /* Clear of the menu button in the corner */
   .player.right header { align-self: flex-end; max-width: calc(100% - 50px); margin-right: 50px; }
-  .player:is(.left, .right) .about { margin: 0 0 0 calc(var(--avatar) * -0.5); padding: 3px 9px 4px calc(var(--avatar) * 0.5 + 6px); border-radius: 0 11px 11px 0; text-align: left; }
-  .player:is(.left, .right) .about strong { font-size: 12px; }
+  .player:is(.left, .right) .about { margin: 0 0 0 calc(var(--avatar) * -0.5); justify-items: start; }
+  .player:is(.left, .right) .about strong { padding: 3px 9px 4px calc(var(--avatar) * 0.5 + 6px); border-radius: 0 11px 11px 0; font-size: 12px; }
+  .player:is(.left, .right) .under { padding-left: calc(var(--avatar) * 0.5 + 8px); }
   /* In a row of its own, so that it covers no tiles. The wall closes up to make room. */
   .player:is(.left, .right) .status { position: static; flex: none; align-self: flex-start; margin: 0; max-width: 100%; }
   .player.right .status { align-self: flex-end; }
@@ -957,6 +966,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player.far { --small: 24px; --drop: 5px; --held: 13px; gap: 8px; padding: 0; }
   .player.far .bonus:not(.many) { --small: inherit; }
   .player.far header { --avatar: 40px; min-width: 76px; max-width: 150px; }
+  .player.far:has(.status) header { max-width: 215px; }
   .player.far .line { gap: 6px; }
 
   .top > .plate:nth-child(n) {
@@ -991,10 +1001,11 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .top { --side: 120px; gap: 4px; }
   .player:is(.left, .right) { --small: 18px; }
   .player:is(.left, .right) header, .player.far header { --avatar: 34px; }
-  .player.right header { min-height: 44px; }
+  /* It may reach past its side of the table, towards the middle, or the menu button leaves a name no room. */
+  .player.right header { width: max-content; min-height: 44px; max-width: 100%; }
   .player.far { --small: 20px; --held: 10px; }
   .player.far header { min-width: 66px; max-width: 104px; }
-  .player.far:has(.status) header { max-width: 154px; }
+  .player.far:has(.status) header { max-width: 200px; }
   .mine { gap: 6px; }
   .mine > .bonus { --small: 22px; }
   .mine > .shown { --small: 23px; gap: 6px; }

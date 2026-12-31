@@ -270,7 +270,7 @@ function Rack({ name, count }: { name: string; count: number }) {
 
 interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; /** Shown while everyone waits for this player */ timer: ReactNode }
 
-/** One side of the table: who sits there and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
+/** One side of the table: who sits there, their points and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
 function Player({ place, table, seat, timer }: PlayerProps) {
   const info = table.seats[seat.seat];
   const status = seatNote(info);
@@ -290,7 +290,10 @@ function Player({ place, table, seat, timer }: PlayerProps) {
         </span>
         <div className="about">
           <strong>{seat.seat === table.you ? 'You' : name}</strong>
-          {place === 'far' && note}
+          <div className="under">
+            <b className={seat.points < 0 ? 'owing' : undefined} role="img" aria-label={`${seat.points} points`} title={`${seat.points} points`}>{seat.points}</b>
+            {place === 'far' && note}
+          </div>
         </div>
       </header>
       {place !== 'far' && note}
