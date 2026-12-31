@@ -2,34 +2,69 @@
 
 <div align="center">
 
-![SG Table Games. Mahjong tiles, playing cards and red dice are scattered around the title.](docs/listing/cover.png)
+[![Deploy][deploy-shield]][deploy-url]
+[![Issues][issues-shield]][issues-url]
+[![Licence][licence-shield]](LICENSE)
 
-# SG Table Games
+<img src="docs/listing/cover.png" alt="SG Table Games. Mahjong tiles, playing cards and red dice are scattered around the title.">
 
-Singapore mahjong for four, played in your Discord call.
+<h1>SG Table Games</h1>
 
-[How to run it](#getting-started) · [Game rules](docs/mahjong-spec.md) · [Report a bug or suggest something](https://github.com/taniakoh/sg-table-games/issues)
+<p>
+  <strong>Singapore mahjong for four, played in your Discord call.</strong>
+  <br>
+  Bring your friends and your house rules. Bots fill the empty seats.
+</p>
+
+<p>
+  <a href="docs/mahjong-spec.md"><strong>Read the game rules »</strong></a>
+  <br>
+  <br>
+  <a href="#getting-started">Run it yourself</a>
+  ·
+  <a href="https://github.com/taniakoh/sg-table-games/issues/new">Report a bug</a>
+  ·
+  <a href="https://github.com/taniakoh/sg-table-games/issues/new">Suggest something</a>
+</p>
 
 </div>
 
 <details>
-<summary>Contents</summary>
-
-1. [About the game](#about-the-game)
-2. [Getting started](#getting-started)
-3. [Playing in Discord](#playing-in-discord)
-4. [Project layout](#project-layout)
-5. [Roadmap](#roadmap)
-6. [Licence](#licence)
-7. [Credits](#credits)
-
+<summary>Table of contents</summary>
+<ol>
+  <li>
+    <a href="#about-the-game">About the game</a>
+    <ul>
+      <li><a href="#built-with">Built with</a></li>
+    </ul>
+  </li>
+  <li>
+    <a href="#getting-started">Getting started</a>
+    <ul>
+      <li><a href="#what-you-need">What you need</a></li>
+      <li><a href="#installation">Installation</a></li>
+      <li><a href="#other-commands">Other commands</a></li>
+    </ul>
+  </li>
+  <li><a href="#playing-in-discord">Playing in Discord</a></li>
+  <li><a href="#project-layout">Project layout</a></li>
+  <li><a href="#roadmap">Roadmap</a></li>
+  <li><a href="#licence">Licence</a></li>
+  <li><a href="#credits">Credits</a></li>
+</ol>
 </details>
 
 ## About the game
 
-Open the game in a voice channel, take a seat and press Start. Draw flowers and animals, build your hand and race your friends to call hu. The game counts the tai for you.
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%"><img src="docs/listing/lobby.png" width="200" alt="A cup of kopi on a kopitiam table"><br><strong>Take a seat</strong><br>Open the game in a voice channel and press Start.</td>
+    <td align="center" valign="top" width="33%"><img src="docs/listing/mahjong.png" width="200" alt="Three mahjong tiles with the cat in front"><br><strong>Build your hand</strong><br>Draw flowers and animals. Chi, pong and gang.</td>
+    <td align="center" valign="top" width="33%"><img src="docs/listing/hu.png" width="200" alt="The word hu above three Hong Zhong tiles"><br><strong>Call hu</strong><br>The game counts the tai for you.</td>
+  </tr>
+</table>
 
-- **Bots take any empty seats.** They also play for you if your connection drops, until you come back.
+- **Bots take any empty seats.** Choose Easy, Normal or Hard. They also play for you if your connection drops, until you come back.
 - **Your own house rules.** The host sets them before the first hand.
 - **Claims you can see.** Every chi, pong and gang shows the tiles it would make before you choose.
 - **A how-to-play guide** inside the game, for friends who are new to mahjong.
@@ -38,16 +73,26 @@ Open the game in a voice channel, take a seat and press Start. Draw flowers and 
 
 ### Built with
 
-- [TypeScript](https://www.typescriptlang.org/)
-- [React](https://react.dev/) and [Vite](https://vite.dev/) for the client
-- [Cloudflare Workers and Durable Objects](https://developers.cloudflare.com/durable-objects/) for the server
-- [Discord Embedded App SDK](https://github.com/discord/embedded-app-sdk) to run inside a call
+[![TypeScript][typescript-shield]][typescript-url]
+[![React][react-shield]][react-url]
+[![Vite][vite-shield]][vite-url]
+[![Vitest][vitest-shield]][vitest-url]
+[![Node.js][node-shield]][node-url]
+[![Cloudflare Workers][cloudflare-shield]][cloudflare-url]
+[![Discord Embedded App SDK][discord-shield]][discord-url]
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Getting started
 
-You can play in a browser on your own computer, with no Discord or Cloudflare account. You need [Node.js](https://nodejs.org/) 22 or newer.
+You can play in a browser on your own computer, with no Discord or Cloudflare account.
+
+### What you need
+
+- [Node.js](https://nodejs.org/) 22 or newer, which includes npm
+- [Git](https://git-scm.com/)
+
+### Installation
 
 1. Clone the repo and install its packages.
 
@@ -126,3 +171,24 @@ Copyright © 2026 taniakoh. All rights reserved. This project is not open source
 Full terms and the changes made: [sounds and music](apps/web/public/sounds-licence.txt), [fonts](apps/web/public/fonts-licence.txt).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- Badges -->
+[deploy-shield]: https://img.shields.io/github/actions/workflow/status/taniakoh/sg-table-games/deploy.yml?branch=main&style=for-the-badge&label=deploy
+[deploy-url]: https://github.com/taniakoh/sg-table-games/actions/workflows/deploy.yml
+[issues-shield]: https://img.shields.io/github/issues/taniakoh/sg-table-games?style=for-the-badge&color=1F6B52
+[issues-url]: https://github.com/taniakoh/sg-table-games/issues
+[licence-shield]: https://img.shields.io/badge/licence-all_rights_reserved-555555?style=for-the-badge
+[typescript-shield]: https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white
+[typescript-url]: https://www.typescriptlang.org/
+[react-shield]: https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB
+[react-url]: https://react.dev/
+[vite-shield]: https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white
+[vite-url]: https://vite.dev/
+[vitest-shield]: https://img.shields.io/badge/Vitest-34495E?style=for-the-badge&logo=vitest&logoColor=white
+[vitest-url]: https://vitest.dev/
+[node-shield]: https://img.shields.io/badge/Node.js-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white
+[node-url]: https://nodejs.org/
+[cloudflare-shield]: https://img.shields.io/badge/Cloudflare_Workers-F38020?style=for-the-badge&logo=cloudflareworkers&logoColor=white
+[cloudflare-url]: https://developers.cloudflare.com/durable-objects/
+[discord-shield]: https://img.shields.io/badge/Discord_Activity-5865F2?style=for-the-badge&logo=discord&logoColor=white
+[discord-url]: https://github.com/discord/embedded-app-sdk
