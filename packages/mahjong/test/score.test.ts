@@ -10,26 +10,26 @@ const flower = (n: number) => 33 + n;
 const season = (n: number) => 37 + n;
 
 describe('test cases from the spec', () => {
-  it('half flush with a red dragon pong on a discard: 3 tai, discarder pays 16', () => {
+  it('half flush with a red dragon pong on a discard: 3 tai, discarder pays 160', () => {
     const s = score('123d 456d 789d RRR 55d', '9d')!;
     expect(s.tai).toBe(3);
-    expect(winPayments(1, 0, s.tai, true)).toEqual([-16, 16, 0, 0]);
+    expect(winPayments(1, 0, s.tai, true)).toEqual([-160, 160, 0, 0]);
   });
-  it('ping hu self-drawn: 4 tai, each pays 16, winner gets 48', () => {
+  it('ping hu self-drawn: 4 tai, each pays 160, winner gets 480', () => {
     const s = score('123d 456b 678c 345c 99b', '8c', { selfDraw: true })!;
     expect(s.tai).toBe(4);
-    expect(winPayments(1, null, s.tai, true)).toEqual([-16, 48, -16, -16]);
+    expect(winPayments(1, null, s.tai, true)).toEqual([-160, 480, -160, -160]);
   });
-  it('lesser ping hu with the cat on a discard: 2 tai, discarder pays 8', () => {
+  it('lesser ping hu with the cat on a discard: 2 tai, discarder pays 80', () => {
     const s = score('123d 456b 678c 345c 99b', '8c', { bonus: [CAT] })!;
     expect(s.tai).toBe(2);
-    expect(winPayments(1, 0, s.tai, true)).toEqual([-8, 8, 0, 0]);
+    expect(winPayments(1, 0, s.tai, true)).toEqual([-80, 80, 0, 0]);
   });
-  it('full flush, all triplets: capped at 5, discarder pays 64', () => {
+  it('full flush, all triplets: capped at 5, discarder pays 640', () => {
     const s = score('111d 333d 555d 777d 99d', '7d', { melds: [] })!;
     expect(s.lines.reduce((n, l) => n + l.tai, 0)).toBe(6);
     expect(s.tai).toBe(5);
-    expect(winPayments(1, 0, s.tai, true)).toEqual([-64, 64, 0, 0]);
+    expect(winPayments(1, 0, s.tai, true)).toEqual([-640, 640, 0, 0]);
   });
   it('mixed sets and a flower that does not match the seat: 0 tai', () => {
     expect(score('123d 456b 777c 345c 99b', '7c', { bonus: [flower(4)] })!.tai).toBe(0);
@@ -37,7 +37,7 @@ describe('test cases from the spec', () => {
 });
 
 describe('win payouts', () => {
-  it.each([[1, 4, 2, 1, 2], [2, 8, 4, 2, 4], [3, 16, 8, 4, 8], [4, 32, 16, 8, 16], [5, 64, 32, 16, 32]])(
+  it.each([[1, 40, 20, 10, 20], [2, 80, 40, 20, 40], [3, 160, 80, 40, 80], [4, 320, 160, 80, 160], [5, 640, 320, 160, 320]])(
     '%i tai matches the spec table', (tai, shooter, off, others, self) => {
       expect(winPayments(0, 2, tai, true)).toEqual([shooter, 0, -shooter, 0]);
       expect(winPayments(0, 2, tai, false)).toEqual([off + 2 * others, -others, -off, -others]);
@@ -164,16 +164,16 @@ describe('names players read', () => {
 });
 
 describe('instant payouts', () => {
-  it('pays 2 for a pair, 4 if both were in the opening hand', () => {
-    expect(bonusPayouts([CAT, RAT], RAT, 0, [])).toEqual([{ reason: 'Cat and rat', each: 2 }]);
-    expect(bonusPayouts([CAT, RAT], RAT, 0, [CAT])).toEqual([{ reason: 'Cat and rat', each: 2 }]);
-    expect(bonusPayouts([CAT, RAT], RAT, 0, [CAT, RAT])).toEqual([{ reason: 'Cat and rat', each: 4 }]);
+  it('pays 20 for a pair, 40 if both were in the opening hand', () => {
+    expect(bonusPayouts([CAT, RAT], RAT, 0, [])).toEqual([{ reason: 'Cat and rat', each: 20 }]);
+    expect(bonusPayouts([CAT, RAT], RAT, 0, [CAT])).toEqual([{ reason: 'Cat and rat', each: 20 }]);
+    expect(bonusPayouts([CAT, RAT], RAT, 0, [CAT, RAT])).toEqual([{ reason: 'Cat and rat', each: 40 }]);
     expect(bonusPayouts([CAT, ROOSTER], ROOSTER, 0, [])).toEqual([]);
-    expect(bonusPayouts([flower(3), season(3)], season(3), 2, [])).toEqual([{ reason: 'Both own flowers', each: 2 }]);
+    expect(bonusPayouts([flower(3), season(3)], season(3), 2, [])).toEqual([{ reason: 'Both own flowers', each: 20 }]);
     expect(bonusPayouts([flower(3), season(3)], season(3), 1, [])).toEqual([]);
   });
   it('the fourth animal pays its pair and the full set', () => {
-    expect(bonusPayouts([CAT, RAT, ROOSTER, CENTIPEDE], CENTIPEDE, 0, []).map((p) => p.each)).toEqual([2, 4]);
+    expect(bonusPayouts([CAT, RAT, ROOSTER, CENTIPEDE], CENTIPEDE, 0, []).map((p) => p.each)).toEqual([20, 40]);
   });
 });
 

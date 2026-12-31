@@ -2,7 +2,7 @@ import type { PlayerView } from '@sg-table-games/mahjong';
 import { GREEN, RED, reseed, word } from './Print.js';
 
 /** This much won or lost in one hand is a lot: 4 tai for a shooter, or a zimo at 5. */
-const A_LOT = 32;
+const A_LOT = 320;
 
 const said = (text: string, colour: string) => {
   // Far enough apart that the thick side of one letter stays clear of the next

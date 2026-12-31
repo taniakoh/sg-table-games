@@ -323,12 +323,12 @@ const Paying: Topic = ({ settings: { rules } }) => (
     <table className="numbers">
       <thead><tr><th scope="col">You get</th><th scope="col">Each player pays</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Cat and rat, or rooster and centipede</th><td>2, or 4 if you were dealt both</td></tr>
-        <tr><th scope="row">Both your own flowers</th><td>2, or 4 if you were dealt both</td></tr>
-        <tr><th scope="row">All four animals</th><td>4 more, on top of the two pairs</td></tr>
-        <tr><th scope="row">All four flowers, or all four seasons</th><td>4</td></tr>
-        <tr><th scope="row">Gang that others can see</th><td>2</td></tr>
-        <tr><th scope="row">Concealed gang</th><td>4</td></tr>
+        <tr><th scope="row">Cat and rat, or rooster and centipede</th><td>20, or 40 if you were dealt both</td></tr>
+        <tr><th scope="row">Both your own flowers</th><td>20, or 40 if you were dealt both</td></tr>
+        <tr><th scope="row">All four animals</th><td>40 more, on top of the two pairs</td></tr>
+        <tr><th scope="row">All four flowers, or all four seasons</th><td>40</td></tr>
+        <tr><th scope="row">Gang that others can see</th><td>20</td></tr>
+        <tr><th scope="row">Concealed gang</th><td>40</td></tr>
       </tbody>
     </table>
     <p>Nobody pays for a gang that somebody hu on.</p>

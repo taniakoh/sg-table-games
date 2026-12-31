@@ -88,15 +88,15 @@ Tai add up, then stop at the table’s limit (5 by default). Published Singapore
 
 ### Win payouts
 
-The unit doubles with each tai: 1, 2, 4, 8, 16. Tables with a higher limit keep doubling.
+The unit is 10 points at 1 tai and doubles with each tai: 10, 20, 40, 80, 160. Tables with a higher limit keep doubling.
 
 | Tai | Shooter on: discarder pays | Shooter off: discarder / others each | Zimo (自摸): everyone pays |
 | --- | --- | --- | --- |
-| 1 | 4 | 2 / 1 | 2 |
-| 2 | 8 | 4 / 2 | 4 |
-| 3 | 16 | 8 / 4 | 8 |
-| 4 | 32 | 16 / 8 | 16 |
-| 5 | 64 | 32 / 16 | 32 |
+| 1 | 40 | 20 / 10 | 20 |
+| 2 | 80 | 40 / 20 | 40 |
+| 3 | 160 | 80 / 40 | 80 |
+| 4 | 320 | 160 / 80 | 160 |
+| 5 | 640 | 320 / 160 | 320 |
 
 ### Instant payouts
 
@@ -104,12 +104,12 @@ These are paid at once by each of the other three players, whoever wins the hand
 
 | Event | Each player pays |
 | --- | --- |
-| Cat and rat, or rooster and centipede | 2 (4 if both were dealt in the opening hand) |
-| Both flowers matching the seat | 2 (4 if both were dealt in the opening hand) |
-| All four animals | 4, on top of the two pairs |
-| Full set of flowers or seasons | 4 |
-| Exposed gang | 2 |
-| Concealed gang | 4 |
+| Cat and rat, or rooster and centipede | 20 (40 if both were dealt in the opening hand) |
+| Both flowers matching the seat | 20 (40 if both were dealt in the opening hand) |
+| All four animals | 40, on top of the two pairs |
+| Full set of flowers or seasons | 40 |
+| Exposed gang | 20 |
+| Concealed gang | 40 |
 
 A robbed gang pays nothing, so its payout waits until the claim window closes.
 
@@ -117,10 +117,10 @@ A robbed gang pays nothing, so its payout waits until the claim window closes.
 
 | Hand | Tai | Result with shooter on |
 | --- | --- | --- |
-| Mixed suit with a Hong Zhong pong, won on a discard | 2 + 1 = 3 | Discarder pays 16 |
-| Ping hu, no bonus tiles, self-drawn | 4 | Each player pays 16, winner gets 48 |
-| Chou ping hu with the cat, won on a discard | 1 + 1 = 2 | Discarder pays 8 |
-| Pure suit, pong pong hu, won on a discard | 4 + 2 = 6, capped at 5 | Discarder pays 64 |
+| Mixed suit with a Hong Zhong pong, won on a discard | 2 + 1 = 3 | Discarder pays 160 |
+| Ping hu, no bonus tiles, self-drawn | 4 | Each player pays 160, winner gets 480 |
+| Chou ping hu with the cat, won on a discard | 1 + 1 = 2 | Discarder pays 80 |
+| Pure suit, pong pong hu, won on a discard | 4 + 2 = 6, capped at 5 | Discarder pays 640 |
 | Mixed sets, one flower that does not match the seat | 0 | Hu is not offered |
 
 ## House rules

@@ -1,5 +1,5 @@
 import { rollDice, shuffledWall } from './random.js';
-import { bonusPayouts, scoreWin, winPayments, type Score } from './score.js';
+import { POINT_UNIT, bonusPayouts, scoreWin, winPayments, type Score } from './score.js';
 import { CAT, EAST, countKinds, isBonus, kindOf, type Kind, type Tile } from './tiles.js';
 import {
   DEFAULT_RULES, IllegalAction, SEATS,
@@ -239,7 +239,7 @@ function finishOwnKong(state: GameState, claim: PendingClaim, events: GameEvent[
   }
   state.interrupted = true;
   events.push({ type: 'kong', seat, meld: copyMeld(meld) });
-  instantPay(state, seat, meld.concealed ? 'Concealed gang' : 'Exposed gang', meld.concealed ? 4 : 2, events);
+  instantPay(state, seat, meld.concealed ? 'Concealed gang' : 'Exposed gang', (meld.concealed ? 4 : 2) * POINT_UNIT, events);
   draw(state, seat, true, events);
 }
 
@@ -347,7 +347,7 @@ function resolveClaim(state: GameState, events: GameEvent[]) {
   events.push({ type: 'claimed', seat: winner, meld: copyMeld(meld) });
   state.claim = null;
   if (action.type === 'kong') {
-    instantPay(state, winner, 'Exposed gang', 2, events);
+    instantPay(state, winner, 'Exposed gang', 2 * POINT_UNIT, events);
     draw(state, winner, true, events);
   } else {
     state.phase = 'turn';

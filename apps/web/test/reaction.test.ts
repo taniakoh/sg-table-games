@@ -6,13 +6,13 @@ describe('what you say when a hand ends', () => {
     you: 0, phase, seats: points.map((p) => ({ points: p })), result: payments ? { type: 'win', payments } : { type: 'draw' },
   } as never);
   it('goes by how much you won or lost', () => {
-    expect(hand([32, -32, 0, 0])).toBe('huat');
-    expect(hand([8, -8, 0, 0])).toBe('shiok');
-    expect(hand([-8, 8, 0, 0])).toBe('aiyo');
-    expect(hand([-32, 32, 0, 0])).toBe('alamak');
+    expect(hand([320, -320, 0, 0])).toBe('huat');
+    expect(hand([80, -80, 0, 0])).toBe('shiok');
+    expect(hand([-80, 80, 0, 0])).toBe('aiyo');
+    expect(hand([-320, 320, 0, 0])).toBe('alamak');
   });
   it('is lucky when somebody else shot, and bored when nobody won', () => {
-    expect(hand([0, -32, 32, 0])).toBe('heng');
+    expect(hand([0, -320, 320, 0])).toBe('heng');
     expect(hand(null)).toBe('sian');
   });
   it('goes by where you came once the game is over', () => {
