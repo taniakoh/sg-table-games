@@ -29,7 +29,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Guide.tsx`, `src/guide.css` | How to play: the guide, and the pointer to it for new players |
 | `src/Table.tsx` | Everyone's tiles, claim buttons and your hand |
 | `src/tap.ts` | What a tap on one of your tiles does: lift it, throw it, or say why not |
-| `src/Avatar.tsx` | A player's Discord picture, or a coloured initial |
+| `src/Avatar.tsx` | A player's Discord picture, a coloured initial, or "Bot" |
 | `src/Tile.tsx`, `src/Sets.tsx` | Tiles and claimed sets |
 | `src/AllHands.tsx` | Everyone's hands after a hand, once all have agreed |
 | `src/Leaving.tsx`, `src/leaving.css` | How one screen or panel gives way to the next: a picture of the old one fades over the new one |

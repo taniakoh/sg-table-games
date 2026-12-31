@@ -3,7 +3,7 @@ import type { Seat as SeatNumber } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import { Icon, IconButton } from './Icon.js';
-import { seatNote } from './names.js';
+import { BOTS, seatNote } from './names.js';
 import { Order } from './Order.js';
 
 /** Round the table in the order of play, as in the game. A seat keeps its side when you sit down, so nothing jumps. */
@@ -63,11 +63,11 @@ export function Seat({ seat, table, sit, leave }: Props) {
       {sit && <span className="trying"><Avatar seat={seat} info={{ ...info, ...me, bot: false }} /></span>}
     </>
   );
-  const label = playing ? `Take over from Bot ${seat + 1}` : `Sit in seat ${seat + 1}`;
+  const label = playing ? `Take over from ${BOTS[seat]}` : `Sit in seat ${seat + 1}`;
   return (
     <li className={`${PLACES[seat]}${seat === you || seat === waitingFor ? ' yours' : ''}${taken ? '' : ' free'}${sitter.sat ? ' sat' : ''}`}>
       {sit ? <button className="stool" aria-label={label} title={label} onClick={sit}>{inside}</button> : <span className="stool">{inside}</span>}
-      {taken && <span className="tag"><b>{info.bot ? `Bot ${seat + 1}` : info.name}</b>{note && <small>{note}</small>}</span>}
+      {taken && <span className="tag"><b>{info.bot ? BOTS[seat] : info.name}</b>{note && <small>{note}</small>}</span>}
       {seat === you && !playing && <IconButton icon="leave" label="Leave seat" className="get-up" onClick={leave} />}
       {seat === waitingFor && <IconButton icon="close" label="Stop waiting" className="get-up" onClick={leave} />}
       {info.name !== null && <Order key={info.name} seat={seat} fresh={open.current} />}

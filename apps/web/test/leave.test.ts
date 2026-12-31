@@ -38,11 +38,11 @@ describe('when someone has left', () => {
     changes: QUIET, table: left, game: { ...game, phase, result: { type: 'draw' } } as unknown as PlayerView, endsAt: null, hold: false, lobby: () => {},
   }));
   it('says so between hands, where you can leave too', () => {
-    expect(result('hand-over')).toMatch(/Bot 2<small[^>]*>Ben left/);
+    expect(result('hand-over')).toMatch(/Uncle Tan<small[^>]*>Ben left/);
     expect(result('hand-over')).toContain('Leave game');
   });
   it('ranks the bot at the end, where Back to lobby is the way out', () => {
-    expect(result('game-over')).toContain('Bot 2');
+    expect(result('game-over')).toContain('Uncle Tan');
     expect(result('game-over')).not.toContain('Ben left');
     expect(result('game-over')).not.toContain('Leave game');
   });
