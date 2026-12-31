@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { PlayerView, Seat } from '@sg-table-games/mahjong';
-import { unplayed } from './Bonus.js';
 import { EDGE, mix, type Spot } from './shuffle.js';
 import { play } from './sound.js';
 import './deal.css';
@@ -16,13 +15,6 @@ const HANDFULS = 16;
 export const LATE = 200;
 /** Must be shorter than the time the server adds: `opening` with the longest roll of the dice, and `deal` without. */
 export const lasts = (t: Times) => t.shuffle + (HANDFULS - 1) * t.apart + t.fly + t.turn;
-
-/** True if a hand has just begun in front of this player. `was` is null for someone who has only now joined or come back, and they see no deal. */
-export function justDealt(was: { game: PlayerView | null } | null, now: { game: PlayerView | null } | null): boolean {
-  const game = now?.game;
-  if (!was || !game || game.phase !== 'turn' || game.result || !unplayed(game)) return false;
-  return !was.game || was.game.phase === 'game-over' || was.game.handNumber !== game.handNumber;
-}
 
 /** Which tiles go to whom, in order: from the dealer round the table, four at a time and then what is left. */
 export function handfuls(dealer: Seat, counts: number[]): { seat: Seat; from: number; to: number }[] {

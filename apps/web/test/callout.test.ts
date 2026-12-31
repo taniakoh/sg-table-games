@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest';
 import { SEATS, apply, botAction, createGame, kindOf, viewFor, type PlayerView } from '@sg-table-games/mahjong';
-import { newCall, startOf, type Spots } from '../src/Callout.js';
+import { startOf, type Spots } from '../src/Callout.js';
+import { found } from '../src/changes.js';
+import { between, screen } from './watch.js';
+
+/** What someone who was there for both views is shown */
+const newCall = (was: PlayerView | null, now: PlayerView | null) => found(between(was, now), 'called')?.call ?? null;
 
 const pong = { type: 'pong', tiles: [124, 125, 127] };
 const chi = { type: 'chi', tiles: [12, 16, 20] };
@@ -10,8 +15,8 @@ const concealed = { ...gang, concealed: true };
 const hidden = { type: 'kong', tiles: [], concealed: true };
 /** A view from seat 0 in which each seat has shown these sets */
 const view = (melds: object[][], over: Partial<PlayerView> = {}) => ({
-  you: 0, handNumber: 0, result: null, latestDiscard: null, drawn: null,
-  seats: [0, 1, 2, 3].map((seat) => ({ seat, hand: null, melds: melds[seat] ?? [] })), ...over,
+  you: 0, handNumber: 0, phase: 'turn', turn: 1, legal: [], result: null, latestDiscard: null, drawn: null,
+  seats: [0, 1, 2, 3].map((seat) => ({ seat, hand: null, handCount: 13, bonus: [], discards: [], melds: melds[seat] ?? [] })), ...over,
 }) as unknown as PlayerView;
 
 it('calls out a pong for whoever made it, with the taken tile in the middle', () => {
@@ -39,6 +44,7 @@ it('says nothing for sets that were already there', () => {
 });
 
 it('says nothing to someone who just joined, or once the hand is over', () => {
+  expect(screen().see(view([[pong]])).facts).toEqual([]);
   expect(newCall(null, view([[pong]]))).toBeNull();
   expect(newCall(view([]), null)).toBeNull();
   expect(newCall(view([]), view([[pong]], { result: { type: 'draw' } }))).toBeNull();

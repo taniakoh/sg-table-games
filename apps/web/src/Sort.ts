@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { PlayerView, Tile } from '@sg-table-games/mahjong';
+import type { Changes } from './changes.js';
 import { SLIDE } from './fly.js';
 
 /** Milliseconds */
@@ -17,11 +18,9 @@ const yours = (view: PlayerView) => inOrder(view.seats[view.you].hand ?? [], vie
 
 /**
  * Which of your tiles stay in your hand while others join or leave it, and which one of them crosses the rest to its
- * sorted place. Null if your hand is the same. `was` is null for someone who has only now joined or come back.
+ * sorted place. Null if your hand is the same.
  */
-export function newSort(was: PlayerView | null, now: PlayerView): { stay: Tile[]; crosses: Tile | null } | null {
-  // The deal has its own animation.
-  if (!was || was.handNumber !== now.handNumber || now.result) return null;
+export function newSort(was: PlayerView, now: PlayerView): { stay: Tile[]; crosses: Tile | null } | null {
   const before = yours(was), after = yours(now);
   if (before.length === after.length && before.every((t, i) => t === after[i])) return null;
   const stay = after.filter((t) => before.includes(t));
@@ -33,24 +32,21 @@ export function newSort(was: PlayerView | null, now: PlayerView): { stay: Tile[]
 interface Place { x: number; y: number }
 
 /** Slides the tiles in your hand to their new places whenever it changes: apart for a new tile, and closed up once some have left. */
-export function useSorting(board: RefObject<HTMLElement | null>, game: PlayerView) {
-  // What the last live view showed, and where each of your tiles lay in a hand this wide
-  const known = useRef<{ game: PlayerView; places: Map<Tile, Place>; width: number } | null>(null);
+export function useSorting(board: RefObject<HTMLElement | null>, game: PlayerView, changes: Changes) {
+  /** Where each of your tiles lay before this change, in a hand this wide */
+  const known = useRef<{ places: Map<Tile, Place>; width: number } | null>(null);
   const sliding = useRef<Animation[]>([]);
 
-  // After every render, because the connection can drop without the game changing
   useLayoutEffect(() => {
-    if (board.current!.closest('fieldset:disabled')) { known.current = null; return; }
     const was = known.current;
-    if (was?.game === game) return;
     const row = board.current!.querySelector<HTMLElement>('.hand')!;
     const buttons = [...row.querySelectorAll<HTMLElement>(':scope > button')];
     // Where they lie in the layout, which a tile that is still sliding does not change
     const places = new Map(yours(game).map((t, i) => [t, { x: buttons[i].offsetLeft, y: buttons[i].offsetTop }]));
     const width = row.offsetWidth;
-    known.current = { game, places, width };
+    known.current = { places, width };
 
-    const sort = newSort(was?.game ?? null, game);
+    const sort = changes.before && newSort(changes.before, game);
     if (!was || !sort) return;
     // Your hand has changed again, so the last slide is over at once.
     sliding.current.forEach((a) => a.cancel());
@@ -73,7 +69,7 @@ export function useSorting(board: RefObject<HTMLElement | null>, game: PlayerVie
         { transform: 'translateY(0)', zIndex: 2 },
       ], 'linear');
     });
-  });
+  }, [board, game, changes]);
 
   useEffect(() => () => sliding.current.forEach((a) => a.cancel()), []);
 }

@@ -1,5 +1,6 @@
 import { kindName, kindOf, type Action, type PlayerView, type Seat, type Tile } from '@sg-table-games/mahjong';
 import type { ErrorCode, Progress, SeatInfo, Snapshot } from '@sg-table-games/server/messages';
+import type { Changes } from './changes.js';
 
 export const WINDS = ['East', 'South', 'West', 'North'];
 
@@ -43,33 +44,22 @@ export function waitingFor(seats: SeatInfo[]): string {
 export const roundName = ({ prevailingWind, handNumber }: Progress) => `${WINDS[prevailingWind]} round, hand ${handNumber + 1}`;
 
 /** What a screen reader says when people come and go. Everyone else sees it by their names. */
-export function peopleNews(was: Snapshot['table'], now: Snapshot['table']): string {
-  const news: string[] = [];
-  // Starting or ending a game fills or empties the seats, which is not people coming and going.
-  if (was.playing === now.playing) {
-    now.seats.forEach((s, i) => {
-      const old = was.seats[i];
-      if (i === now.you || i === was.you) return;
-      const bot = `Bot ${i + 1}`;
-      if (s.name !== null && s.name === old.name) {
-        if (s.away && !old.away) news.push(`A bot is playing for ${s.name}.`);
-        else if (!s.connected && old.connected) news.push(`${s.name} is away.`);
-        else if (s.connected && !old.connected) news.push(`${s.name} is back.`);
-      } else if (s.name !== null) {
-        news.push(old.bot ? `${s.name} has taken over from ${bot}.` : `${s.name} sat down.`);
-      } else if (s.left !== null && s.left !== old.left) {
-        news.push(`${s.left} left. A bot is playing for them.`);
-      } else if (old.name !== null && !s.bot) {
-        news.push(`${old.name} got up.`);
-      }
-      if (s.bot && s.next !== old.next && i !== now.waitingFor && i !== was.waitingFor) {
-        news.push(s.next ? `${s.next} takes over from ${bot} next hand.` : `${old.next} is not waiting for a seat any more.`);
-      }
-    });
+export const peopleNews = ({ facts }: Changes): string => facts.map((f) => {
+  if (f.type === 'host') return 'You are the host now.';
+  if (f.type !== 'person') return '';
+  const { name } = f, bot = `Bot ${f.seat + 1}`;
+  switch (f.news) {
+    case 'away': return `${name} is away.`;
+    case 'bot plays': return `A bot is playing for ${name}.`;
+    case 'back': return `${name} is back.`;
+    case 'sat': return `${name} sat down.`;
+    case 'took over': return `${name} has taken over from ${bot}.`;
+    case 'left': return `${name} left. A bot is playing for them.`;
+    case 'got up': return `${name} got up.`;
+    case 'next': return `${name} takes over from ${bot} next hand.`;
+    case 'not next': return `${name} is not waiting for a seat any more.`;
   }
-  if (now.youHost && !was.youHost) news.push('You are the host now.');
-  return news.join(' ');
-}
+}).filter(Boolean).join(' ');
 
 /** Everyone agreed to show their tiles, so the view holds all four hands. */
 export const handsShown = (game: PlayerView) => !!game.result && game.seats.every((s) => !!s.hand);

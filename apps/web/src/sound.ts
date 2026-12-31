@@ -1,35 +1,23 @@
-import type { PlayerView } from '@sg-table-games/mahjong';
-import { handsShown } from './names.js';
+import { found, type Call, type Changes } from './changes.js';
 
 /** Tiles, and the food in the lobby, play recordings listed in public/sounds-licence.txt. The rest is made here from noise and tones. */
-export type Shout = 'chi' | 'pong' | 'gang' | 'hu';
+type Shout = Call['type'];
 export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'count' | 'dealer' | 'shuffle' | 'deal' | 'flip' | 'touch';
 
-/** The set someone has just made. A gang can also grow out of a pong that was already there. */
-function setMade(was: PlayerView, now: PlayerView): Shout | null {
-  for (const [i, { melds }] of now.seats.entries()) {
-    const made = melds.find((m, j) => m.type !== was.seats[i].melds[j]?.type);
-    if (made) return made.type === 'kong' ? 'gang' : made.type;
-  }
-  return null;
-}
-
-/** What to play when the view changes. Everything here can also be seen on the table. */
-export function cuesFor(was: PlayerView | null, now: PlayerView | null): Cue[] {
-  if (!was || !now) return [];
-  // The only thing that changes without a move
-  if (was.version === now.version) return handsShown(now) && !handsShown(was) ? ['flip'] : [];
-  if (now.result) return was.result ? [] : [now.result.type === 'win' ? 'hu' : 'draw'];
-  if (was.result) return [];
+/** What to play when something happens. Everything here can also be seen on the table. */
+export function cuesFor(changes: Changes): Cue[] {
+  // The deal has its own sounds.
+  if (found(changes, 'began')) return [];
   const cues: Cue[] = [];
-  const made = setMade(was, now);
-  if (made) cues.push(made);
-  else if (now.latestDiscard !== null && now.latestDiscard !== was.latestDiscard) cues.push('discard');
-  const yours = (g: PlayerView) => g.phase === 'turn' && g.turn === g.you;
-  // Your turn also starts straight after you pass. After you take a tile it needs no chime, because you just moved.
-  if (now.legal.length && yours(now)) {
-    if (!was.legal.length || (!yours(was) && !made)) cues.push('turn');
-  } else if (now.legal.length && !was.legal.length) cues.push('choice');
+  const called = found(changes, 'called')?.call.type;
+  if (called) cues.push(called);
+  for (const f of changes.facts) {
+    // A shout covers the tile thrown and the hands shown with it, but you still hear that you have a move.
+    if (f.type === 'threw' && !called) cues.push('discard');
+    else if (f.type === 'tied') cues.push('draw');
+    else if (f.type === 'opened' && !called) cues.push('flip');
+    else if (f.type === 'move') cues.push(f.kind);
+  }
   return cues;
 }
 

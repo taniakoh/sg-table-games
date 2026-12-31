@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_RULES, SEATS, createGame, viewFor, type GameState } from '@sg-table-games/mahjong';
 import type { SeatInfo, Snapshot } from '@sg-table-games/server/messages';
 import { handOrder, winningSets } from '../src/AllHands.js';
+import { QUIET } from '../src/changes.js';
 import { HandResult } from '../src/HandResult.js';
 import { announcement } from '../src/names.js';
 import { cuesFor } from '../src/sound.js';
+import { between } from './watch.js';
 
 const seat = (name: string, more: Partial<SeatInfo> = {}): SeatInfo =>
   ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, host: false, ...more });
@@ -16,7 +18,7 @@ const people = (...agreed: boolean[]) => tableOf(...['Ann', 'Ben', 'Cat'].map((n
 const dealt = createGame({}, '1'.padStart(64, '0')).state;
 const draw: GameState = { ...dealt, phase: 'hand-over', result: { type: 'draw' } };
 const show = (table: Snapshot['table'], state: GameState, all: boolean) =>
-  renderToStaticMarkup(createElement(HandResult, { table, game: viewFor(state, 0, all), endsAt: null, hold: false, lobby: () => {} }));
+  renderToStaticMarkup(createElement(HandResult, { changes: QUIET, table, game: viewFor(state, 0, all), endsAt: null, hold: false, lobby: () => {} }));
 const tilesIn = (html: string) => html.split('role="img" aria-label=').length - 1;
 
 describe('agreeing to show hands', () => {
@@ -64,9 +66,8 @@ describe('everyone\'s hands', () => {
   });
   it('are heard and announced once, when they turn over', () => {
     const [hidden, shown] = [viewFor(draw, 0), viewFor(draw, 0, true)];
-    expect(cuesFor(hidden, shown)).toEqual(['flip']);
-    expect(cuesFor(shown, shown)).toEqual([]);
-    expect(cuesFor(null, shown)).toEqual([]);
+    expect(cuesFor(between(hidden, shown))).toEqual(['flip']);
+    expect(cuesFor(between(shown, shown))).toEqual([]);
     expect(announcement(people(), hidden)).toBe('');
     expect(announcement(people(), shown)).toContain('hands are shown');
     expect(SEATS.every((s) => shown.seats[s].hand)).toBe(true);

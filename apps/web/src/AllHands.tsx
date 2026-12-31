@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { HandResult, PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
-import { handsShown, playerName } from './names.js';
+import { found, type Changes } from './changes.js';
+import { playerName } from './names.js';
 import { Sets } from './Sets.js';
 import { SmallTile } from './Tile.js';
 
@@ -54,10 +55,9 @@ export function AllHands({ table, game, flip }: { table: Snapshot['table']; game
   );
 }
 
-/** True if this hand was first seen with the others face down */
-export function useFlip(game: PlayerView): boolean {
-  const shown = handsShown(game);
-  const hidden = useRef<number | null>(null);
-  useLayoutEffect(() => { if (!shown) hidden.current = game.handNumber; }, [shown, game.handNumber]);
-  return shown && hidden.current === game.handNumber;
+/** True if this hand's tiles were turned over while you watched */
+export function useFlip(game: PlayerView, changes: Changes): boolean {
+  const [flipped, setFlipped] = useState<number | null>(null);
+  if (flipped !== game.handNumber && found(changes, 'opened')) setFlipped(game.handNumber);
+  return flipped === game.handNumber;
 }

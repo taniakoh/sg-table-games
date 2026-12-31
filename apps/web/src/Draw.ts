@@ -1,20 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import type { PlayerView, Seat } from '@sg-table-games/mahjong';
+import type { PlayerView, Tile } from '@sg-table-games/mahjong';
+import { found, type Changes } from './changes.js';
 import { SLIDE, hide } from './fly.js';
 import { play } from './sound.js';
 
 /** Milliseconds. Yours comes from the middle of the table and turns over on the way. Everyone else's slides in from nearby. */
 const YOURS = 380;
 const THEIRS = 260;
-
-/** Who has just taken a tile from the wall, if anyone. `was` is null for someone who has only now joined or come back. */
-export function newDraw(was: PlayerView | null, now: PlayerView): Seat | null {
-  // The deal has its own animation.
-  if (!was || was.handNumber !== now.handNumber || now.result) return null;
-  if (now.drawn !== null) return now.drawn === was.drawn ? null : now.you;
-  // A claim also leaves someone with a tile to throw, but it does not add one to their hand.
-  return now.seats.find((s) => s.seat !== now.you && s.handCount === was.seats[s.seat].handCount + 1)?.seat ?? null;
-}
 
 /** Where each player's new tile slides in from: the side of the wall that faces the middle */
 const FROM = { right: '-26px 0', far: '0 22px', left: '26px 0' };
@@ -57,32 +49,26 @@ function deliver(board: HTMLElement, tile: HTMLElement): () => void {
 }
 
 /** Brings each new tile from the wall to whoever drew it. */
-export function useDraws(board: RefObject<HTMLElement | null>, game: PlayerView) {
-  const known = useRef<PlayerView | null>(null);
-  const coming = useRef<(() => void) | null>(null);
+export function useDraws(board: RefObject<HTMLElement | null>, game: PlayerView, changes: Changes) {
+  const coming = useRef<{ tile: Tile; land: () => void } | null>(null);
 
-  // After every render, because the connection can drop without the game changing
   useLayoutEffect(() => {
-    if (board.current!.closest('fieldset:disabled')) { known.current = null; return; }
-    const was = known.current;
-    if (was === game) return;
-    known.current = game;
     // The game has moved on, so the last one is there at once.
-    if (was?.drawn !== game.drawn) coming.current?.();
-    const seat = newDraw(was, game);
-    if (seat === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const place = PLACES[(seat - game.you + 4) % 4];
+    if (coming.current && coming.current.tile !== game.drawn) coming.current.land();
+    const drew = found(changes, 'drew');
+    if (!drew || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const place = PLACES[(drew.seat - game.you + 4) % 4];
     if (place === 'near') {
       const tile = board.current!.querySelector<HTMLElement>('.hand > button.drawn');
       // The floating window shows no tiles.
-      if (tile?.offsetWidth) coming.current = deliver(board.current!, tile);
+      if (tile?.offsetWidth) coming.current = { tile: drew.tile!, land: deliver(board.current!, tile) };
       return;
     }
     const tile = board.current!.querySelector<HTMLElement>(`.player.${place} .rack .tile:last-child`);
     // It moves only after the delay, because `tileSpots` measures where it lies as soon as the table has changed.
     tile?.animate({ translate: [FROM[place], '0 0'] }, { delay: 1, duration: THEIRS, easing: SLIDE });
     tile?.animate({ opacity: [0, 1] }, { duration: 90, easing: 'ease-out' });
-  });
+  }, [board, game, changes]);
 
-  useEffect(() => () => coming.current?.(), []);
+  useEffect(() => () => coming.current?.land(), []);
 }

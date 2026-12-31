@@ -1,35 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import type { PlayerView } from '@sg-table-games/mahjong';
-import { FULL, LATE, SHORT, handfuls, inWall, justDealt, lasts } from '../src/Deal.js';
+import { FULL, LATE, SHORT, handfuls, inWall, lasts } from '../src/Deal.js';
 import { countTimes, rollLasts } from '../src/Dice.js';
-
-const SEAT = { discards: [], melds: [], bonus: [] };
-const at = (over: object) => ({
-  game: { handNumber: 0, phase: 'turn', result: null, latestDiscard: null, seats: [SEAT, SEAT, SEAT, SEAT], ...over } as unknown as PlayerView,
-});
-const lobby = { game: null };
-const over = at({ handNumber: 2, phase: 'hand-over', result: { type: 'draw' } });
-
-it('deals at the start of every hand to people who are there', () => {
-  expect(justDealt(lobby, at({}))).toBe(true);
-  expect(justDealt(over, at({ handNumber: 3 }))).toBe(true);
-  // Another game at the same table, even if the last one had a single hand
-  expect(justDealt(at({ phase: 'game-over', result: { type: 'draw' } }), at({}))).toBe(true);
-});
-
-it('does not deal to someone who joins or reconnects, or again in the same hand', () => {
-  expect(justDealt(null, at({}))).toBe(false);
-  expect(justDealt(null, at({ handNumber: 3 }))).toBe(false);
-  expect(justDealt(at({}), at({}))).toBe(false);
-  expect(justDealt(lobby, lobby)).toBe(false);
-});
-
-it('does not deal once somebody has moved, or if the hand ended while it was dealt', () => {
-  expect(justDealt(over, at({ handNumber: 3, latestDiscard: 5 }))).toBe(false);
-  expect(justDealt(over, at({ handNumber: 3, seats: [{ ...SEAT, melds: [{}] }] }))).toBe(false);
-  expect(justDealt(over, at({ handNumber: 3, phase: 'hand-over', result: { type: 'win' } }))).toBe(false);
-});
 
 it('goes round from the dealer, and gives everyone all their tiles', () => {
   const counts = [13, 13, 14, 13];

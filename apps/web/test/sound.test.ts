@@ -1,48 +1,36 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PlayerView } from '@sg-table-games/mahjong';
+import type { Call, Fact } from '../src/changes.js';
 import { cuesFor, pick, type Dish } from '../src/sound.js';
 
-const view = (over: Partial<PlayerView>): PlayerView => ({
-  version: 1, result: null, latestDiscard: null, legal: [], seats: [{ melds: [] }], ...over,
-} as unknown as PlayerView);
-const meld = (type: string) => [{ melds: [{ type, tiles: [] }] }] as unknown as PlayerView['seats'];
+const cues = (...facts: Fact[]) => cuesFor({ before: null, facts });
+const call = (type: Call['type']): Fact => ({ type: 'called', call: { seat: 1, type, tiles: [], last: 0, claimed: true } });
+const threw: Fact = { type: 'threw', seat: 1, tile: 5 };
+const turn: Fact = { type: 'move', kind: 'turn' }, choice: Fact = { type: 'move', kind: 'choice' };
 
 describe('sounds', () => {
-  it('stays quiet on joining, on a repeat of the same view and when a new hand is dealt', () => {
-    expect(cuesFor(null, view({}))).toEqual([]);
-    expect(cuesFor(view({ latestDiscard: 4 }), view({ latestDiscard: 5 }))).toEqual([]);
-    expect(cuesFor(view({ result: { type: 'draw' } as never }), view({ version: 2, legal: [{ type: 'pass' }] }))).toEqual([]);
+  it('stays quiet when nothing happened, and when a hand is dealt', () => {
+    expect(cues()).toEqual([]);
+    expect(cues({ type: 'began', roll: true }, { type: 'bonus', tiles: [136] }, turn)).toEqual([]);
   });
 
   it('plays a discard, and a light chime when it can be claimed', () => {
-    expect(cuesFor(view({}), view({ version: 2, latestDiscard: 5 }))).toEqual(['discard']);
-    expect(cuesFor(view({}), view({ version: 2, latestDiscard: 5, legal: [{ type: 'pass' }] }))).toEqual(['discard', 'choice']);
+    expect(cues(threw)).toEqual(['discard']);
+    expect(cues(threw, choice)).toEqual(['discard', 'choice']);
   });
 
-  it('rings a bell when your turn starts, also straight after you pass', () => {
-    const mine = { phase: 'turn', turn: 0, you: 0, legal: [{ type: 'discard', tile: 1 }] } as unknown as Partial<PlayerView>;
-    expect(cuesFor(view({}), view({ version: 2, ...mine }))).toEqual(['turn']);
-    expect(cuesFor(view({ phase: 'claim', legal: [{ type: 'pass' }] }), view({ version: 2, ...mine }))).toEqual(['turn']);
+  it('rings a bell when your turn starts', () => {
+    expect(cues({ type: 'drew', seat: 0, tile: 9 }, turn)).toEqual(['turn']);
   });
 
-  it('stays quiet when you take a tile, or gang on your own turn', () => {
-    const mine = { phase: 'turn', turn: 0, you: 0, legal: [{ type: 'discard', tile: 1 }] } as unknown as Partial<PlayerView>;
-    expect(cuesFor(view({ phase: 'claim', legal: [{ type: 'pass' }] }), view({ version: 2, ...mine, seats: meld('pong') }))).toEqual(['pong']);
-    expect(cuesFor(view(mine), view({ version: 2, ...mine, seats: meld('kong') }))).toEqual(['gang']);
+  it('has its own sound for each kind of set and for a hu, which covers the rest', () => {
+    for (const type of ['chi', 'pong', 'gang', 'hu'] as const) expect(cues(call(type), threw)).toEqual([type]);
+    expect(cues(call('gang'), choice)).toEqual(['gang', 'choice']);
+    expect(cues(call('hu'), { type: 'opened' })).toEqual(['hu']);
   });
 
-  it('has its own sound for each kind of set, also a pong that grows into a gang', () => {
-    for (const [type, cue] of [['chi', 'chi'], ['pong', 'pong'], ['kong', 'gang']]) {
-      expect(cuesFor(view({ latestDiscard: 5 }), view({ version: 2, seats: meld(type) }))).toEqual([cue]);
-    }
-    expect(cuesFor(view({ seats: meld('pong') }), view({ version: 2, seats: meld('kong') }))).toEqual(['gang']);
-    expect(cuesFor(view({ seats: meld('pong') }), view({ version: 2, seats: meld('pong'), latestDiscard: 5 }))).toEqual(['discard']);
-  });
-
-  it('plays the end of a hand once', () => {
-    const won = view({ version: 2, latestDiscard: 5, result: { type: 'win' } as never });
-    expect(cuesFor(view({}), won)).toEqual(['hu']);
-    expect(cuesFor(won, { ...won, version: 3 })).toEqual([]);
+  it('plays the end of a hand nobody won, and the hands turning over', () => {
+    expect(cues({ type: 'tied' })).toEqual(['draw']);
+    expect(cues({ type: 'opened' })).toEqual(['flip']);
   });
 
   it('never plays the same recording twice in a row, but can play every other one', () => {

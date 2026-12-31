@@ -3,6 +3,7 @@ import { SEATS, type Action, type PlayerView, type Seat, type SeatView, type Til
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import { Bonus, usePlacing } from './Bonus.js';
+import type { Changes } from './changes.js';
 import { Clock, TimeRing, WhenLeft } from './Countdown.js';
 import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
@@ -26,6 +27,8 @@ import { WINDS, actionName, playerName, roundName, seatNote, setTiles, tileName 
 interface Props {
   table: Snapshot['table'];
   game: PlayerView;
+  /** What just happened, for the animations */
+  changes: Changes;
   endsAt: number | null;
   waiting: boolean;
   act: (action: Action) => void;
@@ -34,15 +37,15 @@ interface Props {
   rolling?: boolean;
 }
 
-export function Table({ table, game, endsAt, waiting, act, leave, rolling = false }: Props) {
+export function Table({ table, game, changes, endsAt, waiting, act, leave, rolling = false }: Props) {
   /** The panel over the table */
   const [open, setOpen] = useState<'menu' | 'guide' | null>(null);
   const menu = useRef<HTMLButtonElement>(null);
   const board = useRef<HTMLElement>(null);
-  usePlacing(board, game, rolling);
-  useThrows(board, game);
-  useDraws(board, game);
-  useSorting(board, game);
+  usePlacing(board, game, changes, rolling);
+  useThrows(board, game, changes);
+  useDraws(board, game, changes);
+  useSorting(board, game, changes);
   useSignChange(board);
   useFit(() => [...board.current!.querySelectorAll<HTMLElement>('.discards')], game.seats.map((s) => s.discards.length).join());
   useEffect(markGuideSeen, []);

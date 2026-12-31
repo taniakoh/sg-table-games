@@ -3,9 +3,18 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_RULES, createGame, viewFor, type GameState, type PlayerView } from '@sg-table-games/mahjong';
 import type { SeatInfo, Snapshot } from '@sg-table-games/server/messages';
+import { QUIET } from '../src/changes.js';
 import { HandResult } from '../src/HandResult.js';
 import { Lobby } from '../src/Lobby.js';
-import { peopleNews, seatNote, waitingFor } from '../src/names.js';
+import { peopleNews as say, seatNote, waitingFor } from '../src/names.js';
+import { screen } from './watch.js';
+
+/** What is said to someone who was there for both */
+const peopleNews = (was: Snapshot['table'], now: Snapshot['table']) => {
+  const s = screen();
+  s.see(null, was);
+  return say(s.see(null, now));
+};
 
 // They read their setting from the browser.
 vi.mock('../src/Settings.js', () => ({ Settings: () => null }));
@@ -41,7 +50,7 @@ describe('between hands', () => {
   it('shows who is away and who is next', () => {
     const game = { ...viewFor(createGame({}, '1'.padStart(64, '0')).state, 0), phase: 'hand-over', result: { type: 'draw' } } as unknown as PlayerView;
     const table = tableOf([person('Ann', { ready: true }), person('Ben', { connected: false }), person('Cat', { connected: false, away: true }), bot({ next: 'Dan' })]);
-    const html = renderToStaticMarkup(createElement(HandResult, { table, game, endsAt: null, hold: false, lobby: () => {} }));
+    const html = renderToStaticMarkup(createElement(HandResult, { changes: QUIET, table, game, endsAt: null, hold: false, lobby: () => {} }));
     for (const text of ['>Away<', '>Away, bot playing<', '>Dan is next<', 'Waiting for Ben<']) expect(html).toContain(text);
   });
 
@@ -49,7 +58,7 @@ describe('between hands', () => {
     const state: GameState = { ...createGame({}, '1'.padStart(64, '0')).state, phase: 'hand-over', result: { type: 'draw' } };
     const seats = [person('Ann', { ready: true }), person('Ben', { connected: false }), person('Cat', { connected: false, away: true }), bot({ left: 'Dan' })];
     const show = (all: boolean) =>
-      renderToStaticMarkup(createElement(HandResult, { table: tableOf(seats), game: viewFor(state, 0, all), endsAt: Date.now() + 19_500, hold: false, lobby: () => {} }));
+      renderToStaticMarkup(createElement(HandResult, { changes: QUIET, table: tableOf(seats), game: viewFor(state, 0, all), endsAt: Date.now() + 19_500, hold: false, lobby: () => {} }));
     const always = ['You&#x27;re ready', 'Next hand in <b>20</b>', 'Waiting for Ben<', '>Away<', '>Away, bot playing<', '>Dan left<'];
     for (const text of [...always, 'If everyone agrees']) expect(show(false)).toContain(text);
     for (const text of [...always, 'class="all-hands"']) expect(show(true)).toContain(text);
@@ -88,10 +97,27 @@ describe('what a screen reader hears', () => {
     expect(says(ben, empty, { playing: false })).toBe('Ben got up.');
   });
   it('says nothing about seats when a game starts or ends', () => {
-    expect(peopleNews(tableOf([person('Ann'), ben, empty, empty], { playing: false }), tableOf([person('Ann'), ben, bot(), bot()]))).toBe('');
+    const before = tableOf([person('Ann'), ben, empty, empty], { playing: false }), during = tableOf([person('Ann'), empty, person('Cat'), bot()]);
+    expect(peopleNews(before, during)).toBe('');
+    expect(peopleNews(during, before)).toBe('');
+  });
+  it('says nothing about your own seat, or the one kept for you', () => {
+    const table = (me: SeatInfo) => tableOf([me, ben, bot(), bot()]);
+    expect(peopleNews(table(person('Ann', { connected: false })), table(person('Ann')))).toBe('');
+    const kept = (next: string | null, waitingFor: 2 | null) => tableOf([ben, person('Cat'), bot({ next }), bot()], { you: null, waitingFor });
+    expect(peopleNews(kept(null, null), kept('Ann', 2))).toBe('');
+    expect(peopleNews(kept('Ann', 2), kept(null, null))).toBe('');
+  });
+  it('says nothing about what changed during a drop', () => {
+    const s = screen();
+    s.see(null, tableOf([person('Ann'), ben, bot(), bot()]));
+    s.drop();
+    expect(s.see(null, tableOf([person('Ann'), gone, bot({ next: 'Cat' }), bot()], { youHost: true })).facts).toEqual([]);
   });
   it('tells a new host', () => {
     const seats = [person('Ann'), empty, empty, empty];
     expect(peopleNews(tableOf(seats, { playing: false }), tableOf(seats, { playing: false, youHost: true }))).toBe('You are the host now.');
+    const host = tableOf(seats, { playing: false, youHost: true });
+    expect(peopleNews(host, { ...host })).toBe('');
   });
 });

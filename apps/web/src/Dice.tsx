@@ -21,13 +21,6 @@ export function countTimes(total: number): number[] {
 /** How long it all takes. The longest roll, 12, and the deal after it must end before the server's `opening` time does. */
 export const rollLasts = (total: number) => countTimes(total).at(-1)! + TIMES.hold + TIMES.home;
 
-/** True if a game has just begun in front of this player. Someone who joins or comes back later does not see the roll. */
-export function justStarted(was: { game: PlayerView | null } | null, now: { game: PlayerView | null } | null): boolean {
-  const game = now?.game;
-  if (!was || !game?.dice || game.result || game.version !== 0) return false;
-  return was.game === null || was.game.phase === 'game-over';
-}
-
 const dealerText = (table: Snapshot['table'], dealer: Seat) =>
   dealer === table.you ? 'You deal first' : `${playerName(table, dealer)} deals first`;
 
