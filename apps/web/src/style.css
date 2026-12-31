@@ -348,8 +348,8 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .player.far .line { position: relative; top: var(--drop); flex: none; align-items: flex-end; gap: 8px; }
 .player.far .shown { flex-wrap: nowrap; }
 .player.far .bonus:not(.many) { --small: 24px; }
-/* Over the backs of their tiles, where it hides nothing you need to see */
-.player.far .status { position: absolute; z-index: 1; top: calc(100% - 10px); }
+/* Part of their name, because below it are their tiles */
+.player.far .status { margin: 0; padding: 0; border-radius: 0; background: none; line-height: 1.35; color: var(--dim); }
 
 /* Tiles other players hold, standing up as one wall: a thin ivory edge on their owner's side, and jade backs towards the table */
 .rack { display: flex; flex: none; border-radius: 3px; box-shadow: 1px 4px 5px #06201b99; }
@@ -910,8 +910,9 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player.right header { align-self: flex-end; max-width: calc(100% - 50px); margin-right: 50px; }
   .player:is(.left, .right) .about { margin: 0 0 0 calc(var(--avatar) * -0.5); padding: 3px 9px 4px calc(var(--avatar) * 0.5 + 6px); border-radius: 0 11px 11px 0; text-align: left; }
   .player:is(.left, .right) .about strong { font-size: 12px; }
-  .player:is(.left, .right) .status { margin-top: 42px; max-width: 100%; }
-  .player.right .status { right: 0; }
+  /* In a row of its own, so that it covers no tiles. The wall closes up to make room. */
+  .player:is(.left, .right) .status { position: static; flex: none; align-self: flex-start; margin: 0; max-width: 100%; }
+  .player.right .status { align-self: flex-end; }
   .player:is(.left, .right) .line { flex: 1; min-height: 0; gap: 4px; }
   .player:is(.left, .right) .bonus { margin: 0; }
   .player:is(.left, .right) .bonus:not(.many) { flex-wrap: nowrap; }
@@ -964,6 +965,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player.right header { min-height: 44px; }
   .player.far { --small: 20px; --held: 10px; }
   .player.far header { min-width: 66px; max-width: 104px; }
+  .player.far:has(.status) header { max-width: 154px; }
   .mine { gap: 6px; }
   .mine > .bonus { --small: 22px; }
   .mine > .shown { --small: 23px; gap: 6px; }
@@ -977,6 +979,13 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .near .order { --fx: 160%; --fy: 0%; translate: calc(-100% - 135px); }
 }
 @media (min-width: 664px) and (max-width: 720px) and (max-height: 430px) { .order svg + svg { display: none; } .far .order { translate: 150px; } .start svg { width: 210px; } .lobby h1 { font-size: 24px; } }
+
+/* The pointer to the guide hangs to the right here, and the name across the table stops short of it. */
+@media (min-width: 664px) and (max-height: 599px) {
+  .lobby .guide-button .pointer { right: auto; left: 0; }
+  .lobby .guide-button .pointer::before { right: auto; left: 16px; }
+  .lobby:has(.pointer) .far .tag { max-width: calc(50vw - var(--stool) / 2 - 214px); }
+}
 
 /* Discord's small floating window is too small to play in, and so is a phone held upright, so they only show whose turn it is. */
 .sideways, .sideways .phone { display: none; }
@@ -995,13 +1004,15 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .sideways { display: block; z-index: 3; position: absolute; inset: auto 0 14%; margin: 0 auto; width: fit-content; max-width: 100%; padding: 8px 18px 10px; border-radius: 16px; background: var(--painted), var(--pill); color: var(--light); box-shadow: var(--lift); font: 17px/1.35 var(--loud); text-align: center; }
 }
 @media (max-height: 260px) {
-  .lobby .actions, .corner, .avatar, .seating .table-top, .stool, .order, .get-up, .seats .free { display: none; }
+  .lobby .actions, .corner, .avatar, .seating .table-top, .stool, .order, button.get-up, .seats .free { display: none; }
+  /* Someone waiting needs to know how far the game is more than who is in it. */
+  .lobby.playing .seats { display: none; }
   .lobby { padding-top: 0; }
   /* There is no marble here to carve */
   .seat-sign { font-size: 28px; color: var(--light); text-shadow: 1px 2px 0 #06201bb3; }
   /* Only the names of who is here */
   .seating { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .lobby:not(.playing) .seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .seats li:nth-child(n) { display: block; }
   .seats li.free { display: none; }
   .seats li:nth-child(n) .tag { display: block; margin: 0; }
