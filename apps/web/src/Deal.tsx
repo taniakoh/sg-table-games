@@ -49,12 +49,14 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
     const times = game.handNumber === 0 ? FULL : SHORT;
     const tiles = HELD.map((selector) => [...document.querySelectorAll<HTMLElement>(`.table ${selector}`)]);
     const top = document.querySelector('.table .top')?.getBoundingClientRect();
-    const at = (seat: Seat) => tiles[(seat - you + 4) % 4];
     const moves: Animation[] = [];
     const timers: ReturnType<typeof setTimeout>[] = [];
     const animate = (el: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) => moves.push(el.animate(frames, options));
+    // Everything is measured before anything is added. In turns, the browser would lay the whole table out again for each tile.
+    const held = tiles.map((hand) => hand.map((real) => ({ real, spot: real.getBoundingClientRect() })));
+    const at = (seat: Seat) => held[(seat - you + 4) % 4]!;
     // The floating window shows no tiles.
-    if (!top || !tiles.some((t) => t[0]?.getBoundingClientRect().width)) {
+    if (!top || !held.some((hand) => hand[0]?.spot.width)) {
       timers.push(setTimeout(() => finish.current()));
       return () => timers.forEach(clearTimeout);
     }
@@ -64,6 +66,7 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
     const middle = { x: top.x + top.width / 2, y: top.y + top.height * 0.56 };
     // The heap is mixed in the middle of the marble itself, and no tile hangs over its edge.
     const slab = document.querySelector('.table .slab')?.getBoundingClientRect() ?? top;
+    const count = document.querySelector('.table .plate')?.getBoundingClientRect() ?? top;
     const lower = slab.y + slab.height / 2 - middle.y;
     const reach = { x: Math.min(top.width * 0.27, 330), y: Math.min(top.height * 0.29, (slab.height / 2 - small) / EDGE, 175) };
     // On a narrow table the wall is drawn smaller, to fit.
@@ -102,16 +105,15 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
       const leaves = times.shuffle + turn * times.apart;
       const lands = leaves + times.fly;
       timers.push(setTimeout(() => play('deal'), lands));
-      for (const real of at(seat).slice(from, to)) {
-        const spot = real.getBoundingClientRect();
+      for (const { real, spot } of at(seat).slice(from, to)) {
         const { back, straight } = shuffled(used++);
         const there = `translate(${spot.x + spot.width / 2 - middle.x}px, ${spot.y + spot.height / 2 - middle.y}px) rotate(0deg)`;
-        const held = `${there} scale(${spot.width / small}, ${spot.height / (small * 1.3)})`;
-        animate(back, [{ transform: straight }, { transform: held }], { delay: leaves, duration: times.fly, easing: 'cubic-bezier(0.25, 0.7, 0.35, 1)', fill: 'forwards' });
+        const lying = `${there} scale(${spot.width / small}, ${spot.height / (small * 1.3)})`;
+        animate(back, [{ transform: straight }, { transform: lying }], { delay: leaves, duration: times.fly, easing: 'cubic-bezier(0.25, 0.7, 0.35, 1)', fill: 'forwards' });
 
         const half = times.turn / 2;
         if (seat === you) {
-          animate(back, [{ transform: held }, { transform: `${there} scale(0, ${spot.height / (small * 1.3)})` }], { delay: landed, duration: half, easing: 'ease-in', fill: 'forwards' });
+          animate(back, [{ transform: lying }, { transform: `${there} scale(0, ${spot.height / (small * 1.3)})` }], { delay: landed, duration: half, easing: 'ease-in', fill: 'forwards' });
           animate(real, [{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'none', opacity: 1 }], { delay: landed + half, duration: half, easing: 'ease-out', fill: 'forwards' });
         } else {
           animate(back, [{ opacity: 0 }, { opacity: 0 }], { delay: lands, duration: 1, fill: 'forwards' });
@@ -120,7 +122,6 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
       }
     });
     // What is left of the wall shrinks into the little one on the plate, which counts it.
-    const count = document.querySelector('.table .plate')?.getBoundingClientRect() ?? top;
     const rest = `translate(${count.x + count.width / 2 - middle.x}px, ${count.y + count.height / 2 - middle.y}px) rotate(0deg) scale(0.4, 0.4)`;
     while (used < HEAP) {
       const { back, straight } = shuffled(used++);
