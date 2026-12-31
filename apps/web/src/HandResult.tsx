@@ -12,7 +12,7 @@ import { Sets } from './Sets.js';
 import { TableTop } from './TableTop.js';
 import { SmallTile } from './Tile.js';
 import { Why } from './Why.js';
-import { handsShown, playerName } from './names.js';
+import { handsShown, playerName, seatNote, waitingFor } from './names.js';
 import { pointsAt, startsAt, usePayout } from './points.js';
 import type { LobbyMessage } from './useTable.js';
 import './result.css';
@@ -108,6 +108,7 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
   const result = game.result!;
   const ms = usePayout(hold);
   const name = (seat: Seat) => playerName(table, seat);
+  const note = (seat: Seat) => seatNote(table.seats[seat]);
   const over = game.phase === 'game-over';
   const { best } = game;
   const shown = handsShown(game);
@@ -143,7 +144,10 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
             ) : (
               <div className="next-step">
                 <ReadyButton ready={ready} onClick={() => lobby({ type: 'lobby', op: 'ready' })} />
-                <p><strong>{ready ? "You're ready" : 'Ready'}</strong><NextHand endsAt={endsAt} /></p>
+                <p className={ready ? 'waiting' : undefined}>
+                  <strong>{ready ? "You're ready" : 'Ready'}</strong><NextHand endsAt={endsAt} />
+                  {ready && <span className="names">{waitingFor(table.seats)}</span>}
+                </p>
               </div>
             )}
             {table.you !== null && !shown && <Agree table={table} lobby={lobby} />}
@@ -163,7 +167,7 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
         <ol className="points" aria-label="Points">
           {seats.map((s) => (
             <li key={s.seat} className={s.seat === table.you ? 'yours' : undefined}>
-              <Avatar seat={s.seat} info={table.seats[s.seat]} /> <span>{s.seat === table.you ? 'You' : name(s.seat)}{!over && table.seats[s.seat].left && ` (${table.seats[s.seat].left} left)`}</span>
+              <Avatar seat={s.seat} info={table.seats[s.seat]} /> <span>{s.seat === table.you ? 'You' : name(s.seat)}{!over && note(s.seat) && <small className="note">{note(s.seat)}</small>}</span>
               {over ? <><small>{signed(s.points - game.rules.startingPoints)}</small><b>{s.points}</b></> : <Paid points={s.points} change={win?.payments[s.seat] ?? 0} ms={ms} />}
             </li>
           ))}

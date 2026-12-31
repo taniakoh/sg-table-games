@@ -21,4 +21,15 @@ https://bigsoundbank.com/ice-cubes-in-a-glass-1-s2123.html
 
 They are public domain (CC0). Changes made: cut into short clips, low rumble removed, faded out and set to one loudness.
 
+The background music is an original piece, played with recordings of real instruments from:
+
+Versilian Community Sample Library (dan tranh, vibraphone, piano, congas, claves, woodblock):
+https://github.com/sgossner/VCSL
+VSCO 2 Community Edition (violins, violas, cellos, double bass, flute):
+https://github.com/sgossner/VSCO-2-CE
+Shinyguitar by Karoryfer Samples (guitar):
+https://github.com/sfzinstruments/karoryfer.shinyguitar
+
+They are public domain (CC0). Changes made: single notes tuned, set to one loudness, and arranged into the piece.
+
 Every other sound is made by the game itself.

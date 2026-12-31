@@ -3,6 +3,7 @@ import type { Seat as SeatNumber } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import { Icon, IconButton } from './Icon.js';
+import { seatNote } from './names.js';
 import { Order } from './Order.js';
 
 /** Round the table in the order of play, as in the game. A seat keeps its side when you sit down, so nothing jumps. */
@@ -49,7 +50,11 @@ export function Seat({ seat, table, sit, leave }: Props) {
   const [sitter, setSitter] = useState({ name: info.name, sat: false });
   if (sitter.name !== info.name) setSitter({ name: info.name, sat: info.name !== null });
   const taken = info.bot || info.name !== null;
-  const note = seat === you ? 'You' : info.next ? (seat === waitingFor ? 'You are next' : `${info.next} is next`) : info.away ? 'Away, bot playing' : info.name && !info.connected ? 'Away' : null;
+  // The host only picks the rules, which nobody can do during a game.
+  const notes = [seat === you ? 'You' : null, info.host && !playing ? 'Host' : null, seat === waitingFor ? 'You are next' : seat === you ? null : seatNote(info)]
+    .filter((n) => n !== null && n !== '') as string[];
+  // Only the first starts with a capital, as in "Host, away". No name can come second, because nobody is next before a game.
+  const note = notes.map((n, i) => (i ? n.toLowerCase() : n)).join(', ');
   const inside = (
     <>
       <Stool />

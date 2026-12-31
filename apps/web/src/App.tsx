@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PlayerView } from '@sg-table-games/mahjong';
+import type { Snapshot } from '@sg-table-games/server/messages';
 import { unplayed } from './Bonus.js';
 import { Callout, newCall, startOf, tileSpots, type Call, type Spots } from './Callout.js';
 import { Deal, justDealt } from './Deal.js';
 import { Dice, justStarted, rollText } from './Dice.js';
-import { ERRORS, announcement } from './names.js';
+import { ERRORS, announcement, peopleNews } from './names.js';
 import { buzz, buzzFor } from './haptics.js';
 import { HandResult } from './HandResult.js';
+import { Leaving, wayBetween, type Screen } from './Leaving.js';
 import { Loading } from './Loading.js';
 import { tableName } from './tableName.js';
 import { Lobby } from './Lobby.js';
@@ -45,7 +47,7 @@ function openingOf(was: { game: PlayerView | null } | null, now: { game: PlayerV
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function Game({ session }: { session: Session }) {
-  const { current, status, error, waiting, act, lobby } = useTable(session);
+  const { current, status, error, waiting, playedForYou, act, lobby } = useTable(session);
 
   const game = current?.game ?? null;
   const last = useRef(game);
@@ -93,18 +95,33 @@ function Game({ session }: { session: Session }) {
     spots.current = tileSpots();
   }, [game, status]);
 
+  const screens = useRef<HTMLFieldSetElement>(null);
+  const screen: Screen | null = !current ? null : !current.game ? 'lobby' : current.game.result ? 'result' : 'table';
+
+  // The last news stays until there is more, because taking it away at once could stop it being read.
+  const met = useRef<Snapshot['table'] | null>(null);
+  const [news, setNews] = useState('');
+  useEffect(() => {
+    if (status !== 'live') { met.current = null; setNews(''); return; }
+    if (!current) return;
+    const said = met.current && peopleNews(met.current, current.table);
+    if (said) setNews(said);
+    met.current = current.table;
+  }, [current, status]);
+
   return (
     <main>
       <p role="status" className={status === 'lost' ? 'lost' : undefined}>
-        {status === 'lost' ? <Loading>Connection lost. Reconnecting</Loading> : error && ERRORS[error]}
+        {status === 'lost' ? <Loading>Connection lost. Reconnecting</Loading> : error ? ERRORS[error] : playedForYou && 'A bot played for you while you were away'}
       </p>
       {/* Always on the page, because screen readers only announce changes to something already there. */}
       <p className="announcement" aria-live="polite">
         {status === 'live' && current?.game && `${opening === 'dice' ? `${rollText(current.table, current.game)} ` : ''}${announcement(current.table, current.game)}`}
       </p>
+      <p className="announcement" aria-live="polite">{news}</p>
       {!current && status === 'joining' && !error && <Loading>Joining the table</Loading>}
       {/* Shows the last known table while reconnecting, with every button off. */}
-      <fieldset disabled={status !== 'live'}>
+      <fieldset ref={screens} disabled={status !== 'live'}>
         {current && !current.game && <Lobby title={tableName(session.tableId)} table={current.table} lobby={lobby} />}
         {current?.game && (
           current.game.result
@@ -112,6 +129,7 @@ function Game({ session }: { session: Session }) {
             : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null || openingOf(seen.current, current) !== null} />
         )}
       </fieldset>
+      <Leaving shows={screen} find={() => screens.current?.firstElementChild} way={(from, to) => wayBetween(from, to!)} />
       {call && current && game && <Callout key={call.version} call={call} you={game.you} table={current.table} from={call.from} done={() => setCall(null)} />}
       {opening === 'dice' && current?.game?.dice && <Dice table={current.table} game={current.game} done={() => setOpening(still() ? null : 'deal')} />}
       {opening === 'deal' && game && <Deal key={game.handNumber} game={game} done={() => setOpening(null)} />}

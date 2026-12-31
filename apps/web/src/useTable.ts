@@ -4,6 +4,9 @@ import type { ClientMessage, ErrorCode, Snapshot } from '@sg-table-games/server/
 import { Connection } from './connection.js';
 import type { Session } from './session.js';
 
+/** How long you are told that a move was made for you, in milliseconds */
+const NOTE = 5000;
+
 export type LobbyMessage = ClientMessage & { type: 'lobby' };
 
 /** The latest message from the server, and when its timer runs out on this computer's clock. */
@@ -16,6 +19,8 @@ export interface TableConnection {
   error: ErrorCode | null;
   /** True from sending an action until the server answers it */
   waiting: boolean;
+  /** You have just come back, and a move was made for you. Goes after a while, or when you do something. */
+  playedForYou: boolean;
   act: (action: Action) => void;
   lobby: (message: LobbyMessage) => void;
 }
@@ -25,6 +30,7 @@ export function useTable({ tableId, token }: Session): TableConnection {
   const [current, setCurrent] = useState<Current | null>(null);
   const [status, setStatus] = useState<TableConnection['status']>('joining');
   const [error, setError] = useState<ErrorCode | null>(null);
+  const [playedForYou, setPlayedForYou] = useState(false);
   const [sent, setSent] = useState<{ id: string; version: number } | null>(null);
 
   useEffect(() => {
@@ -38,6 +44,7 @@ export function useTable({ tableId, token }: Session): TableConnection {
           // The move may or may not have arrived. The next view shows which, and allows another try if not.
           setSent(null);
           setError(null);
+          setPlayedForYou(false);
           setCurrent((was) => was && { ...was, endsAt: null });
         },
         onMessage: (message) => {
@@ -48,6 +55,7 @@ export function useTable({ tableId, token }: Session): TableConnection {
           }
           const { table, game, deadline, now } = message;
           setCurrent({ table, game, deadline, now, endsAt: deadline === null ? null : Date.now() + deadline - now });
+          if (table.playedForYou) setPlayedForYou(true);
           setSent((s) => (s?.version === game?.version ? s : null));
           if (message.type === 'events') setError(null);
         },
@@ -64,9 +72,18 @@ export function useTable({ tableId, token }: Session): TableConnection {
     };
   }, [tableId, token]);
 
+  useEffect(() => {
+    if (!playedForYou) return;
+    const timer = setTimeout(() => setPlayedForYou(false), NOTE);
+    return () => clearTimeout(timer);
+  }, [playedForYou]);
+
   const send = (m: ClientMessage) => {
     const ok = connection.current?.send(m) ?? false;
-    if (ok) setError(null);
+    if (ok) {
+      setError(null);
+      setPlayedForYou(false);
+    }
     return ok;
   };
 
@@ -77,5 +94,5 @@ export function useTable({ tableId, token }: Session): TableConnection {
     if (send({ type: 'action', id, version, action })) setSent({ id, version });
   };
 
-  return { current, status, error, waiting: sent !== null, act, lobby: send };
+  return { current, status, error, waiting: sent !== null, playedForYou, act, lobby: send };
 }

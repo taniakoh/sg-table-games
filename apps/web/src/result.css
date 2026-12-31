@@ -57,8 +57,9 @@
 
 /* What you can do now: a sign, what it is called, and one line about it */
 .next-step { --avatar: 22px; display: flex; align-items: center; gap: 11px; }
-.next-step p { line-height: 1.25; }
+.next-step p { min-width: 0; line-height: 1.25; }
 .next-step strong { display: block; color: var(--text); font: 19px/1.2 var(--loud); white-space: nowrap; }
+.next-step .names { display: block; }
 .next-step .next b { display: inline-block; min-width: 1.3em; color: var(--text); }
 .next-step .next.soon b { color: var(--red); }
 .next-step .who { display: flex; margin-top: 3px; padding-left: 2px; }
@@ -117,9 +118,11 @@
 .pays b { font-size: 21px; line-height: 1.2; }
 .pays .yours { color: var(--red); }
 .pays .yours b { font-size: 29px; line-height: 1; }
-.points { --avatar: 20px; display: grid; gap: 4px 14px; padding-top: 7px; }
+.points { --avatar: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 14px; padding-top: 7px; }
 .points li > span:not(.avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .points .avatar { flex: none; }
+/* Under the name, so that a long one does not push it off the bill */
+.points .note { display: block; overflow: hidden; text-overflow: ellipsis; text-align: left; font-size: 0.82em; line-height: 1.15; }
 .points .yours { color: var(--red); }
 .points small { min-width: 3em; text-align: right; font-size: 1em; }
 .points b { min-width: 3em; text-align: right; transform-origin: 100% 60%; transition: transform 0.2s ease-out; }
@@ -176,4 +179,13 @@
   .all-hands > div { position: relative; flex-wrap: wrap; min-height: var(--avatar); padding-left: calc(var(--avatar) + var(--gap)); }
   .all-hands > div > span:first-child { position: absolute; top: 0; left: 0; }
   .all-hands .meld { flex-wrap: wrap; row-gap: 4px; }
+}
+
+/* Discord's small floating window has room only for who won and what is going on. */
+@media (max-height: 260px) {
+  .result { align-content: center; gap: 0; overflow: hidden; }
+  .won .leave-game, .result .reaction, .laid :is(.table-top, .winning-hand, .all-hands, .painted), .next-step:has(.painted) ~ .next-step, .next-step p:not(.waiting) strong, .bill { display: none; }
+  .won:has(.all-hands) header { padding-right: 0; }
+  .laid { padding: 0; color: var(--light); }
+  .next-step :is(strong, .next b) { color: var(--light); }
 }

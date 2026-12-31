@@ -202,9 +202,12 @@ function scoreSplit(
   return { tai: Math.min(total, rules.taiLimit), lines };
 }
 
+/** What a 1 tai win is counted in. Every payout is a multiple of it, so that a win shows against the starting points. */
+export const POINT_UNIT = 10;
+
 /** Points change for each seat when a hand is won. */
 export function winPayments(winner: number, from: number | null, tai: number, shooterPaysAll: boolean): number[] {
-  const unit = 2 ** (tai - 1);
+  const unit = POINT_UNIT * 2 ** (tai - 1);
   const pay = [0, 0, 0, 0];
   for (let s = 0; s < 4; s++) {
     if (s === winner) continue;
@@ -223,7 +226,7 @@ export function bonusPayouts(held: Kind[], added: Kind, seatWind: number, openin
   const out: { reason: string; each: number }[] = [];
   const pair = (a: Kind, b: Kind, reason: string) => {
     if ((added === a || added === b) && held.includes(a) && held.includes(b)) {
-      out.push({ reason, each: opening.includes(a) && opening.includes(b) ? 4 : 2 });
+      out.push({ reason, each: opening.includes(a) && opening.includes(b) ? 4 * POINT_UNIT : 2 * POINT_UNIT });
     }
   };
   pair(CAT, RAT, 'Cat and rat');
@@ -231,7 +234,7 @@ export function bonusPayouts(held: Kind[], added: Kind, seatWind: number, openin
   pair(FLOWER + seatWind, SEASON + seatWind, 'Both own flowers');
   const full = (start: Kind, reason: string) => {
     if (added >= start && added < start + 4 && held.filter((k) => k >= start && k < start + 4).length === 4) {
-      out.push({ reason, each: 4 });
+      out.push({ reason, each: 4 * POINT_UNIT });
     }
   };
   full(FLOWER, 'All four flowers');

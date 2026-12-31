@@ -1,0 +1,97 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_RULES, createGame, viewFor, type GameState, type PlayerView } from '@sg-table-games/mahjong';
+import type { SeatInfo, Snapshot } from '@sg-table-games/server/messages';
+import { HandResult } from '../src/HandResult.js';
+import { Lobby } from '../src/Lobby.js';
+import { peopleNews, seatNote, waitingFor } from '../src/names.js';
+
+// They read their setting from the browser.
+vi.mock('../src/Settings.js', () => ({ Settings: () => null }));
+
+const person = (name: string, more: Partial<SeatInfo> = {}): SeatInfo =>
+  ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, host: false, ...more });
+const bot = (more: Partial<SeatInfo> = {}) => person('', { name: null, bot: true, connected: false, ...more });
+const empty = person('', { name: null, connected: false });
+const tableOf = (seats: SeatInfo[], more: Partial<Snapshot['table']> = {}): Snapshot['table'] => ({
+  you: 0, me: { name: 'Ann', avatar: null }, seats, host: 'Ann', youHost: false, waitingFor: null, playing: true,
+  progress: { prevailingWind: 0, handNumber: 2 }, playedForYou: false, settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000 }, ...more,
+});
+
+it('has one note for each thing that can happen to a seat', () => {
+  expect(seatNote(person('Ben'))).toBe('');
+  expect(seatNote(bot())).toBe('');
+  expect(seatNote(empty)).toBe('');
+  expect(seatNote(person('Ben', { connected: false }))).toBe('Away');
+  expect(seatNote(person('Ben', { connected: false, away: true }))).toBe('Away, bot playing');
+  expect(seatNote(bot({ left: 'Ben' }))).toBe('Ben left');
+  expect(seatNote(bot({ left: 'Ben', next: 'Cat' }))).toBe('Cat is next');
+});
+
+describe('between hands', () => {
+  it('names only the people the next hand waits for', () => {
+    const ann = person('Ann', { ready: true });
+    expect(waitingFor([ann, person('Ben'), bot(), person('Dan', { away: true })])).toBe('Waiting for Ben');
+    // Gone, but not yet for long enough that a bot plays for them
+    expect(waitingFor([ann, person('Ben', { connected: false }), person('Cat'), bot()])).toBe('Waiting for Ben and Cat');
+    expect(waitingFor([ann, person('Ben'), person('Cat'), person('Dan')])).toBe('Waiting for Ben, Cat and Dan');
+  });
+
+  it('shows who is away and who is next', () => {
+    const game = { ...viewFor(createGame({}, '1'.padStart(64, '0')).state, 0), phase: 'hand-over', result: { type: 'draw' } } as unknown as PlayerView;
+    const table = tableOf([person('Ann', { ready: true }), person('Ben', { connected: false }), person('Cat', { connected: false, away: true }), bot({ next: 'Dan' })]);
+    const html = renderToStaticMarkup(createElement(HandResult, { table, game, endsAt: null, hold: false, lobby: () => {} }));
+    for (const text of ['>Away<', '>Away, bot playing<', '>Dan is next<', 'Waiting for Ben<']) expect(html).toContain(text);
+  });
+
+  it('keeps the seconds, the names and the offer to show hands together', () => {
+    const state: GameState = { ...createGame({}, '1'.padStart(64, '0')).state, phase: 'hand-over', result: { type: 'draw' } };
+    const seats = [person('Ann', { ready: true }), person('Ben', { connected: false }), person('Cat', { connected: false, away: true }), bot({ left: 'Dan' })];
+    const show = (all: boolean) =>
+      renderToStaticMarkup(createElement(HandResult, { table: tableOf(seats), game: viewFor(state, 0, all), endsAt: Date.now() + 19_500, hold: false, lobby: () => {} }));
+    const always = ['You&#x27;re ready', 'Next hand in <b>20</b>', 'Waiting for Ben<', '>Away<', '>Away, bot playing<', '>Dan left<'];
+    for (const text of [...always, 'If everyone agrees']) expect(show(false)).toContain(text);
+    for (const text of [...always, 'class="all-hands"']) expect(show(true)).toContain(text);
+  });
+});
+
+describe('the lobby', () => {
+  const show = (table: Snapshot['table']) => renderToStaticMarkup(createElement(Lobby, { title: 'T', table, lobby: () => {} }));
+  it('tells someone waiting how far the game has got', () => {
+    expect(show(tableOf([person('Ben'), bot(), bot(), bot()], { you: null }))).toContain('East round, hand 3');
+  });
+  it('marks the host before a game, but not during one', () => {
+    const seats = [person('Ann', { host: true }), person('Ben'), empty, empty];
+    expect(show(tableOf(seats, { playing: false, progress: null }))).toContain('You, host');
+    expect(show(tableOf(seats, { playing: false, progress: null, you: 1 }))).toContain('<small>Host</small>');
+    expect(show(tableOf(seats, { you: null }))).not.toContain('Host');
+  });
+});
+
+describe('what a screen reader hears', () => {
+  const says = (was: SeatInfo, now: SeatInfo, more: Partial<Snapshot['table']> = {}) =>
+    peopleNews(tableOf([person('Ann'), was, bot(), bot()], more), tableOf([person('Ann'), now, bot(), bot()], more));
+  const ben = person('Ben'), dropped = person('Ben', { connected: false }), gone = person('Ben', { connected: false, away: true });
+  it('follows someone who drops and comes back', () => {
+    expect(says(ben, ben)).toBe('');
+    expect(says(ben, dropped)).toBe('Ben is away.');
+    expect(says(dropped, gone)).toBe('A bot is playing for Ben.');
+    expect(says(gone, ben)).toBe('Ben is back.');
+  });
+  it('follows a seat that changes hands', () => {
+    expect(says(ben, bot({ left: 'Ben' }))).toBe('Ben left. A bot is playing for them.');
+    expect(says(bot(), bot({ next: 'Cat' }))).toBe('Cat takes over from Bot 2 next hand.');
+    expect(says(bot({ next: 'Cat' }), bot())).toBe('Cat is not waiting for a seat any more.');
+    expect(says(bot({ next: 'Cat' }), person('Cat'))).toBe('Cat has taken over from Bot 2.');
+    expect(says(empty, ben, { playing: false })).toBe('Ben sat down.');
+    expect(says(ben, empty, { playing: false })).toBe('Ben got up.');
+  });
+  it('says nothing about seats when a game starts or ends', () => {
+    expect(peopleNews(tableOf([person('Ann'), ben, empty, empty], { playing: false }), tableOf([person('Ann'), ben, bot(), bot()]))).toBe('');
+  });
+  it('tells a new host', () => {
+    const seats = [person('Ann'), empty, empty, empty];
+    expect(peopleNews(tableOf(seats, { playing: false }), tableOf(seats, { playing: false, youHost: true }))).toBe('You are the host now.');
+  });
+});

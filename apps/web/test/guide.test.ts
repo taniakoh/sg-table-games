@@ -43,10 +43,10 @@ it('a wind pong is worth 2 when it is both the seat and the prevailing wind', ()
 describe('the table’s settings', () => {
   it('shows the payments of the spec, for the tai this table allows', () => {
     const on = text('Paying');
-    expect(on).toContain('1 4 2 each 2 8 4 each 3 16 8 each 4 32 16 each 5 64 32 each');
+    expect(on).toContain('1 40 20 each 2 80 40 each 3 160 80 each 4 320 160 each 5 640 320 each');
     const off = text('Paying', { shooterPaysAll: false, minTai: 3 });
-    expect(off).toContain('Zimo, all three pay 3 8 4 each 8 each 4 16 8 each 16 each 5 32 16 each 32 each');
-    expect(text('Paying', { taiLimit: 10 })).toContain('10 2,048 1,024 each');
+    expect(off).toContain('Zimo, all three pay 3 80 40 each 80 each 4 160 80 each 160 each 5 320 160 each 320 each');
+    expect(text('Paying', { taiLimit: 10 })).toContain('10 20,480 10,240 each');
   });
 
   it('follows the other house rules', () => {

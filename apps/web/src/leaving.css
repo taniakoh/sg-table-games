@@ -1,0 +1,42 @@
+/* A picture of the screen or panel that has just gone, over the new one. Leaving.tsx makes it and takes it away. */
+.gone { position: fixed; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; animation: gone-fade 0.2s ease-out forwards; }
+.gone *, .gone *::before, .gone *::after { animation: none !important; transition: none !important; }
+@keyframes gone-fade { to { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .gone.back { animation: gone-fade 0.3s ease-out forwards, gone-back 0.3s ease-out forwards; }
+  .gone.in { animation: gone-fade 0.24s ease-out forwards, gone-in 0.24s ease-out forwards; }
+  .gone.up { animation: gone-fade 0.15s ease-out forwards, gone-up 0.15s ease-out forwards; }
+}
+@keyframes gone-back { to { transform: scale(0.86); } }
+@keyframes gone-in { to { transform: scale(1.1); } }
+@keyframes gone-up { to { transform: translateY(-8px); } }
+
+/* The new screen only fades in. The dice and the deal measure where the tiles lie as it appears, so it must not move. */
+fieldset > section { animation: appear 0.25s ease-out backwards; }
+/* A dropped connection dims the table instead of switching it off. */
+fieldset { transition: opacity 0.25s ease-out; }
+/* The bill is laid down beside the tiles. */
+@media (prefers-reduced-motion: no-preference) {
+  .bill { animation: lay-bill 0.36s cubic-bezier(0.25, 1, 0.5, 1) backwards; }
+  [role='status']:not(:empty, .lost) { animation: notice-in 0.2s ease-out; }
+}
+@keyframes lay-bill { from { translate: 0 -26px; rotate: 5deg; } }
+@keyframes notice-in { from { opacity: 0; translate: 0 -10px; } }
+
+/* Pages that swap inside the lobby, and the guide over the table. They come in like the menu. */
+:is(.lobby, .top) > .guide, .lobby > .rules { transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
+.lobby > :is(.seating, p) { transition: opacity 0.15s ease-out; }
+@starting-style {
+  :is(.lobby, .top) > .guide, .lobby > .rules { opacity: 0; transform: translateY(-8px); }
+  .lobby > :is(.seating, p) { opacity: 0; }
+}
+
+/* The question before you leave. It stays on top while it fades, and a second tap on it does nothing. */
+.leaving, .leaving::backdrop { opacity: 0; transition: opacity 0.15s ease-out, transform 0.15s ease-out, overlay 0.15s allow-discrete, display 0.15s allow-discrete; }
+.leaving { transform: scale(0.96); }
+.leaving:not([open]) { pointer-events: none; }
+.leaving[open], .leaving[open]::backdrop { opacity: 1; transform: none; }
+@starting-style {
+  .leaving[open], .leaving[open]::backdrop { opacity: 0; }
+  .leaving[open] { transform: scale(0.96); }
+}
