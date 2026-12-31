@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "simulate": "tsx scripts/simulate.ts",
+    "compare": "tsx scripts/compare.ts",
     "demo": "tsx scripts/demo.ts"
   },
   "devDependencies": {

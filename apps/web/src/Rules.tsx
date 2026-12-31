@@ -1,8 +1,10 @@
-import { RULE_OPTIONS, type HouseRules } from '@sg-table-games/mahjong';
+import { BOT_LEVELS, RULE_OPTIONS, type BotLevel, type HouseRules } from '@sg-table-games/mahjong';
 import { CLAIM_OPTIONS, TURN_OPTIONS, type Settings } from '@sg-table-games/server/settings';
 
 const onOff = (v: boolean) => (v ? 'On' : 'Off');
 const seconds = (ms: number | null) => (ms === null ? 'Off' : `${ms / 1000} seconds`);
+
+const LEVELS: Record<BotLevel, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
 /** The order they are shown in, with a label for each choice. */
 const RULES: { [K in keyof HouseRules]: { name: string; label: (value: HouseRules[K]) => string } } = {
@@ -15,7 +17,7 @@ const RULES: { [K in keyof HouseRules]: { name: string; label: (value: HouseRule
   startingPoints: { name: 'Starting points', label: (n) => n.toLocaleString('en') },
 };
 
-type Key = keyof HouseRules | 'turn' | 'claim';
+type Key = keyof HouseRules | 'turn' | 'claim' | 'bots';
 interface Row { key: Key; name: string; value: unknown; options: readonly unknown[]; label: (v: never) => string; change: (v: never) => Settings }
 
 /** Every setting with this table's choice. The guide explains each. */
@@ -27,6 +29,7 @@ export function rowsFor(s: Settings): Row[] {
     ...rules,
     { key: 'turn', name: 'Your turn', value: s.turn, options: TURN_OPTIONS, label: seconds, change: (turn: never) => ({ ...s, turn }) },
     { key: 'claim', name: 'Take tile', value: s.claim, options: CLAIM_OPTIONS, label: seconds, change: (claim: never) => ({ ...s, claim }) },
+    { key: 'bots', name: 'Bots', value: s.bots, options: BOT_LEVELS, label: (level: BotLevel) => LEVELS[level], change: (bots: never) => ({ ...s, bots }) },
   ];
 }
 
