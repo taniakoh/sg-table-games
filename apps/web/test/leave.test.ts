@@ -35,7 +35,7 @@ describe('when someone has left', () => {
   });
 
   const result = (phase: PlayerView['phase']) => renderToStaticMarkup(createElement(HandResult, {
-    table: left, game: { ...game, phase, result: { type: 'draw' } } as unknown as PlayerView, endsAt: null, hold: false, lobby: () => {},
+    changes: QUIET, table: left, game: { ...game, phase, result: { type: 'draw' } } as unknown as PlayerView, endsAt: null, hold: false, lobby: () => {},
   }));
   it('says so between hands, where you can leave too', () => {
     expect(result('hand-over')).toMatch(/Bot 2<small[^>]*>Ben left/);

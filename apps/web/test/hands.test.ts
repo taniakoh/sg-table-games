@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_RULES, SEATS, createGame, viewFor, type GameState } from '@sg-table-games/mahjong';
 import type { SeatInfo, Snapshot } from '@sg-table-games/server/messages';
 import { handOrder, winningSets } from '../src/AllHands.js';
+import { QUIET } from '../src/changes.js';
 import { HandResult } from '../src/HandResult.js';
 import { announcement } from '../src/names.js';
 import { cuesFor } from '../src/sound.js';
@@ -17,7 +18,7 @@ const people = (...agreed: boolean[]) => tableOf(...['Ann', 'Ben', 'Cat'].map((n
 const dealt = createGame({}, '1'.padStart(64, '0')).state;
 const draw: GameState = { ...dealt, phase: 'hand-over', result: { type: 'draw' } };
 const show = (table: Snapshot['table'], state: GameState, all: boolean) =>
-  renderToStaticMarkup(createElement(HandResult, { table, game: viewFor(state, 0, all), endsAt: null, hold: false, lobby: () => {} }));
+  renderToStaticMarkup(createElement(HandResult, { changes: QUIET, table, game: viewFor(state, 0, all), endsAt: null, hold: false, lobby: () => {} }));
 const tilesIn = (html: string) => html.split('role="img" aria-label=').length - 1;
 
 describe('agreeing to show hands', () => {

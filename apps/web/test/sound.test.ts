@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Call } from '../src/Callout.js';
-import type { Fact } from '../src/changes.js';
+import type { Call, Fact } from '../src/changes.js';
 import { cuesFor, pick, type Dish } from '../src/sound.js';
 
 const cues = (...facts: Fact[]) => cuesFor({ before: null, facts });

@@ -1,8 +1,22 @@
 import { useState } from 'react';
 import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
-import { newCall, type Call } from './Callout.js';
 import { handsShown } from './names.js';
+
+export interface Call {
+  seat: Seat;
+  type: 'chi' | 'pong' | 'gang' | 'hu';
+  /** Left to right. Null is a tile of someone else's concealed gang, which only its owner may see. */
+  tiles: (Tile | null)[];
+  /** Which of them completes the set, and so moves */
+  last: number;
+  /** True if that one was somebody else's. Otherwise it came from the caller's own hand. */
+  claimed: boolean;
+  /** Which of the caller's sets it is. A hu makes none. */
+  meld?: number;
+  /** Whose hand it came from, for a hu that robs a gang */
+  robbed?: Seat;
+}
 
 /** One thing that just happened. What to show, play or say about it is up to whoever reads it. */
 export type Fact =
@@ -20,7 +34,11 @@ export type Fact =
   /** Everyone's hands were turned over */
   | { type: 'opened' }
   /** You have a move to make: your own turn, or a tile you may take. Also said when you join or come back. */
-  | { type: 'move'; kind: 'turn' | 'choice' };
+  | { type: 'move'; kind: 'turn' | 'choice' }
+  /** Something that happened to somebody else's seat. `name` is the person, also when a bot has the seat now. */
+  | { type: 'person'; seat: Seat; name: string; news: 'away' | 'bot plays' | 'back' | 'sat' | 'took over' | 'left' | 'got up' | 'next' | 'not next' }
+  /** You are the host now */
+  | { type: 'host' };
 
 export interface Changes {
   /** The view before this one, if it was of the same hand. Null for someone who has only now joined or come back. */
@@ -49,6 +67,68 @@ const yourTurn = (game: PlayerView) => game.phase === 'turn' && game.turn === ga
 const sameHand = (was: PlayerView, now: PlayerView) =>
   was.handNumber === now.handNumber && (was.phase !== 'game-over' || now.phase === 'game-over');
 
+/** A hu shows only the tile that won, because the result behind it shows the whole hand. */
+function newHu(was: PlayerView, now: PlayerView): Call | null {
+  const { result } = now;
+  if (was.result || result?.type !== 'win') return null;
+  const { winner, tile, from } = result;
+  // Eight flowers win without a winning tile, so the last flower stands in for it.
+  const last = tile ?? now.seats[winner].bonus.at(-1)!;
+  const call = { seat: winner, type: 'hu' as const, tiles: [last], last: 0, claimed: from !== null };
+  return from !== null && last !== was.latestDiscard ? { ...call, robbed: from } : call;
+}
+
+/** The set or win that was just made, if any */
+export function newCall(was: PlayerView, now: PlayerView): Call | null {
+  if (now.result) return newHu(was, now);
+  for (const { seat, melds } of now.seats) {
+    const before = was.seats[seat].melds;
+    // A new set, or a pong that a fourth tile has made into a gang
+    const index = melds.findIndex((m, i) => m.type !== before[i]?.type);
+    if (index < 0) continue;
+    const { type, tiles, concealed } = melds[index];
+    const pong = before[index];
+    const claimed = !pong && !concealed;
+    const call = { seat, type: type === 'kong' ? 'gang' as const : type, claimed, meld: index };
+    if (!tiles.length) return { ...call, tiles: [null, null, null, null], last: 3 };
+    const completes = pong ? tiles.find((t) => !pong.tiles.includes(t)) : tiles.find((t) => t === (claimed ? was.latestDiscard : was.drawn));
+    const last = completes ?? tiles.at(-1)!;
+    if (type === 'chi') return { ...call, tiles, last: tiles.indexOf(last) };
+    const rest = tiles.filter((t) => t !== last);
+    return type === 'pong' ? { ...call, tiles: [rest[0], last, rest[1]], last: 1 } : { ...call, tiles: [...rest, last], last: 3 };
+  }
+  return null;
+}
+
+function people(was: Snapshot['table'], now: Snapshot['table']): Fact[] {
+  const facts: Fact[] = [];
+  // Starting or ending a game fills or empties the seats, which is not people coming and going.
+  if (was.playing === now.playing) {
+    now.seats.forEach((s, i) => {
+      const old = was.seats[i];
+      if (i === now.you || i === was.you) return;
+      const add = (name: string, news: Extract<Fact, { type: 'person' }>['news']) => facts.push({ type: 'person', seat: i as Seat, name, news });
+      if (s.name !== null && s.name === old.name) {
+        if (s.away && !old.away) add(s.name, 'bot plays');
+        else if (!s.connected && old.connected) add(s.name, 'away');
+        else if (s.connected && !old.connected) add(s.name, 'back');
+      } else if (s.name !== null) {
+        add(s.name, old.bot ? 'took over' : 'sat');
+      } else if (s.left !== null && s.left !== old.left) {
+        add(s.left, 'left');
+      } else if (old.name !== null && !s.bot) {
+        add(old.name, 'got up');
+      }
+      if (s.bot && s.next !== old.next && i !== now.waitingFor && i !== was.waitingFor) {
+        if (s.next) add(s.next, 'next');
+        else add(old.next!, 'not next');
+      }
+    });
+  }
+  if (now.youHost && !was.youHost) facts.push({ type: 'host' });
+  return facts;
+}
+
 function threw(was: PlayerView, now: PlayerView): Fact | null {
   const tile = now.latestDiscard;
   if (now.result || tile === null || tile === was.latestDiscard) return null;
@@ -71,13 +151,13 @@ function move(was: PlayerView | null, now: PlayerView, called: boolean): Fact | 
   return !was?.legal.length || (!yourTurn(was) && !called) ? { type: 'move', kind: 'turn' } : null;
 }
 
-function changesSince(was: Latest | null, { game }: Latest): Changes {
-  if (!game) return QUIET;
+function changesSince(was: Latest | null, { table, game }: Latest): Changes {
+  const facts: (Fact | null)[] = was ? people(was.table, table) : [];
+  if (!game) return { before: null, facts: facts.filter((f) => f !== null) };
   const before = was?.game && sameHand(was.game, game) ? was.game : null;
   const began = !!was && !before && game.phase === 'turn' && !game.result && unplayed(game);
   const call = before && newCall(before, game);
 
-  const facts: (Fact | null)[] = [];
   if (began) facts.push({ type: 'began', roll: game.version === 0 && !!game.dice });
   if (call) facts.push({ type: 'called', call });
   if (before) facts.push(threw(before, game), drew(before, game));

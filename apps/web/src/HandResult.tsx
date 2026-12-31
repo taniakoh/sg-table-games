@@ -3,6 +3,7 @@ import { kindOf, type HandResult as Result, type PlayerView, type Seat, type Sea
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { AllHands, useFlip, winningSets } from './AllHands.js';
 import { Avatar } from './Avatar.js';
+import type { Changes } from './changes.js';
 import { NextHand } from './Countdown.js';
 import { IconButton } from './Icon.js';
 import { LeaveGame } from './LeaveGame.js';
@@ -20,6 +21,8 @@ import './result.css';
 interface Props {
   table: Snapshot['table'];
   game: PlayerView;
+  /** What just happened, for the animations */
+  changes: Changes;
   endsAt: number | null;
   /** True while the Hu cut-in is over this. The points are paid out once it has gone. */
   hold: boolean;
@@ -104,7 +107,7 @@ function Agree({ table, lobby }: Pick<Props, 'table' | 'lobby'>) {
   );
 }
 
-export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
+export function HandResult({ table, game, changes, endsAt, hold, lobby }: Props) {
   const result = game.result!;
   const ms = usePayout(hold);
   const name = (seat: Seat) => playerName(table, seat);
@@ -112,7 +115,7 @@ export function HandResult({ table, game, endsAt, hold, lobby }: Props) {
   const over = game.phase === 'game-over';
   const { best } = game;
   const shown = handsShown(game);
-  const flip = useFlip(game);
+  const flip = useFlip(game, changes);
   const ready = table.you !== null && table.seats[table.you].ready;
   const win = result.type === 'win' ? result : null;
   const winner = win && game.seats[win.winner];

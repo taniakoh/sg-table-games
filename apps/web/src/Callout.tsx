@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
+import type { PlayerView, Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
+import type { Call } from './changes.js';
 import { fly, hide } from './fly.js';
 import { press, slam } from './land.js';
 import { playerName } from './names.js';
@@ -20,55 +21,6 @@ const LEAVES = CALL_TIME * 0.88;
 const HOME_TIME = 300;
 /** How each set comes down: milliseconds between its tiles, and how hard. A chi is put down tile by tile, a pong all at once. */
 const DOWN = { chi: { apart: 80, hard: 0.75 }, pong: { apart: 0, hard: 1 }, gang: { apart: 60, hard: 1.35 }, hu: { apart: 0, hard: 1 } };
-
-export interface Call {
-  seat: Seat;
-  type: 'chi' | 'pong' | 'gang' | 'hu';
-  /** Left to right. Null is a tile of someone else's concealed gang, which only its owner may see. */
-  tiles: (Tile | null)[];
-  /** Which of them completes the set, and so moves */
-  last: number;
-  /** True if that one was somebody else's. Otherwise it came from the caller's own hand. */
-  claimed: boolean;
-  /** Which of the caller's sets it is. A hu makes none. */
-  meld?: number;
-  /** Whose hand it came from, for a hu that robs a gang */
-  robbed?: Seat;
-}
-
-/** A hu shows only the tile that won, because the result behind it shows the whole hand. */
-function newHu(was: PlayerView, now: PlayerView): Call | null {
-  const { result } = now;
-  if (was.result || result?.type !== 'win') return null;
-  const { winner, tile, from } = result;
-  // Eight flowers win without a winning tile, so the last flower stands in for it.
-  const last = tile ?? now.seats[winner].bonus.at(-1)!;
-  const call = { seat: winner, type: 'hu' as const, tiles: [last], last: 0, claimed: from !== null };
-  return from !== null && last !== was.latestDiscard ? { ...call, robbed: from } : call;
-}
-
-/** The set or win that was just made, if any. `was` is null for someone who has only now joined or come back, and they see nothing. */
-export function newCall(was: PlayerView | null, now: PlayerView | null): Call | null {
-  if (!was || !now || was.handNumber !== now.handNumber) return null;
-  if (now.result) return newHu(was, now);
-  for (const { seat, melds } of now.seats) {
-    const before = was.seats[seat].melds;
-    // A new set, or a pong that a fourth tile has made into a gang
-    const index = melds.findIndex((m, i) => m.type !== before[i]?.type);
-    if (index < 0) continue;
-    const { type, tiles, concealed } = melds[index];
-    const pong = before[index];
-    const claimed = !pong && !concealed;
-    const call = { seat, type: type === 'kong' ? 'gang' as const : type, claimed, meld: index };
-    if (!tiles.length) return { ...call, tiles: [null, null, null, null], last: 3 };
-    const completes = pong ? tiles.find((t) => !pong.tiles.includes(t)) : tiles.find((t) => t === (claimed ? was.latestDiscard : was.drawn));
-    const last = completes ?? tiles.at(-1)!;
-    if (type === 'chi') return { ...call, tiles, last: tiles.indexOf(last) };
-    const rest = tiles.filter((t) => t !== last);
-    return type === 'pong' ? { ...call, tiles: [rest[0], last, rest[1]], last: 1 } : { ...call, tiles: [...rest, last], last: 3 };
-  }
-  return null;
-}
 
 /** Where tiles lie on the screen: the newest discard, each tile in your hand, and the last one that everybody else holds */
 export interface Spots { discard: DOMRect | null; hand: DOMRect[]; right: DOMRect | null; far: DOMRect | null; left: DOMRect | null }

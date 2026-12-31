@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
-import { newCall, startOf, tileSpots, type Spots } from './Callout.js';
+import { newCall } from './changes.js';
+import { startOf, tileSpots, type Spots } from './Callout.js';
 import { fly, hide } from './fly.js';
 import { land as landHard } from './land.js';
 

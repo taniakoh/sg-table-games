@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { SEATS, apply, botAction, createGame, viewFor, type PlayerView } from '@sg-table-games/mahjong';
-import { newCall } from '../src/Callout.js';
+import { newCall } from '../src/changes.js';
 import { newThrow } from '../src/Throw.js';
 
 /** A view from seat 0 in which each seat has thrown these tiles */
