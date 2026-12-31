@@ -60,7 +60,7 @@ async function ask(path: string, body: object, notFound: string): Promise<Answer
 export const newTable = () => ask('/api/tables', {}, 'You cannot make a table right now.');
 export const findTable = (code: string) => ask('/api/codes', { code }, NO_CODE);
 /** A closed table's code and a mistyped one look the same. */
-export const NO_CODE = 'No table has that code. Check it and try again.';
+export const NO_CODE = 'No table with that code. Check it again!';
 
 /** In two halves, which are easier to read out */
 export const showCode = (code: string): string => `${code.slice(0, 3)}-${code.slice(3)}`;

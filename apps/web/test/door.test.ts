@@ -15,16 +15,16 @@ describe('the opening screen', () => {
   const door = (linked: string | null, refused: string | null = null) => renderToStaticMarkup(createElement(Door, { linked, refused, enter: () => {} }));
   it('offers a new table or a friend’s, with your name filled in', () => {
     const page = door(null);
-    for (const words of ['value="Mei"', 'New table', 'Join table']) expect(page).toContain(words);
+    for (const words of ['value="Mei"', 'New Table', 'Join Table']) expect(page).toContain(words);
   });
   it('offers only the table whose link you opened', () => {
-    expect(door('web-x')).toContain('Join table');
-    expect(door('web-x')).not.toContain('New table');
+    expect(door('web-x')).toContain('Join Table');
+    expect(door('web-x')).not.toContain('New Table');
   });
   it('says why you were turned away, and offers a new table', () => {
     for (const linked of ['web-x', null]) {
       expect(door(linked, 'This table is full.')).toContain('This table is full.');
-      expect(door(linked, 'This table is full.')).toContain('New table');
+      expect(door(linked, 'This table is full.')).toContain('New Table');
     }
   });
 });

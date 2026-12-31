@@ -64,12 +64,14 @@ export function Door({ linked, refused, enter }: Props) {
     </label>
   );
   const atCode = typing && !linked;
+  /** Always on the page, so that screen readers announce what appears in it */
+  const trouble = <p className="problem" role="alert">{problem}</p>;
   let form: ReactNode;
   if (linked) {
     form = (
       <form key="linked" onSubmit={submit(() => { const as = named(); if (as) enter(linked, as); })}>
-        <div className="line">{nameField}<button className="main">Join table</button></div>
-        {refused && <button type="button" disabled={busy} onClick={() => go(newTable)}>New table</button>}
+        <div className="line">{nameField}<button className="main">Join Table</button></div>
+        {refused && <button type="button" disabled={busy} onClick={() => go(newTable)}>New Table</button>}
       </form>
     );
   } else if (typing) {
@@ -77,7 +79,8 @@ export function Door({ linked, refused, enter }: Props) {
       <form key="code" onSubmit={submit(tryCode)}>
         <div className="line">
           <CodeTiles ref={codeBox} code={code} wrong={problem !== null} change={(typed) => { setCode(typed); setProblem(null); }} />
-          <button className="main" disabled={busy}>Join table</button>
+          {trouble}
+          <button className="main" disabled={busy}>Join Table</button>
         </div>
       </form>
     );
@@ -87,8 +90,8 @@ export function Door({ linked, refused, enter }: Props) {
       <form key="start" onSubmit={submit(() => nameBox.current?.blur())}>
         {nameField}
         <div className="choices">
-          <button type="button" className="main" disabled={busy} onClick={() => go(newTable)}>New table</button>
-          <button type="button" disabled={busy} onClick={() => { if (named()) { setProblem(null); setTyping(true); } }}>Join table</button>
+          <button type="button" className="main" disabled={busy} onClick={() => go(newTable)}>New Table</button>
+          <button type="button" disabled={busy} onClick={() => { if (named()) { setProblem(null); setTyping(true); } }}>Join Table</button>
         </div>
       </form>
     );
@@ -102,8 +105,7 @@ export function Door({ linked, refused, enter }: Props) {
         <div className="way-in">
           <h1>{atCode ? 'Type the table code' : 'SG Table Games'}</h1>
           {form}
-          {/* Always on the page, so that screen readers announce what appears in it */}
-          <p className="problem" role="alert">{problem}</p>
+          {!atCode && trouble}
         </div>
       </section>
     </main>
