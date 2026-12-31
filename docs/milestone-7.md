@@ -99,7 +99,7 @@ Each step is its own pull request, and nothing is public until the last one.
 1. **Server:** making tables, codes, who may join, names and limits, with `LINKS` off.
 2. **Client:** the opening screen, joining by code, names, sharing and the closed-table message.
 3. **Phones:** turning the phone, browser bars and link previews.
-4. **Release:** the two pages, READMEs and `LINKS` on. Then play the group game.
+4. **Release:** the two pages, READMEs, `LINKS` on, and `VITE_LINKS=on` and `SITE_ADDRESS` (the live address, for the picture in link previews) in the deploy workflow. Then play the group game.
 
 ## Tests
 

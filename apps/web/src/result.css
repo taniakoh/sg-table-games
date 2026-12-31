@@ -144,6 +144,35 @@
   .bill:has(.lines > :nth-child(5)) .points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .points { gap: 2px 14px; }
 }
+/* A phone browser's own bars leave less height than Discord does, down to about 280 px. */
+@media (min-height: 261px) and (max-height: 345px) and (min-width: 664px) {
+  .reaction { height: 58px; margin-bottom: 4px; }
+  .won { gap: 6px; }
+  .won header { --avatar: 36px; }
+  .laid { gap: 8px; margin-top: 2px; padding: 14px 16px 20px; }
+  .painted svg { width: 60px; }
+  .bill { padding: 5px 14px 7px; border-top-width: 9px; font-size: 14px; }
+  .points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result { grid-template-columns: minmax(0, 1fr) 316px; gap: 16px; }
+  .pays .yours b { font-size: 23px; }
+}
+/* Small phones: a narrow bill, so that both choices stay clear of it */
+@media (min-height: 261px) and (max-height: 345px) and (min-width: 664px) and (max-width: 760px) {
+  .result { grid-template-columns: minmax(0, 1fr) 262px; gap: 12px; }
+  .result:has(.lines > :nth-child(5)) { grid-template-columns: minmax(0, 1fr) 300px; }
+  .points { grid-template-columns: minmax(0, 1fr); }
+  .laid { padding-inline: 12px; }
+  .laid .actions { gap: 8px 12px; }
+  .next-step { gap: 7px; }
+  .next-step p { font-size: 12px; }
+  .next-step strong { font-size: 15px; }
+  .painted svg { width: 48px; }
+}
+@media (min-height: 261px) and (max-height: 305px) and (min-width: 664px) {
+  .reaction { height: 44px; }
+  .painted svg { width: 52px; }
+  .all-hands { --avatar: 22px; gap: 5px; }
+}
 @media (min-width: 1000px) and (min-height: 600px) {
   .result { grid-template-columns: minmax(0, 1fr) 350px; gap: 36px; }
   .won { gap: 14px; }

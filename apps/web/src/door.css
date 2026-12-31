@@ -1,5 +1,6 @@
-/* Where people without Discord come in. */
-.door { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; gap: 36px; color: var(--light); animation: appear 0.25s ease-out backwards; }
+/* Where people without Discord come in. It fits whatever height is left above a phone's keyboard, so it asks its own box for that and not the screen. */
+.doorway { container: doorway / size; }
+.door { position: relative; height: 100%; display: flex; align-items: safe center; justify-content: center; gap: 36px; color: var(--light); animation: appear 0.25s ease-out backwards; }
 .picture-of-tiles { flex: 0 1 380px; min-width: 0; max-height: 78%; }
 .way-in { flex: 0 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .door h1 { font: 30px/1.1 var(--loud); text-shadow: 1px 2px 0 #06201bb3; }
@@ -31,7 +32,7 @@
 .at-code .line { flex-direction: column; align-items: center; gap: 14px; }
 .at-code .line button { min-width: 220px; min-height: 56px; font-size: 21px; rotate: -1deg; }
 .at-code .problem { text-align: center; }
-.code-tiles { --wide: clamp(38px, min(8.6vw, 22vh), 76px); position: relative; display: flex; gap: calc(var(--wide) * 0.12); }
+.code-tiles { --wide: clamp(38px, min(8.6vw, 22cqh), 76px); position: relative; display: flex; gap: calc(var(--wide) * 0.12); }
 /* Face down until its letter is typed */
 .code-tiles i {
   display: grid; place-items: center; width: var(--wide); height: calc(var(--wide) * 1.32); padding-bottom: calc(var(--wide) * 0.1);
@@ -68,5 +69,13 @@
   .door .choices button { padding: 0 10px; }
 }
 /* Little height, as above a phone's keyboard: the tiles and the button still fit. */
-@media (max-height: 300px) { .at-code .way-in { gap: 8px; } .at-code .line { gap: 8px; } .at-code .line button { min-height: 46px; font-size: 18px; } }
-@media (max-height: 260px) { .picture-of-tiles { display: none; } .way-in { gap: 6px; } .door h1 { font-size: 20px; } }
+@container doorway (max-height: 300px) { .at-code .way-in { gap: 8px; } .at-code .line { gap: 8px; } .at-code .line button { min-height: 46px; font-size: 18px; } }
+@container doorway (max-height: 260px) { .picture-of-tiles { display: none; } .way-in { gap: 6px; } .door h1 { font-size: 20px; } }
+/* An iPhone held sideways leaves about this much. What you type and its button share a line, and the label says enough. */
+@container doorway (max-height: 160px) {
+  .door h1 { display: none; }
+  .at-code .line { flex-flow: row wrap; justify-content: center; gap: 4px 18px; }
+  .at-code .line .problem { order: 1; width: 100%; }
+  .at-code .line button { min-width: 0; }
+  .door form { gap: 8px; }
+}

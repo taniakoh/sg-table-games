@@ -12,6 +12,7 @@ import { HandResult } from './HandResult.js';
 import { Leaving, wayBetween, type Screen } from './Leaving.js';
 import { Loading } from './Loading.js';
 import { joinedTable, keepJoined, linkTo, linkedTable, linksOn, myName, myToken } from './link.js';
+import { fillScreen, giveScreenBack } from './phone.js';
 import { tableName } from './tableName.js';
 import { Lobby } from './Lobby.js';
 import { nextRoom, type Room } from './room.js';
@@ -53,6 +54,7 @@ function ByLink() {
         linked={linked}
         refused={refused}
         enter={(id, name) => {
+          fillScreen();
           keepJoined(id);
           // The address is the link, so that a reload comes back here.
           if (id !== linked) history.pushState(null, '', linkTo(id));
@@ -66,11 +68,13 @@ function ByLink() {
       key={session.tableId}
       session={session}
       exit={() => {
+        giveScreenBack();
         keepJoined(null);
         history.pushState(null, '', '/');
         setPlace(here());
       }}
       turnedAway={(code) => {
+        giveScreenBack();
         keepJoined(null);
         // A closed table never opens again, but a full one may have room later.
         if (code === 'no-table') history.replaceState(null, '', '/');

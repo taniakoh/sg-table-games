@@ -5,6 +5,7 @@ import { MAHJONG } from './Games.js';
 import { IconButton } from './Icon.js';
 import { NO_CODE, findTable, keepName, myName, newTable, type Answer } from './link.js';
 import { ERRORS } from './names.js';
+import { useAboveKeyboard } from './phone.js';
 import './door.css';
 
 interface Props {
@@ -24,6 +25,8 @@ export function Door({ linked, refused, enter }: Props) {
   const [busy, setBusy] = useState(false);
   const nameBox = useRef<HTMLInputElement>(null);
   const codeBox = useRef<HTMLInputElement>(null);
+  const page = useRef<HTMLElement>(null);
+  useAboveKeyboard(page);
 
   /** Their name, or null after asking for a better one */
   const named = (): string | null => {
@@ -98,7 +101,7 @@ export function Door({ linked, refused, enter }: Props) {
   }
 
   return (
-    <main>
+    <main ref={page} className="doorway">
       <section className={atCode ? 'door at-code' : 'door'}>
         {atCode && <div className="corner to-games"><IconButton icon="back" label="Back" onClick={() => { setTyping(false); setProblem(null); }} /></div>}
         {!atCode && <svg className="picture-of-tiles" viewBox="0 0 400 320" aria-hidden="true">{MAHJONG}</svg>}

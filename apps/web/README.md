@@ -22,6 +22,8 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/session.ts`, `src/discord.ts` | Which table and player: from Discord, or a guest in a browser |
 | `src/link.ts` | Playing by link or code: making, finding and sharing a table, and the token and name kept on the device |
 | `src/Door.tsx`, `src/door.css` | The opening screen for people without Discord |
+| `src/phone.ts` | Filling a phone's screen, and staying above its keyboard |
+| `preview.ts` | The picture a link shows in a chat app |
 | `src/CodeTiles.tsx` | The box for typing a code: six tiles that turn face up |
 | `src/TableCode.tsx` | The table's code and the share button, in the lobby and the menu |
 | `src/presence.ts` | What a player's Discord profile shows: lobby, playing or hu |
@@ -108,7 +110,9 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - The address is the table's link, so a reload goes straight back in. A link opened in a new tab asks for a name first, filled in with the last one.
 - The token is a secret. It stays in the browser's storage and goes only to the server: never into a link, a code or a shared message.
 - The code stands where the table's name would be in the lobby, and is in the menu during a game. Share opens a phone's share menu, or copies on a computer.
-- The keyboard's own Go key also joins, for when a phone's keyboard covers the button. A name and its button share a line.
+- The opening screen stays in whatever height a phone's keyboard leaves (`src/phone.ts`). Below 160 px the code and its button share a line. The keyboard's own Go key also joins.
+- Making or joining a table on an Android phone fills the screen and turns the game sideways. An iPhone allows neither in a browser, so there the table fits between the browser's bars, down to 280 px high.
+- A link shows the title, a line about the game and `public/preview.jpg`, a small copy of `docs/listing/cover.png`. The picture needs `SITE_ADDRESS`, the site's `https://` address, when building.
 - If the table has closed, the opening screen says so. It also says if a table is full, unless you were already in and only lost your connection: then it keeps trying.
 
 ## Reconnecting
