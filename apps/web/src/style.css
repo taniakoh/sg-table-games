@@ -209,6 +209,12 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .settings [role='switch'] i::before { content: ''; display: block; width: 20px; height: 20px; margin: 3px; border-radius: 50%; background: var(--ivory); transition: translate 0.15s; }
 .settings [aria-checked='true'] i { background: var(--jade); }
 .settings [aria-checked='true'] i::before { translate: 20px; }
+.credits { padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.4; text-align: left; }
+.credits h3 { margin: 0; font-size: 15px; }
+.credits p { margin: 2px 0 8px; }
+.credits dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.credits dt { white-space: nowrap; }
+.credits dd { margin: 0; font-weight: 600; }
 
 /* ---------------------------------------------------------------- tiles */
 
@@ -795,7 +801,6 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
 .lobby .rules { min-height: 0; overflow-y: auto; }
 .rules div { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); min-height: 26px; }
 .rules dd { margin: 0; font-weight: 600; }
-.rules .credit { font-size: 12px; }
 .rules select {
   min-height: 44px; min-width: 124px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--ivory); color: var(--text); font: inherit; /* 16px stops iPhones from zooming in */ font-size: 16px;

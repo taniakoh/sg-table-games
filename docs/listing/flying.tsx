@@ -10,16 +10,16 @@ import { CAT, GREEN as FA, RED as ZHONG } from '../../packages/mahjong/src/tiles
 import { Die } from './die.js';
 import { Kopitiam } from './kopitiam.js';
 
-const WHITE = '#f4f9f6', LOW = '#ab2a18', MINT = '#93cfb5', FAR = '#7dbda1';
-const DICE: [string, string, string, string] = ['#e2563d', RED, LOW, WHITE];
+export const WHITE = '#f4f9f6', LOW = '#ab2a18', MINT = '#93cfb5', FAR = '#7dbda1';
+export const DICE: [string, string, string, string] = ['#e2563d', RED, LOW, WHITE];
 
 const FIVE_CIRCLES = 4, ONE_BAMBOO = 9, THREE_CHARACTERS = 20;
 
 /** How each letter of a line leans */
 const LEAN = ['-3 2 0 -2 2 -2 2 -2', '2 -2 1 -2 3'];
-/** One or two lines. The second is larger, which makes SG TABLE and GAMES equally wide. `x` is the middle and `y` the top. */
-function Title({ lines, x, y, size, tilt }: { lines: string[]; x: number; y: number; size: number; tilt: number }) {
-  const big = size * 1.45, rows = [{ size, at: y + size * 0.72 }, { size: big, at: y + size * 0.82 + big * 0.72 }].slice(0, lines.length);
+/** One or two lines. The second is `grow` times larger, which makes SG TABLE and GAMES equally wide. `x` is the middle and `y` the top. `paint` is the letters, their lower half and the edge round them. */
+export function Title({ lines, x, y, size, tilt, grow = 1.45, paint = [RED, LOW, WHITE] }: { lines: string[]; x: number; y: number; size: number; tilt: number; grow?: number; paint?: [string, string, string] }) {
+  const big = size * grow, rows = [{ size, at: y + size * 0.72 }, { size: big, at: y + size * 0.82 + big * 0.72 }].slice(0, lines.length);
   const words = (fill: string, stroke = 0, down = 0) => (
     <g fontFamily="'Londrina Solid'" fontWeight={900} textAnchor="middle" letterSpacing={size * 0.012} strokeLinejoin="round" fill={fill} stroke={stroke ? fill : 'none'} strokeWidth={stroke * size}>
       {rows.map((row, n) => <text key={n} x={x} y={row.at + down} fontSize={row.size} rotate={LEAN[n]}>{lines[n]}</text>)}
@@ -29,13 +29,13 @@ function Title({ lines, x, y, size, tilt }: { lines: string[]; x: number; y: num
     <g transform={`rotate(${tilt} ${x} ${y + size * 0.93})`}>
       <clipPath id="low"><rect x={x - size * 3} y={y + size * 0.4} width={size * 6} height={size * 0.38} />{rows[1] && <rect x={x - size * 3} y={rows[1].at - big * 0.32} width={size * 6} height={size} />}</clipPath>
       {Array.from({ length: 12 }, (_, n) => <g key={n}>{words(INK, 0.25, n * 3)}</g>)}
-      {words(WHITE, 0.14)}{words(RED)}<g clipPath="url(#low)">{words(LOW)}</g>
+      {words(paint[2], 0.14)}{words(paint[0])}<g clipPath="url(#low)">{words(paint[1])}</g>
     </g>
   );
 }
 
 /** A tile by its middle */
-const Tile = ({ x, y, turn, size, kind }: { x: number; y: number; turn: number; size: number; kind: number }) => (
+export const Tile = ({ x, y, turn, size, kind }: { x: number; y: number; turn: number; size: number; kind: number }) => (
   <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size}) translate(-112 -160)`}>
     <PrintTile><svg x={8} y={4} width={204} height={278}><Picture kind={kind} /></svg></PrintTile>
   </g>
@@ -70,9 +70,9 @@ const Paper = ({ width, height, children }: { width: number; height: number; chi
   </svg>
 );
 
-type Speck = [number, number, number, number];
+export type Speck = [number, number, number, number];
 /** Pieces too far away to make out: the middle, the turn and the size of each */
-const Specks = ({ at }: { at: Speck[] }) => <>{at.map(([x, y, turn, size]) => <rect key={x + y} x={-110} y={-156} width={220} height={312} rx={26} fill={FAR} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`} />)}</>;
+export const Specks = ({ at }: { at: Speck[] }) => <>{at.map(([x, y, turn, size]) => <rect key={x + y} x={-110} y={-156} width={220} height={312} rx={26} fill={FAR} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`} />)}</>;
 const AROUND: Speck[] = [[560, 60, 50, 0.2], [990, 70, -16, 0.34], [1330, 60, 70, 0.22], [1800, 110, -28, 0.42], [70, 380, 62, 0.28], [440, 420, -34, 0.22], [1500, 420, 24, 0.24], [140, 940, 30, 0.44], [540, 960, 12, 0.2], [860, 1000, -52, 0.36], [1290, 1010, 26, 0.24], [1880, 720, 16, 0.3]];
 
 /**
@@ -96,6 +96,25 @@ export const Cover = () => (
     <Die top={1} x={410} y={976} size={74} turn={[28, -34, 14]} paint={DICE} />
     <Tile x={196} y={630} turn={19} size={1.16} kind={ZHONG} />
     <Title lines={['SG TABLE', 'GAMES']} x={960} y={317} size={240} tilt={-4} />
+  </Paper>
+);
+
+/**
+ * Across the top of the app's page, 17:6. Mahjong only, because it is the one game to play so far; its dice pick the dealer.
+ * Discord may put the icon over the lower left, so nothing that matters goes there.
+ */
+export const Banner = () => (
+  <Paper width={2040} height={720}>
+    <Specks at={[[500, 70, 50, 0.22], [60, 330, -16, 0.26], [560, 600, 30, 0.24], [1500, 70, 70, 0.22], [1480, 640, -28, 0.26], [1990, 330, 16, 0.3], [1000, 40, 24, 0.18]]} />
+    <Tile x={196} y={176} turn={-19} size={0.98} kind={ZHONG} />
+    <Die top={5} x={420} y={140} size={40} turn={[32, -36, 6]} paint={DICE} />
+    <Tile x={448} y={410} turn={16} size={0.74} kind={FIVE_CIRCLES} />
+    <Tile x={170} y={620} turn={-62} size={0.66} kind={THREE_CHARACTERS} />
+    <Tile x={1630} y={214} turn={-14} size={0.84} kind={ONE_BAMBOO} />
+    <Tile x={1886} y={150} turn={34} size={0.58} kind={FA} />
+    <Tile x={1840} y={520} turn={13} size={1.06} kind={CAT} />
+    <Die top={4} x={1590} y={550} size={46} turn={[-38, -32, -22]} paint={DICE} />
+    <Title lines={['SG TABLE', 'GAMES']} x={1020} y={138} size={220} tilt={-4} />
   </Paper>
 );
 
