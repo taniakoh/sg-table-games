@@ -1,5 +1,4 @@
-/** @jsxRuntime automatic */
-import { INK, line, type P } from '../../apps/web/src/Print.js';
+import { INK, line, type P } from './Print.js';
 
 const PIPS: P[][] = [[[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]],
   [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]]];
@@ -10,8 +9,11 @@ const SIDES = [[1, [0, -1, 0], [1, 0, 0], [0, 0, 1]], [6, [0, 1, 0], [1, 0, 0], 
 /** The numbers in the order of SIDES. Opposite sides add up to 7. */
 const NUMBERS: Record<number, number[]> = { 1: [1, 6, 2, 5, 3, 4], 5: [5, 2, 1, 6, 4, 3], 4: [4, 3, 5, 2, 6, 1] };
 
+/** How far a shadow runs along the table for each unit of height: to the right, and towards the viewer */
+export const LIGHT: P = [0.62, 0.12];
+
 /** The outline around a set of points */
-function hull(points: P[]): P[] {
+export function hull(points: P[]): P[] {
   const sorted = [...points].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
   const half = (list: P[]) => list.reduce<P[]>((out, p) => {
     while (out.length > 1) {
@@ -24,11 +26,13 @@ function hull(points: P[]): P[] {
   return [...half(sorted), ...half(sorted.reverse())];
 }
 
-/** A real cube, turned and drawn flat, with one tone for each side and one thick outline like the tiles */
-export function Die({ top, x, y, size, turn, paint }: { top: number; x: number; y: number; size: number; turn: [number, number, number]; /** Top, left and right side, and dots: the colours */ paint: [string, string, string, string] }) {
+/** A real cube, turned and drawn flat, with one tone for each side and one thick outline like the tiles. With `lies` it rests on a table and casts its shadow along it; without, it floats over a drop shadow. */
+export function Die({ top, x, y, size, turn, paint, lies }: { top: number; x: number; y: number; size: number; turn: [number, number, number]; /** Top, left and right side, and dots: the colours */ paint: [string, string, string, string]; lies?: boolean }) {
   const [a, b, c] = turn.map((n) => (n * Math.PI) / 180);
-  const spin = ([px, py, pz]: readonly number[]) => {
+  /** `cast` moves a point down to the table, along the light */
+  const spin = ([px, py, pz]: readonly number[], cast = false) => {
     [px, pz] = [px * Math.cos(a) + pz * Math.sin(a), pz * Math.cos(a) - px * Math.sin(a)];
+    if (cast) [px, py, pz] = [px + (1 - py) * LIGHT[0], 1, pz + (1 - py) * LIGHT[1]];
     [py, pz] = [py * Math.cos(b) - pz * Math.sin(b), pz * Math.cos(b) + py * Math.sin(b)];
     return [(px * Math.cos(c) - py * Math.sin(c)) * size, (px * Math.sin(c) + py * Math.cos(c)) * size, pz];
   };
@@ -43,9 +47,10 @@ export function Die({ top, x, y, size, turn, paint }: { top: number; x: number; 
   });
   const outline = line(hull(seen.flatMap((s) => ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as P[]).map(([i, j]) => place(s[1], s[2], s[3], i, j)))));
   const side = (m: readonly number[]) => { const [mx, my] = spin(m); return my < -0.5 * size ? 0 : mx < 0 ? 1 : 2; };
+  const shadow = () => line(hull([-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [-1, 1].map((k) => spin([i, j, k], true).slice(0, 2) as unknown as P)))));
   return (
     <g transform={`translate(${x} ${y})`} strokeLinejoin="round">
-      <path d={outline} fill={INK} stroke={INK} strokeWidth={size * 0.42} transform={`translate(${size * 0.16} ${size * 0.2})`} /><path d={outline} fill={INK} stroke={INK} strokeWidth={size * 0.42} />
+      {lies ? <path d={shadow()} fill={INK} stroke={INK} strokeWidth={size * 0.24} /> : <path d={outline} fill={INK} stroke={INK} strokeWidth={size * 0.42} transform={`translate(${size * 0.16} ${size * 0.2})`} />}<path d={outline} fill={INK} stroke={INK} strokeWidth={size * 0.42} />
       {[2, 1, 0].flatMap((n) => seen.filter((s) => side(s[1]) === n).map((s) => <path key={s[0]} d={quad(s)} fill={paint[n]} stroke={paint[n]} strokeWidth={size * 0.2} />))}
       {seen.map((s) => dots(s, paint[3]))}
     </g>

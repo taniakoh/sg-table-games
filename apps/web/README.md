@@ -9,7 +9,7 @@ npm run dev    # server on http://localhost:8790
 npm run web    # client on http://localhost:5173
 ```
 
-Open http://localhost:5173 in up to four tabs. Each tab is a separate player, and they share a table. Add `?table=name` to use another one. Take a seat and press Start; bots fill the empty seats.
+Open http://localhost:5173 in up to four tabs. Each tab is a separate player, and they share a table. Add `?table=name` to use another one. Pick mahjong, take a seat and press Start; bots fill the empty seats.
 
 To use a server at another address, set `GAME_SERVER` before starting the client.
 
@@ -20,6 +20,9 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/connection.ts` | The WebSocket: joining, noticing drops and reconnecting |
 | `src/useTable.ts` | The latest view and sending moves |
 | `src/changes.ts` | What just happened at the table. Sounds, buzzes and animations ask it instead of comparing views themselves |
+| `src/Games.tsx`, `src/games.css` | Every game, before the lobby of one: mahjong opens, the others are coming soon |
+| `src/room.ts` | Who sees the games and who goes straight to the lobby |
+| `src/Card.tsx`, `src/Die.tsx`, `src/Cup.tsx` | A playing card, a die and a dice cup in the printed label style, for the games and the Discord pictures |
 | `src/Lobby.tsx` | Seats and Start, and the queue for a bot's seat during a game |
 | `src/Rules.tsx` | House rules: choices for the host, read-only for everyone else |
 | `src/Guide.tsx`, `src/guide.css` | How to play: the guide, and the pointer to it for new players |

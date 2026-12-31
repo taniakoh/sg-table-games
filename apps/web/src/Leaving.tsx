@@ -1,14 +1,14 @@
 import { Component } from 'react';
 import './leaving.css';
 
-export type Screen = 'lobby' | 'table' | 'result';
-/** How the old picture goes: you step `back` from the table, sit down `in` to it, stay where you are and it `fade`s, or a panel lifts `up` */
+export type Screen = 'games' | 'lobby' | 'table' | 'result';
+/** How the old picture goes: you step `back` towards the games, go `in` to a lobby or a table, stay where you are and it `fade`s, or a panel lifts `up` */
 export type Way = 'back' | 'in' | 'fade' | 'up';
 
 /** Milliseconds until the picture is removed even if its animation never ended, as on a hidden page */
 const GONE = 1000;
 
-export const wayBetween = (from: Screen, to: Screen): Way => (to === 'lobby' ? 'back' : from === 'lobby' ? 'in' : 'fade');
+export const wayBetween = (from: Screen, to: Screen): Way => (to === 'games' ? 'back' : from === 'games' ? 'in' : to === 'lobby' ? 'back' : from === 'lobby' ? 'in' : 'fade');
 
 interface Props<T> {
   /** What is on show. When it changes, a picture of the old one fades away over the new one. */

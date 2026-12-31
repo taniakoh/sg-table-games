@@ -148,7 +148,8 @@ The game needs four screens, and nobody should have to type anything to start pl
 
 | Screen | What it shows | Main actions |
 | --- | --- | --- |
-| Lobby | Four seats with Discord names and avatars, house rules | Sit, change rules (host), start |
+| Games | Mahjong, and the games coming soon. Skipped by anyone with a seat, or who arrives during a game | Pick mahjong |
+| Lobby | Four seats with Discord names and avatars, house rules | Sit, change rules (host), start, back to games (gives up your seat) |
 | Table | Own hand, exposed sets, bonus tiles, discards, tiles left, winds, scores | Discard, chi, pong, gang, hu, pass |
 | Hand result | Winning hand, tai listed line by line, who pays whom | Ready for next hand, show hands |
 | Final result | Ranking, points won and lost, biggest hand | Play again, back to lobby, show hands |

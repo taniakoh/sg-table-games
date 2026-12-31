@@ -5,11 +5,13 @@ import { Deal } from './Deal.js';
 import { Dice, rollText } from './Dice.js';
 import { ERRORS, announcement, peopleNews } from './names.js';
 import { buzz, buzzFor } from './haptics.js';
+import { Games } from './Games.js';
 import { HandResult } from './HandResult.js';
 import { Leaving, wayBetween, type Screen } from './Leaving.js';
 import { Loading } from './Loading.js';
 import { tableName } from './tableName.js';
 import { Lobby } from './Lobby.js';
+import { nextRoom, type Room } from './room.js';
 import { presenceFor } from './presence.js';
 import { browserSession, discordSession, inDiscord, type Session } from './session.js';
 import { cuesFor, play } from './sound.js';
@@ -89,8 +91,17 @@ function Game({ session }: { session: Session }) {
     spots.current = tileSpots();
   }, [changes, game, status]);
 
+  // While rendering, so that nobody with a seat sees the games flash up first
+  const [wasIn, setRoom] = useState<Room>('games');
+  const room = current ? nextRoom(wasIn, current.table, status === 'live') : wasIn;
+  if (room !== wasIn) setRoom(room);
+  const toGames = () => {
+    if (current?.table.you != null) lobby({ type: 'lobby', op: 'leave' });
+    setRoom('leaving');
+  };
+
   const screens = useRef<HTMLFieldSetElement>(null);
-  const screen: Screen | null = !current ? null : !current.game ? 'lobby' : current.game.result ? 'result' : 'table';
+  const screen: Screen | null = !current ? null : !current.game ? (room === 'games' ? 'games' : 'lobby') : current.game.result ? 'result' : 'table';
 
   // The last news stays until there is more, because taking it away at once could stop it being read.
   const [news, setNews] = useState('');
@@ -113,7 +124,8 @@ function Game({ session }: { session: Session }) {
       {!current && status === 'joining' && !error && <Loading>Joining the table</Loading>}
       {/* Shows the last known table while reconnecting, with every button off. */}
       <fieldset ref={screens} disabled={status !== 'live'}>
-        {current && !current.game && <Lobby title={tableName(session.tableId)} table={current.table} lobby={lobby} />}
+        {screen === 'games' && <Games openMahjong={() => setRoom('lobby')} />}
+        {current && screen === 'lobby' && <Lobby title={tableName(session.tableId)} table={current.table} lobby={lobby} toGames={toGames} />}
         {current?.game && (
           current.game.result
             ? <HandResult table={current.table} game={current.game} changes={changes} endsAt={current.endsAt} hold={call?.type === 'hu'} lobby={lobby} />
