@@ -173,12 +173,11 @@ const SLOW = 1000;
 /** Milliseconds left when you are reminded how to discard */
 const STUCK = 7000;
 
-/** The wall, drawn shorter as it runs out. When it is gone nobody wins, so the last few are in red. */
+/** The tiles left, printed on the back of one. When they are gone nobody wins, so the tile turns red for the last few. */
 function TilesLeft({ count }: { count: number }) {
   return (
     <span className={count <= 12 ? 'left-over low' : 'left-over'} role="img" aria-label={`${count} tiles left`} title={`${count} tiles left`}>
-      <span className="stacks">{Array.from({ length: Math.ceil(count / 14) }, (_, i) => <i key={i} />)}</span>
-      <span><b>{count}</b> left</span>
+      <b>{count}</b> left
     </span>
   );
 }

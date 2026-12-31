@@ -391,19 +391,16 @@ button.icon { flex: none; display: grid; place-items: center; width: 44px; paddi
 .plate.watching { background: none; box-shadow: none; padding: 4px 0; }
 .plate.watching .prompt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .plate.watching .clock { display: none; }
-/* The tiles left, as the wall they are in: two high, and shorter as it runs out */
-.left-over { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-.left-over b { font: 1.25em/1 var(--loud); }
-.stacks { display: inline-flex; gap: 1px; }
-.stacks i {
-  width: 0.72em; height: 1.1em; border-radius: 1.5px;
-  background: linear-gradient(#fdfffe 9%, #45a582 0 45%, #1c5a46 45% 50%, #fdfffe 50% 59%, var(--jade) 0);
-  box-shadow: 0 0 0 0.5px #06201b80, 1px 2px 2px #06201b59;
+/* The tiles left, on the back of a tile lying face down */
+.left-over {
+  display: inline-flex; align-items: baseline; justify-content: center; gap: 0.3em; min-width: 4.6em; padding: 0.22em 0.6em 0.42em; border-radius: 0.4em; white-space: nowrap;
+  background: linear-gradient(#2f8a68, #256f55); color: #fff; font-weight: 700; line-height: 1.2;
+  box-shadow: inset 0 -0.18em 0 var(--ivory), inset 0 -0.24em 0 #b9cbc1, var(--tile-shadow);
 }
-.plate.watching .left-over { gap: 9px; font-size: 18px; font-weight: 700; }
-.left-over.low b { color: var(--soon); }
-.plate.watching .left-over.low b { color: #861a10; }
-@media (max-width: 720px) { .plate.watching .left-over { gap: 6px; font-size: 14px; } }
+.left-over b { font: 1.35em/1 var(--loud); }
+.left-over.low { background: linear-gradient(#b3261e, #8f1b14); }
+.plate.watching .left-over { font-size: 18px; }
+@media (max-width: 720px) { .plate.watching .left-over { font-size: 14px; } }
 .plate.watching .detail { color: var(--text); font-size: 13px; font-weight: 700; }
 /* The clock stands beside the words. */
 .plate:not(.taking, .watching):has(.clock) { grid-template-columns: auto auto; column-gap: 12px; padding: 9px 20px 9px 12px; }
@@ -935,8 +932,9 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   /* Part of it is past the edge of the marble. */
   .top > .plate.watching { padding: 0 10px; background: var(--painted), var(--pill); height: 32px; top: calc(100% + 11px); }
   .top > .plate.watching .detail { color: var(--light); }
+  /* The tile needs nothing behind it. */
+  .top > .plate.watching:has(.left-over) { padding: 0; background: none; }
   .top > .plate.watching .left-over { font-size: 15px; }
-  .top > .plate.watching .left-over.low b { color: var(--soon); }
   .top > .plate.taking { --small: 28px; --clock: 30px; --words: 92px; width: var(--sign); padding: 0; gap: 0 6px; }
   .plate.taking .prompt { font-size: 14px; }
   .plate.taking .detail { position: absolute; bottom: 100%; padding: 1px 8px; border-radius: 9px; background: var(--pill); }
@@ -987,7 +985,6 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .plate.watching .prompt { position: static; width: auto; height: auto; clip-path: none; }
   .plate.watching .clock { display: grid; }
   .plate.watching .detail { color: var(--dim); }
-  .plate.watching .left-over.low b { color: var(--soon); }
   .prompt, .your-turn .prompt:nth-child(n) { font-size: 22px; }
 }
 @media (min-height: 261px) and (max-width: 663px) and (orientation: portrait) {
