@@ -3,11 +3,12 @@
  * The pictures for the Discord listing: mahjong tiles, Dai Di cards and Chui Niu dice on mint, or one thing in the kopitiam. The title is Londrina Solid (SIL Open Font
  * License), which the page loads from Google Fonts, so save the picture while online. Never stretch the letters to fit.
  */
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Picture } from '../../apps/web/src/Art.js';
-import { INK, Print, PrintTile, RED } from '../../apps/web/src/Print.js';
+import { Card as PrintCard } from '../../apps/web/src/Card.js';
+import { Die } from '../../apps/web/src/Die.js';
+import { INK, PrintTile, RED } from '../../apps/web/src/Print.js';
 import { CAT, GREEN as FA, RED as ZHONG } from '../../packages/mahjong/src/tiles.js';
-import { Die } from './die.js';
 import { Kopitiam } from './kopitiam.js';
 
 export const WHITE = '#f4f9f6', LOW = '#ab2a18', MINT = '#93cfb5', FAR = '#7dbda1';
@@ -40,25 +41,7 @@ export const Tile = ({ x, y, turn, size, kind }: { x: number; y: number; turn: n
     <PrintTile><svg x={8} y={4} width={204} height={278}><Picture kind={kind} /></svg></PrintTile>
   </g>
 );
-const SUITS = {
-  spade: 'M0 -50C10 -30 46 -10 46 18C46 40 20 46 8 28Q10 44 20 52H-20Q-10 44 -8 28C-20 46 -46 40 -46 18C-46 -10 -10 -30 0 -50Z',
-  heart: 'M0 48C-12 28 -48 6 -48 -20C-48 -48 -12 -52 0 -26C12 -52 48 -48 48 -20C48 6 12 28 0 48Z',
-  diamond: 'M0 -52Q16 -22 40 0Q16 22 0 52Q-16 22 -40 0Q-16 -22 0 -52Z',
-  club: 'M-8 20A24 24 0 1 1 -20 -16A24 24 0 1 1 20 -16A24 24 0 1 1 8 20Q10 42 20 52H-20Q-10 42 -8 20Z',
-};
-/** A playing card by its middle. In Dai Di the 2 of spades is the highest card and the 3 of diamonds the lowest. */
-function Card({ x, y, turn, size, suit, rank }: { x: number; y: number; turn: number; size: number; suit: keyof typeof SUITS; rank: string }) {
-  const colour = suit === 'heart' || suit === 'diamond' ? RED : INK;
-  return (
-    <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size}) translate(-112 -160)`}>
-      <rect x={10} y={12} width={220} height={312} rx={24} fill={INK} />
-      <Print colour={<rect width={220} height={312} rx={24} fill={WHITE} />} ink={<rect width={220} height={312} rx={24} />} />
-      <text x={38} y={76} textAnchor="middle" fontFamily="'Londrina Solid'" fontWeight={900} fontSize={84} fill={colour}>{rank}</text>
-      <path d={SUITS[suit]} fill={colour} transform="translate(38 112) scale(.46)" />
-      <path d={SUITS[suit]} fill={colour} transform="translate(122 184) scale(1.42)" />
-    </g>
-  );
-}
+const Card = (card: Omit<ComponentProps<typeof PrintCard>, 'font'>) => <PrintCard {...card} font="'Londrina Solid'" />;
 const Paper = ({ width, height, children }: { width: number; height: number; children: ReactNode }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
     <style>{"@import url('https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@900&display=block');"}</style>

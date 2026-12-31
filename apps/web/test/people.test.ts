@@ -66,7 +66,7 @@ describe('between hands', () => {
 });
 
 describe('the lobby', () => {
-  const show = (table: Snapshot['table']) => renderToStaticMarkup(createElement(Lobby, { title: 'T', table, lobby: () => {} }));
+  const show = (table: Snapshot['table']) => renderToStaticMarkup(createElement(Lobby, { title: 'T', table, lobby: () => {}, toGames: () => {} }));
   it('tells someone waiting how far the game has got', () => {
     expect(show(tableOf([person('Ben'), bot(), bot(), bot()], { you: null }))).toContain('East round, hand 3');
   });

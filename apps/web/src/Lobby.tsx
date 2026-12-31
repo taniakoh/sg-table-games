@@ -13,10 +13,10 @@ import { StartButton } from './StartButton.js';
 import { TableTop } from './TableTop.js';
 import type { LobbyMessage } from './useTable.js';
 
-interface Props { title: string; table: Snapshot['table']; lobby: (m: LobbyMessage) => void }
+interface Props { title: string; table: Snapshot['table']; lobby: (m: LobbyMessage) => void; /** To the screen with every game, which gives up your seat */ toGames: () => void }
 
 /** Before a game, and for anyone who arrives during one. */
-export function Lobby({ title, table, lobby }: Props) {
+export function Lobby({ title, table, lobby, toGames }: Props) {
   const [open, setOpen] = useState<'rules' | 'guide' | null>(null);
   const showRules = open === 'rules';
   const toggle = (panel: 'rules' | 'guide') => setOpen(open === panel ? null : panel);
@@ -36,6 +36,12 @@ export function Lobby({ title, table, lobby }: Props) {
   return (
     <section className={playing ? 'lobby playing' : 'lobby'}>
       <h1>{title}</h1>
+      {/* Not during a game: whoever is here then came for that one. A panel has its own way back. */}
+      {!playing && !open && (
+        <div className="corner to-games">
+          <IconButton icon="back" label={you === null ? 'Back to all games' : 'Give up your seat and go back to all games'} onClick={toGames} />
+        </div>
+      )}
       <div className="corner">
         <GuideButton open={open === 'guide'} toggle={() => toggle('guide')} />
         <IconButton icon={showRules ? 'back' : 'rules'} label={showRules ? 'Back to seats' : 'House rules'} onClick={() => toggle('rules')} />

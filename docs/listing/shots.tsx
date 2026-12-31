@@ -8,7 +8,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { INK, RED } from '../../apps/web/src/Print.js';
 import { CAT, GREEN as FA, RED as ZHONG } from '../../packages/mahjong/src/tiles.js';
-import { Die } from './die.js';
+import { Die } from '../../apps/web/src/Die.js';
 import { DICE, Specks, Tile, Title, WHITE, type Speck } from './flying.js';
 
 const JADE = '#2a7d64', DARK = '#1f6350', MINT = '#93cfb5';
