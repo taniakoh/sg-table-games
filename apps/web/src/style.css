@@ -7,8 +7,6 @@
 @font-face { font-family: 'Zen Maru Gothic'; src: url('./fonts/zen-maru-gothic-700.woff2') format('woff2'); font-weight: 600 900; font-display: swap; }
 @font-face { font-family: 'Limelight'; src: url('./fonts/limelight.woff2') format('woff2'); font-display: block; }
 
-@property --t { syntax: '<number>'; inherits: false; initial-value: 1; }
-
 :root {
   /* Names, buttons and titles, then everything else. Chinese words use the device's own font. */
   --loud: 'Mochiy Pop One', 'Zen Maru Gothic', system-ui, sans-serif;
@@ -312,7 +310,7 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .player .avatar { box-shadow: 0 0 0 2px var(--light), 1px 3px 6px #06201b80; }
 .player.active .avatar { box-shadow: 0 0 0 2px var(--pill); }
 /* Runs down round whoever everyone is waiting for */
-.timer { position: absolute; z-index: -1; inset: -6px; border-radius: 50%; background: conic-gradient(var(--glow) calc(var(--t) * 1turn), var(--pill) 0); transition: --t 0.25s linear; }
+.timer { position: absolute; z-index: -1; inset: -6px; border-radius: 50%; background: conic-gradient(var(--glow) calc(var(--t) * 1turn), var(--pill) 0); }
 .timer.soon { background: conic-gradient(var(--soon) calc(var(--t) * 1turn), var(--pill) 0); }
 .wind {
   position: absolute; right: -4px; bottom: -3px; min-width: 18px; border-radius: 9px; background: var(--light); color: var(--ink);
