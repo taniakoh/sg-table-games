@@ -1,6 +1,6 @@
 import {
   SEATS, TILE_COUNT, apply, botAction, createGame, legalActions, nextHand, viewFor,
-  type BotLevel, type GameState, type HouseRules, type Seat,
+  type BotSkill, type GameState, type HouseRules, type Seat,
 } from '../src/index.js';
 
 export interface Stats { games: number; hands: number; wins: number; winsBy: number[]; draws: number; selfDraws: number; won: number[]; shot: number[]; actions: number; tai: Record<number, number>; patterns: Record<string, number> }
@@ -32,7 +32,7 @@ export function check(s: GameState) {
 }
 
 /** Plays a whole game. `chaos` is the share of moves picked at random from the legal ones, and `levels` how well each seat plays. */
-export function playGame(seed: string, rules: Partial<HouseRules>, chaos: number, rnd: () => number, stats: Stats, levels: readonly BotLevel[] = []) {
+export function playGame(seed: string, rules: Partial<HouseRules>, chaos: number, rnd: () => number, stats: Stats, levels: readonly BotSkill[] = []) {
   let s = createGame(rules, seed).state;
   check(s);
   for (;;) {
