@@ -5,6 +5,9 @@ import type { Changes } from './changes.js';
 
 export const WINDS = ['East', 'South', 'West', 'North'];
 
+/** What the bot in each seat is called. Its picture says Bot, so nobody takes it for a person. */
+export const BOTS = ['Auntie Lim', 'Uncle Tan', 'Auntie Siti', 'Uncle Raju'];
+
 export const tileName = (t: Tile) => kindName(kindOf(t));
 /** The name of a tai pattern without its Chinese, for where there is little room */
 export const shortLine = (name: string) => name.replace(/ \(.+\)$/, '');
@@ -25,7 +28,7 @@ export function setTiles(action: Action, game: PlayerView): Tile[] {
 
 export function playerName(table: Snapshot['table'], seat: Seat): string {
   const s = table.seats[seat];
-  const name = s.bot ? `Bot ${seat + 1}` : s.name ?? `Seat ${seat + 1}`;
+  const name = s.bot ? BOTS[seat] : s.name ?? `Seat ${seat + 1}`;
   return seat === table.you ? `${name} (you)` : name;
 }
 
@@ -48,7 +51,7 @@ export const roundName = ({ prevailingWind, handNumber }: Progress) => `${WINDS[
 export const peopleNews = ({ facts }: Changes): string => facts.map((f) => {
   if (f.type === 'host') return 'You are the host now.';
   if (f.type !== 'person') return '';
-  const { name } = f, bot = `Bot ${f.seat + 1}`;
+  const { name } = f, bot = BOTS[f.seat];
   switch (f.news) {
     case 'away': return `${name} is away.`;
     case 'bot plays': return `A bot is playing for ${name}.`;

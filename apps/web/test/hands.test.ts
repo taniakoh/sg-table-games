@@ -44,7 +44,7 @@ describe('everyone\'s hands', () => {
     const html = show(people(true, true, true), draw, true);
     expect(html).not.toContain('Show everyone\'s hands"');
     expect(html).not.toContain('class="reaction');
-    for (const name of ['Ann (you)', 'Ben', 'Cat', 'Bot 4']) expect(html).toContain(`aria-label="${name}, hand"`);
+    for (const name of ['Ann (you)', 'Ben', 'Cat', 'Uncle Raju']) expect(html).toContain(`aria-label="${name}, hand"`);
     expect(tilesIn(html)).toBe(dealt.players.reduce((n, p) => n + p.hand.length + p.bonus.length, 0));
   });
   it('start with the winner, or with the dealer if nobody won', () => {

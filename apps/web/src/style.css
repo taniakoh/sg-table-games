@@ -322,6 +322,8 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
   background: var(--painted), var(--pill); color: var(--light); box-shadow: var(--lift);
 }
 .about strong { display: block; font-family: var(--loud); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* "Auntie Lim" takes two lines where one is too narrow. */
+.player header:has(.bot) strong { white-space: normal; line-height: 1.1; }
 .tally { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 6px; list-style: none; font-variant-numeric: tabular-nums; }
 /* Flowers, seasons and animals stay on the table beside whoever drew them. */
 .bonus { display: flex; flex-wrap: wrap; gap: 3px; }
@@ -776,6 +778,8 @@ button.stool { pointer-events: auto; }
 .avatar.seat-1 { background: #1d4fa3; }
 .avatar.seat-2 { background: #7d5210; }
 .avatar.seat-3 { background: #6b3f73; }
+/* A whole word, not an initial */
+.avatar.bot { font-size: calc(var(--avatar, 40px) * 0.32); }
 /* Your own face, faded, on a free stool you point at */
 .trying { position: absolute; inset: 0; opacity: 0; }
 @media (hover: hover) {
@@ -971,6 +975,8 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .top > .plate.watching .left-over { font-size: 15px; }
   .top > .plate.taking { --small: 28px; --clock: 30px; --words: 92px; width: var(--sign); padding: 0; gap: 0 6px; }
   .plate.taking .prompt { font-size: 14px; }
+  /* Without the picture there is room for a bot's whole name. */
+  .plate.taking .named .avatar.bot { display: none; }
   .plate.taking .detail { position: absolute; bottom: 100%; padding: 1px 8px; border-radius: 9px; background: var(--pill); }
   .your-turn .prompt:nth-child(n) { font-size: 18px; }
   .your-turn .detail { font-size: 11px; white-space: nowrap; }
@@ -992,6 +998,11 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player:is(.left, .right) { --small: 18px; }
   .player:is(.left, .right) header, .player.far header { --avatar: 34px; }
   .player.right header { min-height: 44px; }
+  .plate.taking .named:has(.bot) b { font-size: 12px; }
+  /* A bot's name at the right reaches past its column, so the far side keeps clear of it. */
+  .player header:has(.bot) strong { font-size: 12px; }
+  .player.right header:has(.bot) { max-width: calc(100% - 26px); }
+  .top:has(> .right .bot) > .far { padding-right: 22px; }
   .player.far { --small: 20px; --held: 10px; }
   .player.far header { min-width: 66px; max-width: 104px; }
   .player.far:has(.status) header { max-width: 154px; }
