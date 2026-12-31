@@ -154,7 +154,7 @@ The game needs four screens, and nobody should have to type anything to start pl
 
 ### Table behaviour
 
-- **Discarding:** tap once to lift a tile and again to discard. Desktop also supports double-click.
+- **Discarding:** tap once to lift a tile and again to discard. Desktop also supports double-click. A tile can be lifted before your turn and stays lifted, so one tap throws it when your turn comes. Trying to throw it early shakes it and says "Not your turn yet!".
 - **Claim buttons:** only legal claims appear, with the tiles they would use. Hu shows its tai first.
 - **Timeouts:** a missed claim counts as a pass. A missed turn discards the tile just drawn, or the rightmost tile after a claim.
 - **Bonus tiles:** revealed and replaced automatically, with a short animation.

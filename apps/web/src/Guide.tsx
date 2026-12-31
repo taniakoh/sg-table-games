@@ -366,7 +366,7 @@ const Controls: Topic = ({ settings }) => (
   <>
     <h4>Tapping or clicking</h4>
     <ul>
-      <li><b>Discard:</b> tap a tile to lift it, then tap it again. A double-click does the same.</li>
+      <li><b>Discard:</b> tap a tile to lift it, then tap it again. A double-click does the same. You can lift one before your turn, then tap it once when your turn comes.</li>
       <li><b>Chi, pong, gang, hu:</b> the buttons above your hand show every set you could make. The tile you would take has a red outline. Hu shows how many tai you would win with.</li>
       <li><b>Tile names:</b> tap a tile on the table to see its name.</li>
       <li><b>Bonus tiles:</b> everyone's lie face up beside them. Yours are above your hand.</li>
