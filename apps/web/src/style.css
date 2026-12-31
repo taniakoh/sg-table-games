@@ -323,11 +323,13 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 }
 .about strong { display: block; font-family: var(--loud); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tally { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 6px; list-style: none; font-variant-numeric: tabular-nums; }
+/* The tai you have on the table already, under your name */
+.so-far { display: block; color: var(--glow); font: 700 12px/1.2 var(--plain); white-space: nowrap; animation: pop 0.35s ease-out; }
 /* Flowers, seasons and animals stay on the table beside whoever drew them. */
 .bonus { display: flex; flex-wrap: wrap; gap: 3px; }
 .bonus > span { position: relative; display: flex; }
 /* Nobody has any until the dice and the deal are done. */
-.rolling .bonus { visibility: hidden; }
+.rolling :is(.bonus, .so-far) { visibility: hidden; }
 /* More than four take two short rows. */
 .player .bonus.many { --small: 16px; gap: 2px; max-width: calc(4 * 18px); }
 .bonus.many:has(> :nth-child(9)) { max-width: calc(6 * 18px); }

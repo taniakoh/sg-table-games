@@ -16,7 +16,7 @@ const hidden = { type: 'kong', tiles: [], concealed: true };
 /** A view from seat 0 in which each seat has shown these sets */
 const view = (melds: object[][], over: Partial<PlayerView> = {}) => ({
   you: 0, handNumber: 0, phase: 'turn', turn: 1, legal: [], result: null, latestDiscard: null, drawn: null,
-  seats: [0, 1, 2, 3].map((seat) => ({ seat, hand: null, handCount: 13, bonus: [], discards: [], melds: melds[seat] ?? [] })), ...over,
+  seats: [0, 1, 2, 3].map((seat) => ({ seat, hand: null, handCount: 13, points: 1000, bonus: [], tai: [], discards: [], melds: melds[seat] ?? [] })), ...over,
 }) as unknown as PlayerView;
 
 it('calls out a pong for whoever made it, with the taken tile in the middle', () => {

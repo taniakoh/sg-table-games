@@ -1,8 +1,8 @@
 import { DEAD_WALL, availableWin, legalActions, seatWind } from './engine.js';
-import type { Score } from './score.js';
-import type { Tile } from './tiles.js';
+import { shownLines, type Score } from './score.js';
+import { kindOf, type Tile } from './tiles.js';
 import {
-  SEATS, type Action, type BestHand, type Dice, type GameEvent, type GameState, type HandResult, type HouseRules, type Meld, type Seat,
+  SEATS, type Action, type BestHand, type Dice, type GameEvent, type GameState, type HandResult, type HouseRules, type Meld, type Seat, type TaiLine,
 } from './types.js';
 
 export interface SeatView {
@@ -16,6 +16,8 @@ export interface SeatView {
   melds: Meld[];
   bonus: Tile[];
   discards: Tile[];
+  /** What their sets and bonus tiles on the table are worth already. Leaves out a concealed kong that you may not see. */
+  tai: TaiLine[];
 }
 
 export interface PlayerView {
@@ -84,6 +86,7 @@ export function viewFor(state: GameState, seat: Seat, showAll = false): PlayerVi
         melds: p.melds.map((m) => (m.concealed && !open ? hideKong(m) : { ...m, tiles: m.tiles.slice() })),
         bonus: p.bonus.slice(),
         discards: p.discards.slice(),
+        tai: shownLines(p.melds.filter((m) => open || !m.concealed), p.bonus.map(kindOf), seatWind(state, s), state.prevailingWind),
       };
     }),
     result: state.result,
