@@ -1,16 +1,16 @@
-# Milestone 7: play by link
+# Milestone 7: play by link or code
 
-Someone makes a table, sends the link to three friends, and they play in a browser. Nobody needs Discord or an account.
+Someone makes a table, sends three friends the link or reads out its code, and they play in a browser. Nobody needs Discord or an account.
 
 Start this only after milestone 6 has had its group game. It does not depend on Discord's verification.
 
 ## Done when
 
-- [ ] Four people on their own devices, at least two of them on phones, open one link and finish a game without help.
+- [ ] Four people on their own devices, at least two of them on phones, join one table and finish a game without help. At least one uses the link and one types the code.
 - [ ] Opening the game with no link never puts strangers at the same table.
 - [ ] A guest cannot join a Discord table, even with its exact ID.
 - [ ] Reloading, or losing signal and coming back, returns a guest to their own seat.
-- [ ] One person cannot make tables without limit.
+- [ ] One person cannot make tables, or guess codes, without limit.
 - [ ] The privacy policy and terms cover playing outside Discord.
 - [ ] The Discord version works as before.
 
@@ -22,22 +22,33 @@ Start this only after milestone 6 has had its group game. It does not depend on 
 
 ## How it works for players
 
-1. Opening the site without a link shows the game's name, a box for your name and a **New table** button.
-2. New table opens the lobby. A share icon in the corner opens the phone's share menu, or copies the link on a computer. "Copied" floats up at the icon.
-3. A friend opens the link, types a name and is in the lobby. Next time their name is already filled in.
+1. Opening the site without a link shows the game's name, a box for your name, and **New table** and **Join table** buttons.
+2. New table opens the lobby, which shows the table's code, such as `K7M-4PX`. A share icon beside it opens the phone's share menu, or copies on a computer. Both give the link and the code. "Copied" floats up at the icon.
+3. A friend opens the link, or taps Join table and types the code. They type a name and are in the lobby. Next time their name is already filled in.
 4. From there it is the same game: take a seat, press Start, and bots fill the rest.
 
-If the table has closed, the link says so and offers New table. If it is full of people, it says that too.
+If the table has closed, the link says so and offers New table. If it is full of people, it says that too. A code that finds no table says to check it and try again, because a closed table's code and a mistyped one look the same.
 
-The link is the only key: whoever has it can come in. There is no list of tables, and no way to remove someone. If a link gets out, make a new table.
+The link and the code are the only keys: whoever has either can come in. There is no list of tables, and no way to remove someone. If one gets out, make a new table.
 
 ## Server
 
 ### Tables
 
-- `POST /api/tables` makes a table and returns its ID: `web-` followed by 22 random characters from the server's secure random source. The link is `/?table=web-...`.
+- `POST /api/tables` makes a table and returns its code and its ID: `web-` followed by 22 random characters from the server's secure random source. The link is `/?table=web-...`.
 - Joining a `web-` table that was never made, or has been deleted, is refused with a new `no-table` error. Making up an ID therefore opens nothing.
 - A new table counts as empty from the moment it is made, so one that nobody joins is deleted after the usual 10 minutes.
+
+### Codes
+
+Tracked in [issue 52](https://github.com/taniakoh/sg-table-games/issues/52).
+
+- A code is 6 letters and numbers from the server's secure random source. It leaves out vowels, so it cannot spell a word, and look-alikes such as 0, 1 and L.
+- No two open tables share a code. If a new code is taken, the server picks another.
+- `POST /api/codes` takes a code and returns the table's ID. The client then joins as if it had opened the link. A code only finds a table: it never says who you are.
+- The server ignores capitals, spaces and dashes.
+- The code stops working when its table is deleted. A wrong code never opens a table.
+- Only link tables have codes. The lobby gets its code from the server with the view, so everyone at the table can pass it on, including after a reload.
 
 ### Who may join
 
@@ -57,13 +68,16 @@ Decide this from the table's ID on the server, before anything else in `join`. A
 ### Limits
 
 - About 10 new tables a minute from one address, using Cloudflare's rate limiter, which counts separately in each Cloudflare location unless told otherwise. Friends on one Wi-Fi or mobile network can share an address, so do not go much lower.
+- About 10 tries at a code a minute from one address, with the same limiter. Codes are far easier to guess than links, so do not release them without this.
 - At most 12 connections to one link table. Others get a new `table-full` error.
 - Link and Discord tables share one Worker, so a flood on one could slow or stop both. Watch usage in Cloudflare after release.
 
 ## Client: `apps/web`
 
 - **Who you are:** keep the random token and your name in `localStorage`, so a link opened in a new tab is still you. If storage is blocked, they last until the tab closes. In development, keep using `sessionStorage`, so four tabs stay four players.
-- **The token is a secret.** Never put it in the link, a log or anything other players receive.
+- **Typing a code:** the box takes capitals or small letters, with or without the dash, and a pasted code. It and its button stay in sight on a phone in landscape with the keyboard open. A screen reader reads the code one character at a time.
+- **Finding the code again:** it is in the lobby, and in the menu during a game.
+- **The token is a secret.** Never put it in the link, the code, a log or anything other players receive.
 - **Coming back:** the server's rules stay as they are. A lost connection keeps your seat. Closing the tab gives it to a bot after 5 seconds if others are still playing, and you can ask for it back from the next hand.
 - **Phones:** a browser cannot always be locked to landscape as Discord can. The game already asks for the phone to be turned when it is held upright; make sure the new opening screen can still be used that way. Do not design an upright table. Check that the hand and buttons fit in landscape with the browser's own bars showing.
 - **Link preview:** give `index.html` a title, a description and `cover.png`, so the link looks right in WhatsApp and Telegram.
@@ -73,7 +87,7 @@ Decide this from the table's ID on the server, before anything else in `join`. A
 
 Change these in the same commit as the feature they describe:
 
-- **Privacy policy:** it says the game is played inside Discord and identifies you by your Discord ID. Add the typed name, the random ID kept on the device, and that anyone with the link can see the table. Say how to clear the ID.
+- **Privacy policy:** it says the game is played inside Discord and identifies you by your Discord ID. Add the typed name, the random ID kept on the device, and that anyone with the link or code can see the table. Say how to clear the ID.
 - **Terms:** they set the minimum age by Discord's rules and rely on Discord's guidelines. Link players need an age and conduct rule that stand on their own.
 
 Nobody with legal training has reviewed either page.
@@ -82,8 +96,8 @@ Nobody with legal training has reviewed either page.
 
 Each step is its own pull request, and nothing is public until the last one.
 
-1. **Server:** making tables, who may join, names and limits, with `LINKS` off.
-2. **Client:** the opening screen, names, sharing and the closed-table message.
+1. **Server:** making tables, codes, who may join, names and limits, with `LINKS` off.
+2. **Client:** the opening screen, joining by code, names, sharing and the closed-table message.
 3. **Phones:** turning the phone, browser bars and link previews.
 4. **Release:** the two pages, READMEs and `LINKS` on. Then play the group game.
 
@@ -91,11 +105,13 @@ Each step is its own pull request, and nothing is public until the last one.
 
 - A guest is refused at a Discord table, and a Discord player at a link table.
 - A made-up or deleted `web-` ID is refused, and an unused table is deleted.
+- A code finds its table however it is typed. A wrong code, or one for a deleted table, finds nothing and opens nothing.
+- A new table never gets a code already in use.
 - Names: too long, blank, invisible characters, and two people with the same name.
-- The limits on new tables and on connections hold.
+- The limits on new tables, tries at a code and connections hold.
 - The same token gets its seat back after a drop.
 - No message to one guest contains another's token or hidden tiles.
-- With `LINKS` off, no link table can be made or joined.
+- With `LINKS` off, no link table can be made, found by code or joined.
 
 By hand: Safari on an iPhone, Chrome on Android, and a link opened inside WhatsApp or Telegram. Those apps may keep separate storage, so the player can look like a new person there.
 
