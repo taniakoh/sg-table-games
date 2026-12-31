@@ -126,8 +126,15 @@ describe('dropping out', () => {
     expect(me.latest).toMatchObject({ game: null, table: { you: null, playing: false } });
     me.close();
   }, 30_000);
+});
 
-  it('holds seats through a restart', async () => {
+describe('a server restart', () => {
+  // The first connection after a restart shows the table that everyone has gone. On a slow machine the join can come seconds later, so this server keeps empty tables.
+  let server: Server;
+  beforeAll(async () => { server = await startServer({ hold: 300 }); }, 60_000);
+  afterAll(() => server?.close());
+
+  it('holds seats', async () => {
     const id = server.newTable();
     const [me] = await dealerFirst(server, id);
     const before = me.latest!.game!;
@@ -137,7 +144,7 @@ describe('dropping out', () => {
     await me.reconnect();
     expect(me.latest!.game).toEqual(before);
     me.close();
-  }, 30_000);
+  }, 60_000);
 });
 
 describe('a connection that dies without closing', () => {

@@ -9,7 +9,7 @@ import { announcement } from '../src/names.js';
 import { cuesFor } from '../src/sound.js';
 
 const seat = (name: string, more: Partial<SeatInfo> = {}): SeatInfo =>
-  ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, ...more });
+  ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, host: false, ...more });
 const tableOf = (...seats: SeatInfo[]) => ({ you: 0, seats, playing: true, settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000 } }) as unknown as Snapshot['table'];
 const bot = seat('', { name: null, bot: true, agreed: true });
 const people = (...agreed: boolean[]) => tableOf(...['Ann', 'Ben', 'Cat'].map((n, i) => seat(n, { agreed: !!agreed[i] })), bot);

@@ -178,13 +178,13 @@ Phones play in landscape only. The hand sits in one row of up to 14 tiles, each 
 | --- | --- |
 | Fewer than four players at start | Bots take the empty seats |
 | A player loses connection | The seat is held for 30 seconds, then a bot plays it |
-| That player returns | They take the seat back immediately, with the current state |
-| Someone joins mid-game | They wait in the lobby and may take over a bot’s seat at the next hand |
+| That player returns | They take the seat back immediately, with the current state. If a move was made for them, they are told that a bot played for them |
+| Someone joins mid-game | They wait in the lobby, where they see the round and hand but no tiles, and may take over a bot’s seat at the next hand |
 | A player presses Leave | After a check that they mean it, a bot takes the seat at once, with its hand and points. They go to the lobby, and may take over a bot’s seat at the next hand like anyone else. There is no penalty |
 | A player closes the game | The same as Leave after 5 seconds, so that a reload does not lose the seat |
 | The last player presses Leave | The game ends, unless someone is waiting for a seat or has only dropped |
 | Everyone disconnects or closes the game | The game is saved for 10 minutes, then closed |
-| The host disconnects for good | The longest-present player becomes host. A host who only gives up their seat stays host |
+| The host disconnects for good | The longest-present player becomes host, and the lobby marks them. A host who only gives up their seat stays host |
 
 ## Architecture
 
