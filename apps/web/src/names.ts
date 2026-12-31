@@ -1,5 +1,6 @@
 import { kindName, kindOf, type Action, type PlayerView, type Seat, type Tile } from '@sg-table-games/mahjong';
 import type { ErrorCode, Progress, SeatInfo, Snapshot } from '@sg-table-games/server/messages';
+import { askOf } from './ask.js';
 import type { Changes } from './changes.js';
 
 export const WINDS = ['East', 'South', 'West', 'North'];
@@ -67,11 +68,13 @@ export const handsShown = (game: PlayerView) => !!game.result && game.seats.ever
 /** What a screen reader says when the table changes. Leaves out the timer, which would never stop talking. */
 export function announcement(table: Snapshot['table'], game: PlayerView): string {
   if (game.result) return handsShown(game) ? 'Everyone\'s hands are shown.' : '';
-  if (game.claimable) return `${playerName(table, game.claimable.from)} discarded ${tileName(game.claimable.tile)}. Take it?`;
+  const ask = askOf(game);
+  const hu = ask?.hu ? ' You can hu.' : '';
+  if (ask?.type === 'take') return `${playerName(table, ask.from)} ${ask.gang ? 'wants to gang' : 'discarded'} ${tileName(ask.tile)}.${hu} Take it?`;
   const tile = game.latestDiscard;
   const from = tile === null ? undefined : game.seats.find((s) => s.discards.includes(tile))?.seat;
   const said = tile !== null && from !== undefined && from !== game.you ? `${playerName(table, from)} discarded ${tileName(tile)}.` : '';
-  if (game.legal.length) return `${said} Your turn.${game.drawn === null ? '' : ` You drew ${tileName(game.drawn)}.`}`.trim();
+  if (ask) return `${said} Your turn.${game.drawn === null ? '' : ` You drew ${tileName(game.drawn)}.`}${hu}`.trim();
   return said || (game.phase === 'turn' ? `${playerName(table, game.turn)} to play.` : '');
 }
 
