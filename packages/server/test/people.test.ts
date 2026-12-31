@@ -169,6 +169,38 @@ describe('a connection that dies without closing', () => {
   }, 60_000);
 });
 
+describe('a seat somebody is waiting for when the game ends', () => {
+  let server: Server;
+  beforeAll(async () => { server = await startServer({ turn: 20, claim: 20, ready: 20 }); }, 60_000);
+  afterAll(() => server?.close());
+
+  it('stays a bot\'s when a third person is refused it, so nobody sees its final hand', async () => {
+    const id = server.newTable();
+    const [me] = await server.seated(id, 1);
+    await begin([me]);
+    const next = await visitor(server, id);
+    const third = await visitor(server, id);
+    // Each new hand gives them the seat, so they give it up and ask again. That leaves them waiting when the last hand ends.
+    const ask = () => {
+      if (!table(next).playing) return;
+      if (table(next).you !== null) next.send({ type: 'lobby', op: 'leave' });
+      else if (table(next).waitingFor === null) next.send({ type: 'lobby', op: 'sit', seat: 2 });
+    };
+    next.onMessage = ask;
+    ask();
+    await finish(me);
+    await next.until(() => !table(next).playing, 'the end of the game');
+    expect(table(next)).toMatchObject({ you: null, waitingFor: 2 });
+    expect(await third.nextError(() => third.send({ type: 'lobby', op: 'sit', seat: 2 }))).toBe('seat-taken');
+    // Makes the server send everyone another view.
+    const from = next.log.length;
+    third.close();
+    await next.until(() => next.log.length > from, 'another view');
+    expect(next.latest).toMatchObject({ game: null, table: { you: null, waitingFor: 2 } });
+    for (const p of [me, next]) p.close();
+  }, 90_000);
+});
+
 describe('joining mid-game', () => {
   let server: Server;
   beforeAll(async () => { server = await startServer({ hold: 300 }); }, 60_000);

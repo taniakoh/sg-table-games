@@ -317,8 +317,7 @@ export class Table extends DurableObject<Env> {
 
     if (message.op === 'start') {
       if (seat === null) return this.reject(ws, 'not-seated');
-      this.swapSeats();
-      t.seats = t.seats.map((s) => ({ player: s?.player && this.isHere(s.player) ? s.player : null, ready: false, recent: [] }));
+      t.seats = this.swappedSeats().map((s) => ({ player: s?.player && this.isHere(s.player) ? s.player : null, ready: false, recent: [] }));
       return this.commit(game.start(this.settings().rules));
     }
 
@@ -326,8 +325,7 @@ export class Table extends DurableObject<Env> {
     if (message.op === 'back' && seat === null) return this.reject(ws, 'not-seated');
 
     // Changing seats after a game closes it, so nobody is shown another seat's final hand.
-    this.swapSeats();
-    const seats = t.seats.map((s) => (s?.player && this.isHere(s.player) ? s : null));
+    const seats = this.swappedSeats().map((s) => (s?.player && this.isHere(s.player) ? s : null));
     if (message.op === 'sit') {
       const there = seats[message.seat];
       if (there && there.player!.playerId !== player.playerId) return this.reject(ws, 'seat-taken');
@@ -398,9 +396,9 @@ export class Table extends DurableObject<Env> {
     if (t.botAt === null && this.waiting('bot').length) t.botAt = Math.max(Date.now(), t.opensAt) + between(this.env.TIMINGS.bot);
   }
 
-  /** Gives bots' seats to the people who asked for them. */
-  private swapSeats() {
-    this.t.seats = this.t.seats.map((s) =>
+  /** The seats once bots' have gone to the people who asked for them */
+  private swappedSeats(): Saved['seats'] {
+    return this.t.seats.map((s) =>
       s?.next && this.isHere(s.next) ? { player: s.next, ready: false, recent: [] } : s && { ...s, next: null });
   }
 
@@ -425,7 +423,7 @@ export class Table extends DurableObject<Env> {
   }
 
   private nextRound() {
-    this.swapSeats();
+    this.t.seats = this.swappedSeats();
     this.commit(game.nextRound(this.t.state!));
   }
 
