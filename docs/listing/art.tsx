@@ -6,74 +6,14 @@
  * The first word is a name from `pictures`. Then save the page as a picture in a browser, at 1920 x 1080 for `cover`,
  * `background` and `invite`, or 1024 x 1024 for the rest. Discord also crops the cover to 13:11, so its title and action stay between x = 322 and
  * x = 1598. People's cameras cover the middle of the background, so its art stays at the edges.
- * The lettering, tile and hand are the game's own, from `Print.tsx`.
+ * The lettering, tile and hand are the game's own, from `Print.tsx`. `flying.tsx` draws the cover and the icon.
  */
 import { writeFileSync } from 'node:fs';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Arm, DEEP, Fingers, GOLD, GREEN, INK, PAPER, Print, PrintTile as Tile, RED, Thumb, line, reseed, star, word, type P } from '../../apps/web/src/Print.js';
-import { Kopitiam } from './kopitiam.js';
-
-const PIPS: P[][] = [[[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]],
-  [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]]];
-/** Top, bottom, front, back, right, left: a number, then the middle and the two edges */
-const SIDES = [[1, [0, -1, 0], [1, 0, 0], [0, 0, 1]], [6, [0, 1, 0], [1, 0, 0], [0, 0, 1]], [2, [0, 0, 1], [1, 0, 0], [0, 1, 0]],
-  [5, [0, 0, -1], [1, 0, 0], [0, 1, 0]], [3, [1, 0, 0], [0, 0, 1], [0, 1, 0]], [4, [-1, 0, 0], [0, 0, 1], [0, 1, 0]]] as const;
-
-/** The numbers in the order of SIDES. Opposite sides add up to 7. */
-const NUMBERS: Record<number, number[]> = { 1: [1, 6, 2, 5, 3, 4], 5: [5, 2, 1, 6, 4, 3], 4: [4, 3, 5, 2, 6, 1] };
-
-/** How far a shadow runs along the table for each unit of height: to the right, and towards the viewer */
-const LIGHT: P = [0.62, 0.12];
-
-/** The outline around a set of points */
-function hull(points: P[]): P[] {
-  const sorted = [...points].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-  const half = (list: P[]) => list.reduce<P[]>((out, p) => {
-    while (out.length > 1) {
-      const [a, b] = out.slice(-2);
-      if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
-      out.pop();
-    }
-    return [...out, p];
-  }, []).slice(0, -1);
-  return [...half(sorted), ...half(sorted.reverse())];
-}
-
-/** A real cube, turned and drawn flat, with one tone for each side. On the table it casts a shadow from its bottom side; in the `air` it has none, so draw one below it. */
-function Die({ top, x, y, size, turn, air }: { top: number; x: number; y: number; size: number; turn: [number, number, number]; air?: boolean }) {
-  const [a, b, c] = turn.map((n) => (n * Math.PI) / 180);
-  /** `cast` moves a point down to the table, along the light */
-  const spin = ([px, py, pz]: readonly number[], cast = false) => {
-    [px, pz] = [px * Math.cos(a) + pz * Math.sin(a), pz * Math.cos(a) - px * Math.sin(a)];
-    if (cast) [px, py, pz] = [px + (1 - py) * LIGHT[0], 1, pz + (1 - py) * LIGHT[1]];
-    [py, pz] = [py * Math.cos(b) - pz * Math.sin(b), pz * Math.cos(b) + py * Math.sin(b)];
-    return [(px * Math.cos(c) - py * Math.sin(c)) * size, (px * Math.sin(c) + py * Math.cos(c)) * size, pz];
-  };
-  const seen = SIDES.map(([, ...side], i) => [NUMBERS[top][i], ...side] as const).filter(([, m]) => spin(m)[2] > 0.02);
-  const place = (m: readonly number[], u: readonly number[], v: readonly number[], s: number, t: number) =>
-    spin(m.map((n, i) => n + u[i] * s + v[i] * t)).slice(0, 2) as unknown as P;
-  const quad = (s: (typeof seen)[number]) => line(([[-1, -1], [1, -1], [1, 1], [-1, 1]] as P[]).map(([i, j]) => place(s[1], s[2], s[3], i, j)));
-  const shadow = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [-1, 1].map((k) => spin([i, j, k], true).slice(0, 2) as unknown as P)));
-  const tone = (m: readonly number[]) => { const [mx, my] = spin(m); return my < -0.5 * size ? PAPER : mx < 0 ? '#bdd3c9' : GOLD; };
-  return (
-    <g transform={`translate(${x} ${y})`} strokeLinejoin="round">
-      {!air && <path d={line(hull(shadow))} fill={INK} stroke={INK} strokeWidth={12} />}
-      <Print
-        colour={seen.map((s) => <path key={s[0]} d={quad(s)} fill={tone(s[1])} stroke={tone(s[1])} strokeWidth={10} />)}
-        ink={<><g strokeWidth={19}>{seen.map((s) => <path key={s[0]} d={quad(s)} />)}</g></>}
-        w={0}
-      />
-      {seen.map((s) => <path key={s[0]} d={quad(s)} fill={tone(s[1])} stroke={tone(s[1])} strokeWidth={7} />)}
-      {seen.map((s) => <path key={s[0]} d={quad(s)} fill="none" stroke={INK} strokeWidth={3} />)}
-      {seen.flatMap((s) => PIPS[s[0] - 1].map(([i, j], n) => {
-        const r = s[0] === 1 ? 0.34 : 0.19;
-        const ring = Array.from({ length: 16 }, (_, k) => place(s[1], s[2], s[3], i * 0.52 + r * Math.cos(k * Math.PI / 8), j * 0.52 + r * Math.sin(k * Math.PI / 8)));
-        return <path key={`${s[0]}-${n}`} d={line(ring)} fill={s[0] === 1 || s[0] === 4 ? RED : INK} />;
-      }))}
-    </g>
-  );
-}
+import { Die, LIGHT, hull } from './die.js';
+import { Cover, Icon } from './flying.js';
 
 /** A dice cup on its side, its mouth to the right */
 const Cup = () => (
@@ -146,7 +86,7 @@ const Table = () => (
 );
 
 /** Everything is printed on the same paper. `wear` is how much of it shows through the ink. */
-const Sheet = ({ width, height, rays: from, behind, wear = 0.6, children }: { width: number; height: number; rays?: P; /** Drawn with clean edges, in place of the rays */ behind?: ReactNode; wear?: number; children: ReactNode }) => (
+const Sheet = ({ width, height, rays: from, wear = 0.6, children }: { width: number; height: number; rays: P; wear?: number; children: ReactNode }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
     <defs>
       <pattern id="dots" width={13} height={13} patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><circle cx={6.5} cy={6.5} r={3.9} fill={INK} /></pattern>
@@ -155,9 +95,8 @@ const Sheet = ({ width, height, rays: from, behind, wear = 0.6, children }: { wi
       <filter id="worn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves={2} seed={9} /><feColorMatrix values="0 0 0 0 .93  0 0 0 0 .965  0 0 0 0 .945  0 0 0 -14 4.5" /></filter>
       <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves={2} seed={2} /><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .04  0 0 0 .9 -.36" /></filter>
     </defs>
-    {behind}
     <g filter="url(#rough)">
-      {from && <><rect x={-20} y={-20} width={width + 40} height={height + 40} fill={GREEN} />{rays(from)}</>}
+      <rect x={-20} y={-20} width={width + 40} height={height + 40} fill={GREEN} />{rays(from)}
       {children}
     </g>
     <rect width={width} height={height} filter="url(#worn)" opacity={wear} />
@@ -165,10 +104,7 @@ const Sheet = ({ width, height, rays: from, behind, wear = 0.6, children }: { wi
   </svg>
 );
 
-/** Where the tile lands on the cover */
-const HIT: P = [1282, 906];
-
-/** The burst on the icon */
+/** The burst behind a win */
 const BURST = star([512, 524], 15, 490, 345, 1);
 
 /** A hand slamming a tile onto the table. `at` is the tile's top left corner. */
@@ -196,31 +132,7 @@ const Steam = () => (
 );
 
 const pictures: Record<string, () => ReactNode> = {
-  cover: () => (
-    <Sheet width={1920} height={1080} behind={<Kopitiam blur={4.5} shade={0.6} />} wear={0.25}>
-      <path d={star(HIT, 17, 370, 215, 0.42)} fill={INK} transform="translate(9 9)" />
-      <path d={star(HIT, 17, 370, 215, 0.42)} fill={GOLD} />
-      <path d={star(HIT, 13, 240, 150, 0.4)} fill={RED} />
-      {word({ text: 'SG', x: 350, y: 34, width: 310, height: 176, slope: -8 })}
-      {word({ text: 'TABLE', x: 340, y: 228, width: 776, height: 196, bend: -10, slope: -22 })}
-      {word({ text: 'GAMES', x: 346, y: 438, width: 764, height: 196, slope: -22, bend: -10 })}
-      {/* The throw */}
-      <CupAt x={616} y={852} scale={0.88} />
-      <ellipse cx={926} cy={870} rx={60} ry={17} fill={INK} />
-      <g fill="none" stroke={INK} strokeWidth={7} strokeLinecap="round"><path d="M696 786Q746 738 806 732M704 832Q724 816 750 808" /></g>
-      <Die top={5} x={768} y={908} size={50} turn={[32, -36, 6]} />
-      <Die top={4} x={896} y={772} size={48} turn={[-38, -32, -22]} air />
-      <Die top={1} x={926} y={972} size={49} turn={[130, -38, 10]} />
-      {/* The slam */}
-      <g transform="translate(1178 596) rotate(-9)">
-        <Fingers /><Arm />
-        <Tile><Dragon /></Tile>
-        <Thumb />
-      </g>
-      <g fill="none" stroke={INK} strokeWidth={9} strokeLinecap="round"><path d="M1262 80L1222 210M1336 30L1308 120" /></g>
-      <g transform="translate(1800 800) rotate(4)"><Kopi /></g>
-    </Sheet>
-  ),
+  cover: () => <Cover />,
   background: () => (
     <Sheet width={1920} height={1080} rays={[960, 960]}>
       <g transform="translate(-672 382) scale(1.7 .7)"><Table /></g>
@@ -236,16 +148,7 @@ const pictures: Record<string, () => ReactNode> = {
       <g transform="translate(1726 920) rotate(3) scale(.72)"><Kopi /></g>
     </Sheet>
   ),
-  icon: () => (
-    <Sheet width={1024} height={1024} rays={[512, 520]} wear={0.35}>
-      <path d={BURST} fill={INK} transform="translate(14 14)" />
-      <path d={BURST} fill={GOLD} />
-      <g transform="translate(262 176) rotate(-9) scale(1.85)"><Tile><Dragon x={10} y={28} scale={5} /></Tile></g>
-      <g transform="translate(694 694) scale(2.2)">
-        <Die top={5} x={0} y={0} size={49} turn={[32, -36, 6]} />
-      </g>
-    </Sheet>
-  ),
+  icon: () => <Icon />,
   /** Shown with an invite in chat */
   invite: () => (
     <Sheet width={1920} height={1080} rays={[1400, 860]}>

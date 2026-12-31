@@ -1,5 +1,5 @@
 /** @jsxRuntime automatic */
-/** The kopitiam behind the cover, in flat layers that fade as they go back. `art.tsx` draws the rest. */
+/** The kopitiam behind the icon, in flat layers that fade as they go back. `flying.tsx` draws the rest. */
 // From far to near
 const HAZE = '#a9d8c0', FAR = '#84c2a9', MID = '#4f9d86', NEAR = '#267060', DARK = '#124b41', INK = '#0a2c28';
 const WHITE = '#eef6f1', RED = '#d6321f', DEEP = '#8f1a14';
