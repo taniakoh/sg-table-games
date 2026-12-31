@@ -1,170 +1,134 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { botAction } from '@sg-table-games/mahjong';
-import { Player } from '../scripts/player.js';
+import { describe, expect, it } from 'vitest';
+import { MadeUpTable, TIMINGS, playHand, played, type Guest } from './made-up.js';
 import { checkAlone, checkTogether } from './secrets.js';
-import { begin, startServer, type Server } from './server.js';
 
-const table = (p: Player) => p.latest!.table;
-const game = (p: Player) => p.latest!.game!;
-const show = (p: Player, on = true) => p.send({ type: 'lobby', op: 'show', on });
-const ready = (p: Player) => p.send({ type: 'lobby', op: 'ready' });
-const agreed = (p: Player) => table(p).seats.map((s) => s.agreed);
-/** Which seats' hands this player can see */
-const open = (p: Player) => game(p).seats.map((s) => s.hand !== null);
+const agreed = (g: Guest) => g.table.seats.map((s) => s.agreed);
+const NONE = [false, false, false, false];
 const ALL = [true, true, true, true];
-const passive: Player['brain'] = (v) => v.legal.find((a) => a.type === 'pass') ?? v.legal.find((a) => a.type === 'discard') ?? null;
-const closeAll = (players: Player[]) => players.forEach((p) => p.close());
-const over = (p: Player) => p.until(() => game(p).phase === 'hand-over', 'the end of the hand', 30_000);
-const everyone = (players: Player[], done: (p: Player) => boolean, what: string) => Promise.all(players.map((p) => p.until(() => done(p), what)));
-
-/** People who have just played a hand that nobody won, or that a bot did. Nobody is ready. */
-async function played(server: Server, people: number, id = server.newTable()) {
-  const players = await server.seated(id, people);
-  for (const p of players) { p.autoReady = false; p.brain = passive; }
-  await begin(players);
-  await Promise.all(players.map(over));
-  return players;
-}
+const left = (g: Guest) => g.latest!.deadline! - g.latest!.now;
 
 describe('showing everyone\'s hands', () => {
-  let server: Server;
-  beforeAll(async () => { server = await startServer({ hold: 300 }); }, 60_000);
-  afterAll(() => server?.close());
+  it('waits until every person agrees, also after a hand nobody won', () => {
+    const at = new MadeUpTable();
+    const people = at.playing(4);
+    const [a, b, c, d] = people;
+    expect(a.refused(() => a.show())).toBe('not-now');
+    const visitor = at.guest();
+    playHand(at, people);
+    expect(a.game.result).toEqual({ type: 'draw' });
+    expect(visitor.refused(() => visitor.show())).toBe('not-seated');
 
-  it('waits until every person agrees, also after a hand nobody won', async () => {
-    const id = server.newTable();
-    const early = await server.seated(id, 4);
-    await begin(early);
-    expect(await early[0].nextError(() => show(early[0]))).toBe('not-now');
-    expect(await early[0].nextError(() => early[0].sendRaw('{"type":"lobby","op":"show"}'))).toBe('bad-message');
-    const visitor = await new Player(server.url.href, id).join();
-    for (const p of early) { p.autoReady = false; p.brain = passive; p.play(); }
-    await Promise.all(early.map(over));
-    const [a, b, c, d] = early;
-    expect(game(a).result).toEqual({ type: 'draw' });
-    expect(await visitor.nextError(() => show(visitor))).toBe('not-seated');
-
-    for (const p of [a, b, c]) show(p);
-    await everyone(early, (p) => agreed(p).join() === 'true,true,true,false', 'three to agree');
-    for (const p of early) expect(open(p).filter(Boolean)).toHaveLength(1);
+    for (const g of [a, b, c]) g.show();
+    expect(agreed(d)).toEqual([true, true, true, false]);
+    for (const g of people) expect(g.open.filter(Boolean)).toHaveLength(1);
     // Changing your mind
-    show(a, false);
-    await d.until(() => !agreed(d)[0], 'one to take it back');
-    show(d);
-    await everyone(early, (p) => agreed(p)[3], 'the fourth');
-    for (const p of early) expect(open(p).filter(Boolean)).toHaveLength(1);
+    a.show(false);
+    expect(agreed(d)[0]).toBe(false);
+    d.show();
+    for (const g of people) expect(g.open.filter(Boolean)).toHaveLength(1);
 
     // The check notices hands that are sent while somebody has not agreed.
     const tooSoon = structuredClone(d.latest!);
-    tooSoon.game!.seats[1].hand = [...game(b).seats[1].hand!];
+    tooSoon.game!.seats[1].hand = [...b.game.seats[1].hand!];
     expect(() => checkAlone({ type: 'view', ...tooSoon })).toThrow("seat 1's hand");
 
-    ready(b);
-    await a.until(() => table(a).seats[1].ready, 'one to be ready');
+    b.lobby('ready');
+    expect(a.table.seats[1].ready).toBe(true);
     const { deadline } = a.latest!;
-    show(a);
-    await everyone(early, (p) => open(p).every(Boolean), 'the hands');
-    for (const p of early) {
-      expect(game(p).seats.map((s) => s.hand)).toEqual(early.map((q, i) => game(q).seats[i].hand));
-      expect(game(p).seats.flatMap((s) => s.melds).every((m) => m.tiles.length > 2)).toBe(true);
-      expect(agreed(p)).toEqual(ALL);
-      expect(table(p).seats.some((s) => s.ready)).toBe(false);
+    a.show();
+    for (const g of people) {
+      expect(g.game.seats.map((s) => s.hand)).toEqual(people.map((q, i) => q.game.seats[i].hand));
+      expect(g.open).toEqual(ALL);
+      expect(g.game.seats.flatMap((s) => s.melds).every((m) => m.tiles.length > 2)).toBe(true);
+      expect(agreed(g)).toEqual(ALL);
+      expect(g.table.seats.some((s) => s.ready)).toBe(false);
       // There was more time left than anyone needs to look.
-      expect(p.latest!.deadline).toBe(deadline);
+      expect(g.latest!.deadline).toBe(deadline);
     }
     expect(visitor.latest!.game).toBeNull();
 
     // Too late to take back, and it says nothing about the next hand.
-    show(a, false);
-    for (const p of early) { p.brain = null; ready(p); }
-    await everyone(early, (p) => game(p).handNumber === 1, 'the next hand');
-    for (const p of early) {
-      expect(agreed(p)).toEqual([false, false, false, false]);
-      if (!game(p).result) expect(open(p).filter(Boolean)).toHaveLength(1);
+    const from = a.log.length;
+    a.show(false);
+    expect(a.log.length).toBe(from);
+    for (const g of people) g.lobby('ready');
+    for (const g of people) {
+      expect(g.game.handNumber).toBe(1);
+      expect(agreed(g)).toEqual(NONE);
+      expect(g.open.filter(Boolean)).toHaveLength(1);
     }
-    expect(checkTogether(early.map((p) => p.log))).toBeGreaterThan(100);
-    closeAll([...early, visitor]);
-  }, 60_000);
+    expect(checkTogether(people.map((g) => g.log))).toBeGreaterThan(100);
+  });
 
-  it('goes on to the next hand if everyone is ready before all have agreed', async () => {
-    const players = await played(server, 2);
-    show(players[0]);
-    players.forEach((p) => { p.brain = null; ready(p); });
-    await everyone(players, (p) => game(p).handNumber === 1, 'the next hand');
-    for (const p of players) for (const m of p.log) checkAlone(m);
-    closeAll(players);
-  }, 60_000);
+  it('goes on to the next hand if everyone is ready before all have agreed', () => {
+    const people = played(new MadeUpTable(), 2);
+    people[0].show();
+    for (const g of people) g.lobby('ready');
+    for (const g of people) expect(g.game.handNumber).toBe(1);
+  });
 
-  it('counts a bot that takes over from someone who dropped or left', async () => {
-    for (const way of ['drops', 'leaves']) {
-      const [gone, here, other] = await played(server, 3);
-      show(here);
-      show(other);
-      ready(here);
-      ready(other);
-      await here.until(() => agreed(here)[2] && table(here).seats[2].ready, 'the others');
-      if (way === 'drops') gone.close();
-      else gone.send({ type: 'lobby', op: 'leave' });
-      await here.until(() => open(here).every(Boolean), `the hands after somebody ${way}`);
-      // The hands come first, although nobody is left to wait for.
-      expect(game(here).handNumber).toBe(0);
-      expect(table(here).seats.some((s) => s.ready)).toBe(false);
-      for (const m of here.log) checkAlone(m);
-      closeAll([gone, here, other]);
-    }
-  }, 60_000);
+  it.each(['drops', 'leaves'])('counts a bot that takes over from someone who %s', (way) => {
+    const at = new MadeUpTable();
+    const [gone, here, other] = played(at, 3);
+    for (const g of [here, other]) { g.show(); g.lobby('ready'); }
+    expect(here.table.seats[2]).toMatchObject({ ready: true, agreed: true });
+    const from = here.log.length;
+    if (way === 'leaves') gone.lobby('leave');
+    else { gone.drop(); at.pass(TIMINGS.hold); }
+    // The hands come first, although nobody is left to wait for.
+    const shown = here.log.slice(from).find((m) => m.type !== 'error' && m.game!.seats.every((s) => s.hand));
+    expect(shown).toMatchObject({ game: { handNumber: 0 } });
+    expect(here.game.handNumber).toBe(0);
+    expect(here.table.seats.some((s) => s.ready)).toBe(false);
+  });
 
-  it('takes one tap from someone alone with bots, after a win and at the end of the game', async () => {
-    const [me] = await server.seated(server.newTable(), 1);
-    me.autoReady = false;
-    me.brain = botAction;
-    await begin([me]);
+  it('takes one tap from someone alone with bots, after a win and at the end of the game', () => {
+    const at = new MadeUpTable();
+    const [me] = at.playing(1);
     let wins = 0;
     for (;;) {
-      await me.until(() => !!game(me).result, 'the end of a hand', 30_000);
-      const { handNumber, phase, result } = game(me);
+      me.brain = botAction;
+      at.until(() => !!me.game.result, 'the end of a hand');
+      me.brain = null;
+      const { handNumber, phase, result } = me.game;
       const winner = result!.type === 'win' ? result!.winner : 0;
-      expect(open(me).map((o, i) => o === (i === 0 || i === winner))).toEqual(ALL);
-      show(me);
-      await me.until(() => open(me).every(Boolean), 'the hands');
+      expect(me.open.map((o, i) => o === (i === 0 || i === winner))).toEqual(ALL);
+      me.show();
+      expect(me.open).toEqual(ALL);
       if (result!.type === 'win') wins++;
       if (phase === 'game-over') break;
-      ready(me);
-      await me.until(() => game(me).handNumber > handNumber, 'the next hand');
+      me.lobby('ready');
+      expect(me.game.handNumber).toBe(handNumber + 1);
     }
     expect(wins).toBeGreaterThan(0);
     expect(me.latest!.deadline).toBeNull();
-    for (const m of me.log) checkAlone(m);
-    me.send({ type: 'lobby', op: 'start' });
-    await me.until(() => game(me).phase !== 'game-over', 'a new game');
-    if (!game(me).result) expect(open(me)).toEqual([true, false, false, false]);
-    me.close();
-  }, 120_000);
+    me.lobby('start');
+    expect(me.game.phase).not.toBe('game-over');
+    expect(me.open).toEqual([true, false, false, false]);
+  });
 });
 
 describe('when time is short', () => {
-  const READY = 1_200, LOOK = 2_500;
-  let server: Server;
-  beforeAll(async () => { server = await startServer({ ready: READY, look: LOOK }); }, 60_000);
-  afterAll(() => server?.close());
+  it('leaves time to look once all agree, and shows nothing if they never do', () => {
+    const LOOK = 40_000;
+    const at = new MadeUpTable({ look: LOOK });
+    const [a, b] = played(at, 2);
+    at.pass(10_000);
+    a.show();
+    b.show();
+    expect(a.open).toEqual(ALL);
+    expect(left(b)).toBe(LOOK);
+    at.pass(LOOK - 1);
+    expect(a.game.handNumber).toBe(0);
+    at.pass(1);
+    expect(a.game.handNumber).toBe(1);
 
-  it('leaves time to look once all agree, and shows nothing if they never do', async () => {
-    const players = await played(server, 2);
-    const [a, b] = players;
-    show(a);
-    await a.until(() => agreed(a)[0], 'the first');
-    show(b);
-    await everyone(players, (p) => open(p).every(Boolean), 'the hands');
-    expect(b.latest!.deadline! - b.latest!.now).toBeGreaterThan(LOOK - 200);
-    const shownAt = performance.now();
-    await a.until(() => game(a).handNumber === 1, 'the next hand');
-    expect(performance.now() - shownAt).toBeGreaterThan(LOOK - 300);
-
-    await Promise.all(players.map((p) => p.until(() => game(p).phase === 'hand-over' || game(p).handNumber > 1, 'the end of the hand', 30_000)));
-    show(a);
-    await b.until(() => game(b).handNumber === 2, 'the hand after');
-    expect(agreed(b)).toEqual([false, false, false, false]);
-    for (const p of players) for (const m of p.log) checkAlone(m);
-    closeAll(players);
-  }, 60_000);
+    playHand(at, [a, b]);
+    a.show();
+    expect(left(a)).toBeLessThanOrEqual(TIMINGS.ready);
+    at.pass(TIMINGS.ready);
+    expect(b.game.handNumber).toBe(2);
+    expect(agreed(b)).toEqual(NONE);
+  });
 });

@@ -2,6 +2,22 @@
 
 A Cloudflare Worker with one Durable Object per table. It handles seats, timers, bots, saving and message filtering. Only `src/game.ts` knows the game is mahjong.
 
+## How a table works
+
+| File | Its job |
+| --- | --- |
+| `src/keeper.ts` | The table keeper. It runs the table: seats, the clock, bots, the pause, and who is told what |
+| `src/table.ts` | The Durable Object. It deals with Cloudflare: login, the Discord session check, sockets, saving and the alarm |
+| `src/chance.ts` | The secure source for shuffles, bot delays and the length of the pause |
+
+The table keeper is a function. The table, what happened, the time and the source of chance go in. The new table, the messages to send and the next time to wake come out. It never changes the table it is given.
+
+- **Connections stay in `table.ts`.** One person can have two, and a dead one can look open. The keeper hears only that someone joined or left, when they last said anything and whether they closed the game. It decides what that means for their seat.
+- **The keeper builds every message** through `src/game.ts`, so hidden tiles are filtered in one place. `table.ts` only delivers them, after saving.
+- **The saved table has the same shape as before the keeper.** Changing it means that a new version must still load old tables.
+
+`test/made-up.ts` runs the keeper with a clock that moves only when a test says so. Use it for anything about seats, bots or time. Only `test/table.test.ts`, `test/game.test.ts` and `test/login.test.ts` start a real server, for what depends on sockets, storage or the alarm.
+
 ## Commands
 
 Run these from the repo root.
@@ -48,7 +64,7 @@ If Discord does not answer that check, the server closes the connection and the 
 - A dropped player's seat is held for 30 seconds, then a bot plays it until they return. In the lobby the seat is freed instead.
 - Closing the game is not a drop. The browser says so with close code 1001, and after 5 seconds the seat is given up as if by `leave`. The wait is there because a reload looks the same. If that code never arrives, it counts as a drop. If everyone has gone, nobody loses a seat, and a finished game keeps its names.
 - Nothing from a connection for 75 seconds counts as a drop. Clients send `ping` every 10 seconds, but browsers slow that to one a minute in background tabs.
-- `settings.bots` is how well bots play in seats that were empty or given up. A bot playing for someone who dropped is always `normal`.
+- `settings.bots` is how well bots play in seats that were empty or given up. A bot playing for someone who dropped is always `steady`.
 - When everyone is gone the clock stops. After 10 minutes the table is deleted.
 - During a game, `sit` asks for a bot's seat. The swap happens when the next hand starts, and `leave` cancels it.
 - `leave` from someone with a seat gives it to a bot at once, with its hand and points. `left` in the seat's details names them until another person takes it. In the pause after a discard, nobody is told until the pause ends, not even the player who left, since an early answer could reveal that somebody can claim.

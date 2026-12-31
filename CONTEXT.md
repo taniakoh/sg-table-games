@@ -15,3 +15,5 @@ What players read uses Singapore terms; see `docs/milestone-6.md`. These are nam
 **Tied**: a hand that ended with no winner. The spec calls it a drawn hand; the code says `tied`, because `drew` is about taking a tile.
 
 **Ask**: what the table wants from you now: take a tile, or play your turn (`apps/web/src/ask.ts`). There is none while it waits for somebody else.
+
+**Table keeper**: the module that runs a table: who holds a seat, when a bot steps in, what waits during a pause and when the clock stops (`packages/server/src/keeper.ts`). It is a function, with no sockets, storage or clock of its own. It is not called "table rules", because `rules` means the house rules.

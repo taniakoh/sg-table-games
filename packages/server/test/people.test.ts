@@ -1,226 +1,230 @@
 import { DEFAULT_RULES } from '@sg-table-games/mahjong';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Player } from '../scripts/player.js';
+import { describe, expect, it } from 'vitest';
 import type { Settings } from '../src/settings.js';
-import { begin, startServer, type Server } from './server.js';
+import { MadeUpTable, TIMINGS, finish, four, passive, playHand, type Guest } from './made-up.js';
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const table = (p: Player) => p.latest!.table;
-const version = (p: Player) => p.latest!.game!.version;
 const settings: Settings = { rules: { ...DEFAULT_RULES, minTai: 2, startingPoints: 500 }, turn: null, claim: 5_000, bots: 'hard' };
-const rules = (p: Player, s: unknown = settings) => p.sendRaw(JSON.stringify({ type: 'lobby', op: 'rules', settings: s }));
-const visitor = (server: Server, id: string) => new Player(server.url.href, id).join();
-/** Four people, so that no bot can move. The dice pick who deals; they come first, then the others. */
-async function dealerFirst(server: Server, id: string): Promise<[Player, ...Player[]]> {
-  const players = await server.seated(id, 4);
-  await begin(players);
-  const dealer = players[players[0].latest!.game!.turn];
-  return [dealer, ...players.filter((p) => p !== dealer)];
-}
-const finish = (p: Player) => p.until(() => p.latest?.game?.phase === 'game-over', 'the end of the game', 60_000);
+const rules = (g: Guest) => g.send({ type: 'lobby', op: 'rules', settings });
+const left = (g: Guest) => g.latest!.deadline! - g.latest!.now;
 
 describe('hosts and house rules', () => {
-  let server: Server;
-  beforeAll(async () => { server = await startServer({ hold: 300 }); }, 60_000);
-  afterAll(() => server?.close());
-
-  it('lets only the host set rules, only before the game, and only from the options', async () => {
-    const [host, other] = await server.seated(server.newTable(), 2);
-    expect(table(other)).toMatchObject({ host: table(host).seats[0].name, youHost: false, settings: { rules: DEFAULT_RULES, bots: 'normal' } });
-    expect(table(host).youHost).toBe(true);
-    expect(await other.nextError(() => rules(other))).toBe('not-host');
-    for (const bad of [
-      null, {}, { ...settings, turn: 1 }, { ...settings, claim: null }, { ...settings, rules: { ...settings.rules, minTai: 9 } },
-      { ...settings, rules: { minTai: 1 } }, { ...settings, rules: { ...settings.rules, winds: '1' } },
-      { ...settings, bots: 'expert' }, { ...settings, bots: null },
-    ]) expect(await host.nextError(() => rules(host, bad)), JSON.stringify(bad)).toBe('bad-message');
-
-    rules(host, { ...settings, extra: 1, rules: { ...settings.rules, extra: 1 } });
-    await other.until(() => table(other).settings.claim === 5_000, 'the new rules');
-    expect(table(other).settings).toEqual(settings);
-    await begin([host, other]);
-    expect(other.latest!.game!.rules).toEqual(settings.rules);
+  it('lets only the host set rules, and only before the game', () => {
+    const at = new MadeUpTable();
+    const [host, other] = at.seated(2);
+    expect(other.table).toMatchObject({ host: 'Guest 0', youHost: false, settings: { rules: DEFAULT_RULES, bots: 'normal' } });
+    expect(host.table.youHost).toBe(true);
+    expect(other.refused(() => rules(other))).toBe('not-host');
+    rules(host);
+    expect(other.table.settings).toEqual(settings);
+    host.lobby('start');
+    expect(other.game.rules).toEqual(settings.rules);
     // The turn timer is off.
     expect(host.latest!.deadline).toBeNull();
-    expect(await host.nextError(() => rules(host))).toBe('not-now');
-    host.close();
-    other.close();
+    expect(host.refused(() => rules(host))).toBe('not-now');
   });
 
-  it('passes the host on after the hold, and frees a seat in the lobby', async () => {
-    const [host, other] = await server.seated(server.newTable(), 2);
-    host.close();
-    await other.until(() => !table(other).seats[0].connected, 'the host to drop');
-    expect(table(other)).toMatchObject({ youHost: false, seats: [{ name: expect.any(String) }, {}, {}, {}] });
-    await other.until(() => table(other).youHost, 'a new host');
-    expect(table(other).seats[0].name).toBeNull();
-    other.close();
+  it('passes the host on after the hold, and frees a seat in the lobby', () => {
+    const at = new MadeUpTable();
+    const [host, other] = at.seated(2);
+    host.drop();
+    at.pass(TIMINGS.hold - 1);
+    expect(other.table).toMatchObject({ youHost: false, seats: [{ name: 'Guest 0', connected: false, host: true }, { host: false }, {}, {}] });
+    at.pass(1);
+    expect(other.table).toMatchObject({ youHost: true, seats: [{ name: null, host: false }, { host: true }, {}, {}] });
+    expect(other.table.progress).toBeNull();
   });
 
-  it('keeps the host through a reload', async () => {
-    const [host, other] = await server.seated(server.newTable(), 2);
-    await host.reconnect();
-    await wait(500);
-    expect(table(host).youHost).toBe(true);
-    host.close();
-    other.close();
+  it('keeps the host through a reload', () => {
+    const at = new MadeUpTable();
+    const [host] = at.seated(2);
+    host.drop();
+    host.join();
+    at.pass(TIMINGS.hold * 2);
+    expect(host.table).toMatchObject({ youHost: true, you: 0 });
   });
 });
 
 describe('dropping out', () => {
-  let server: Server;
-  beforeAll(async () => { server = await startServer({ hold: 300, empty: 1_500 }); }, 60_000);
-  afterAll(() => server?.close());
-
-  it('has a bot play for someone who is gone, until they come back', async () => {
-    const id = server.newTable();
-    // They deal, so nothing can move until somebody plays for them.
-    const [gone, ...others] = await dealerFirst(server, id);
+  it('has a bot play for someone who is gone, until they come back', () => {
+    const at = new MadeUpTable({ opening: 0 });
+    const { mover: gone, others } = four(at);
     const [here] = others;
-    const seat = table(gone).you!;
-    const before = version(here);
-    gone.close();
-    await here.until(() => !table(here).seats[seat].connected, 'the drop');
-    expect(table(here).seats[seat].away).toBe(false);
-    expect(version(here)).toBe(before);
-    await here.until(() => table(here).seats[seat].away && version(here) > before, 'a bot to play for them');
+    const seat = gone.table.you!;
+    const { version } = here.game;
+    gone.drop();
+    expect(here.table.seats[seat]).toMatchObject({ connected: false, away: false });
+    at.pass(TIMINGS.hold - 1);
+    expect(here.table.seats[seat].away).toBe(false);
+    expect(here.game.version).toBe(version);
+    at.pass(1);
+    expect(here.table.seats[seat].away).toBe(true);
+    expect(here.game.version).toBe(version);
+    // The bot thinks, then its discard is held back like anyone's.
+    at.pass(TIMINGS.bot[0] + TIMINGS.pause[0]);
+    expect(here.game.version).toBeGreaterThan(version);
 
-    const back = await new Player(server.url.href, id, gone.token).join();
-    expect(table(back).you).toBe(seat);
-    expect(table(back).seats[seat]).toMatchObject({ away: false, bot: false });
-    expect(back.latest!.game!.seats[seat].hand).not.toBeNull();
+    gone.join();
+    expect(gone.table).toMatchObject({ you: seat });
+    expect(gone.table.seats[seat]).toMatchObject({ away: false, bot: false, connected: true });
+    expect(gone.game.seats[seat].hand).not.toBeNull();
     // It is theirs again: the game now stops and waits for them.
-    for (const p of others) {
-      p.brain = (v) => v.legal.find((a) => a.type === 'pass') ?? v.legal.find((a) => a.type === 'discard') ?? null;
-      p.play();
-    }
-    await back.until(() => back.latest!.game!.legal.length > 0 || back.latest!.game!.phase === 'hand-over', 'their next decision', 20_000);
-    const theirs = version(back);
-    await wait(300);
-    expect(version(back)).toBe(theirs);
-    for (const p of [back, ...others]) p.close();
-  }, 30_000);
+    for (const g of others) g.brain = passive;
+    at.until(() => gone.game.legal.length > 0, 'their next decision');
+    const theirs = gone.game.version;
+    at.pass(TIMINGS.bot[0] * 5);
+    expect(gone.game.version).toBe(theirs);
+  });
 
-  it('finishes a game around someone who never returns', async () => {
-    const [gone, here] = await server.seated(server.newTable(), 2);
-    here.brain = (v) => v.legal.find((a) => a.type === 'pass') ?? v.legal.find((a) => a.type === 'discard') ?? null;
-    await begin([gone, here]);
-    gone.close();
-    await finish(here);
-    expect(here.log.filter((m) => m.type === 'error' && m.code !== 'stale')).toEqual([]);
-    here.close();
-  }, 90_000);
+  it('finishes a game around someone who never returns, whose seat stays theirs', () => {
+    const at = new MadeUpTable();
+    const [gone, here] = at.playing(2);
+    here.brain = passive;
+    gone.drop();
+    finish(at, here);
+    expect(here.log.filter((m) => m.type === 'error')).toEqual([]);
+    expect(here.table.seats[0]).toMatchObject({ name: 'Guest 0', bot: false, away: true });
+  });
 
-  it('stops the clock when everyone is gone, then closes the table', async () => {
-    const id = server.newTable();
-    const players = await dealerFirst(server, id);
-    const [me] = players;
-    const before = me.latest!;
-    for (const p of players) p.close();
-    await wait(900);
-    await me.reconnect();
-    expect(me.latest!.game).toEqual(before.game);
-    expect(me.latest!.deadline! - me.latest!.now).toBeGreaterThan(before.deadline! - before.now - 500);
-    me.close();
-    await wait(2_000);
-    await me.reconnect();
-    expect(me.latest).toMatchObject({ game: null, table: { you: null, playing: false } });
-    me.close();
-  }, 30_000);
+  it('stops the clock when everyone is gone, then closes the table', () => {
+    const at = new MadeUpTable();
+    const { guests, mover } = four(at);
+    at.pass(3_000);
+    const before = mover.latest!;
+    for (const g of guests) g.drop();
+    at.pass(TIMINGS.empty - 1);
+    mover.join();
+    expect(mover.game).toEqual(before.game);
+    expect(left(mover)).toBe(before.deadline! - before.now - 3_000);
+    mover.drop();
+    at.pass(TIMINGS.empty);
+    mover.join();
+    expect(mover.latest).toMatchObject({ game: null, table: { you: null, playing: false } });
+  });
+
+  it('treats a dead connection as a drop from when it was last heard', () => {
+    const at = new MadeUpTable({ hold: 60_000, turn: 200_000 });
+    const [dead, here] = at.playing(2);
+    const heard = at.now;
+    at.pass(50_000);
+    dead.connected = false;
+    at.tell({ type: 'woke', silent: [{ playerId: dead.player.playerId, lastHeard: heard }] });
+    expect(here.table.seats[0]).toMatchObject({ connected: false, away: false });
+    at.pass(10_000);
+    expect(here.table.seats[0].away).toBe(true);
+  });
 });
 
 describe('a server restart', () => {
-  // The first connection after a restart shows the table that everyone has gone. On a slow machine the join can come seconds later, so this server keeps empty tables.
-  let server: Server;
-  beforeAll(async () => { server = await startServer({ hold: 300 }); }, 60_000);
-  afterAll(() => server?.close());
+  it('holds seats, and carries on where the game stopped', () => {
+    const at = new MadeUpTable();
+    const { guests, mover } = four(at);
+    at.pass(2_000);
+    const before = guests.map((g) => g.game);
+    const { deadline } = at.saved;
+    at.restart();
+    for (const g of guests) g.join();
+    expect(guests.map((g) => g.game)).toEqual(before);
+    expect(mover.latest!.deadline).toBe(deadline);
+    at.pass(TIMINGS.hold);
+    expect(mover.table.seats.every((s) => s.connected && !s.away)).toBe(true);
+  });
 
-  it('holds seats', async () => {
-    const id = server.newTable();
-    const [me] = await dealerFirst(server, id);
-    const before = me.latest!.game!;
-    await server.restart(id);
-    await vi.waitFor(() => expect(me.dropped).toBe(true), 4_000);
-    await wait(500);
-    await me.reconnect();
-    expect(me.latest!.game).toEqual(before);
-    me.close();
-  }, 60_000);
+  it('does not wait for ever for someone who never returns', () => {
+    const at = new MadeUpTable();
+    const [me] = at.playing(2);
+    at.restart();
+    me.join();
+    expect(me.table.seats[1]).toMatchObject({ connected: false, away: false });
+    at.pass(TIMINGS.hold);
+    expect(me.table.seats[1].away).toBe(true);
+  });
+
+  it('gives the time again if it ran out while the server was down', () => {
+    const at = new MadeUpTable();
+    const { mover } = four(at);
+    at.now += 60_000;
+    at.restart();
+    mover.join();
+    expect(left(mover)).toBe(TIMINGS.turn);
+  });
+
+  it('changes nothing after only a sleep', () => {
+    const at = new MadeUpTable();
+    const { guests } = four(at);
+    const { saved } = at;
+    at.tell({ type: 'loaded', online: new Set(guests.map((g) => g.player.playerId)) });
+    expect(at.saved).toBe(saved);
+  });
 });
 
-describe('a connection that dies without closing', () => {
-  it('counts as dropped, and does not affect anyone who still answers', async () => {
-    const server = await startServer({ hold: 300, silent: 1_500 });
-    try {
-      const [dead, here] = await server.seated(server.newTable(), 2);
-      dead.pinging = false;
-      const pings = setInterval(() => here.sendRaw('ping'), 300);
-      await begin([dead, here]);
-      await here.until(() => table(here).seats[0].away, 'the silence to be noticed');
-      await wait(1_800);
-      expect(here.dropped).toBe(false);
-      expect(dead.dropped).toBe(true);
-      clearInterval(pings);
-      here.close();
-      dead.close();
-    } finally {
-      await server.close();
-    }
-  }, 60_000);
+describe('a seat somebody is waiting for when the game ends', () => {
+  it('stays a bot\'s when a third person is refused it, so nobody sees its final hand', () => {
+    const at = new MadeUpTable();
+    const [me] = at.playing(1);
+    const [next, third] = [at.guest(), at.guest()];
+    me.brain = passive;
+    // Each new hand gives them the seat, so they give it up and ask again. That leaves them waiting when the last hand ends.
+    at.until(() => {
+      if (next.table.playing && next.table.you !== null) next.lobby('leave');
+      if (next.table.playing && next.table.you === null && next.table.waitingFor === null) next.sit(2);
+      return me.game.phase === 'game-over';
+    }, 'the end of the game');
+    expect(next.table).toMatchObject({ you: null, waitingFor: 2 });
+    expect(third.refused(() => third.sit(2))).toBe('seat-taken');
+    third.drop();
+    expect(next.latest).toMatchObject({ game: null, table: { you: null, waitingFor: 2 } });
+  });
 });
 
 describe('joining mid-game', () => {
-  let server: Server;
-  beforeAll(async () => { server = await startServer({ hold: 300 }); }, 60_000);
-  afterAll(() => server?.close());
-  const passive: Player['brain'] = (v) => v.legal.find((a) => a.type === 'pass') ?? v.legal.find((a) => a.type === 'discard') ?? null;
+  it('shows a visitor the round and hand, and nothing else about the game', () => {
+    const at = new MadeUpTable();
+    at.playing(1);
+    const visitor = at.guest();
+    expect(visitor.latest).toMatchObject({ game: null, table: { you: null, playing: true } });
+    expect(visitor.table.progress).toEqual({ prevailingWind: 0, handNumber: 0 });
+  });
 
-  it("gives a newcomer a bot's seat and points at the next hand, and nothing before", async () => {
-    const id = server.newTable();
-    const [me, friend] = await server.seated(id, 2);
-    await begin([me, friend]);
-    const late = await visitor(server, id);
-    const later = await visitor(server, id);
-    expect(table(late)).toMatchObject({ you: null, playing: true });
-    expect(await late.nextError(() => late.send({ type: 'lobby', op: 'sit', seat: 1 }))).toBe('seat-taken');
-    late.send({ type: 'lobby', op: 'sit', seat: 2 });
-    await late.until(() => table(late).waitingFor === 2, 'the place in line');
-    expect(await later.nextError(() => later.send({ type: 'lobby', op: 'sit', seat: 2 }))).toBe('seat-taken');
+  it("gives a newcomer a bot's seat and points at the next hand, and nothing before", () => {
+    const at = new MadeUpTable();
+    const people = at.playing(2);
+    const [me] = people;
+    const [late, later] = [at.guest(), at.guest()];
+    expect(late.refused(() => late.sit(1))).toBe('seat-taken');
+    late.sit(2);
+    expect(late.table.waitingFor).toBe(2);
+    expect(later.refused(() => later.sit(2))).toBe('seat-taken');
     // Changing their mind frees the first one.
-    late.send({ type: 'lobby', op: 'sit', seat: 3 });
-    await late.until(() => table(late).waitingFor === 3, 'the other seat');
-    later.send({ type: 'lobby', op: 'sit', seat: 2 });
-    await later.until(() => table(later).waitingFor === 2, 'the freed seat');
-    later.send({ type: 'lobby', op: 'leave' });
-    await later.until(() => table(later).waitingFor === null, 'leaving the line');
-    expect(late.latest!.game).toBeNull();
+    late.sit(3);
+    expect(late.table.waitingFor).toBe(3);
+    later.sit(2);
+    expect(later.table.waitingFor).toBe(2);
+    later.lobby('leave');
+    expect(later.table.waitingFor).toBeNull();
 
-    for (const p of [me, friend]) { p.autoReady = false; p.brain = passive; p.play(); }
-    await me.until(() => me.latest!.game!.phase === 'hand-over', 'the end of the hand', 30_000);
-    const points = me.latest!.game!.seats[3].points;
+    playHand(at, people);
+    const { points } = me.game.seats[3];
     expect(late.latest!.game).toBeNull();
-    const from = late.log.length;
-    for (const p of [me, friend]) { p.brain = null; p.send({ type: 'lobby', op: 'ready' }); }
-    await late.until(() => !!late.latest!.game, 'the next hand');
-    expect(table(late)).toMatchObject({ you: 3, waitingFor: null, seats: [{}, {}, { bot: true }, { bot: false, name: table(late).seats[3].name }] });
-    expect(late.latest!.game!.handNumber).toBe(1);
+    expect(JSON.stringify(late.log)).not.toContain('"hand":[');
+    for (const g of people) g.lobby('ready');
+    expect(late.table).toMatchObject({ you: 3, waitingFor: null, seats: [{}, {}, { bot: true }, { bot: false, name: 'Guest 2' }] });
+    expect(late.game.handNumber).toBe(1);
     // Opening bonus tiles can move some points at once.
-    expect(Math.abs(late.latest!.game!.seats[3].points - points)).toBeLessThan(600);
-    expect(JSON.stringify(late.log.slice(0, from))).not.toContain('"hand":[');
-    for (const p of [me, friend, late, later]) p.close();
-  }, 60_000);
+    expect(Math.abs(late.game.seats[3].points - points)).toBeLessThan(600);
+  });
 
-  it('returns a finished game to the lobby with the same people and rules', async () => {
-    const [me] = await server.seated(server.newTable(), 1);
+  it('returns a finished game to the lobby with the same people and rules', () => {
+    const at = new MadeUpTable();
+    const [me] = at.seated(1);
     rules(me);
+    expect(me.refused(() => me.lobby('back'))).toBe('not-now');
+    me.lobby('start');
+    expect(me.refused(() => me.lobby('back'))).toBe('not-now');
     me.brain = passive;
-    await begin([me]);
-    expect(await me.nextError(() => me.send({ type: 'lobby', op: 'back' }))).toBe('not-now');
-    await finish(me);
-    expect(me.latest!.game!.best).toMatchObject({ tai: expect.any(Number) });
-    me.send({ type: 'lobby', op: 'back' });
-    await me.until(() => me.latest!.game === null, 'the lobby');
-    expect(table(me)).toMatchObject({ you: 0, playing: false, settings, seats: [{ bot: false }, { bot: false, name: null }, {}, {}] });
-    me.close();
-  }, 90_000);
+    finish(at, me);
+    expect(me.game.best).toMatchObject({ tai: expect.any(Number) });
+    me.lobby('back');
+    expect(me.latest!.game).toBeNull();
+    expect(me.table).toMatchObject({ you: 0, playing: false, settings, seats: [{ bot: false }, { bot: false, name: null }, {}, {}] });
+  });
 });
