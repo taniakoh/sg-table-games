@@ -1,4 +1,4 @@
-/** Radio Cha-Cha, looped quietly under the game. The notes and the synth that made it are in docs/music. */
+/** Radio Cha-Cha, looped quietly under the game. The notes and the script that made it are in docs/music. */
 const KEY = 'music';
 /** Well under the tiles and the bell, because people are talking. */
 const VOLUME = 0.12;

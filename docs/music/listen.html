@@ -20,7 +20,7 @@
 </style>
 <main>
   <h1>Mahjong table music</h1>
-  <p>Three original loops. Set the volume to where you would keep it while talking.</p>
+  <p>Three original loops, sketched on a synth. The game plays Radio Cha-Cha on real instruments instead. Set the volume to where you would keep it while talking.</p>
   <label>Volume <input id="volume" type="range" min="0" max="100" value="45"></label>
   <label><input id="tiles" type="checkbox"> Add tile sounds, as in a game</label>
   <div id="list"></div>
@@ -124,12 +124,6 @@ function voices(sr, rnd) {
     rim: () => partials(sr, 820, 0.07, [[1, 1, 0.06], [2.1, 0.5, 0.04]], { attack: 0.0005 }),
     block: () => partials(sr, 610, 0.1, [[1, 1, 0.09], [2.42, 0.25, 0.04]], { attack: 0.0005 }),
     conga: (f) => partials(sr, f, 0.3, [[1, 1, 0.3], [1.52, 0.35, 0.15], [2.3, 0.15, 0.07]], { attack: 0.001 }),
-    guiro: (f, s) => {
-      const out = noise(sr, rnd, s, { from: 1800, to: 5200, attack: 0.01, fade: s });
-      // The stick speeds up along the ridges
-      for (let i = 0; i < out.length; i++) { const t = i / sr; out[i] *= 0.12 + 0.88 * Math.max(0, Math.sin(TAU * (58 * t + 45 * t * t))) ** 1.5; }
-      return out;
-    },
   };
 }
 
@@ -155,12 +149,10 @@ const chaChords = ['Am', 'Am', 'Dm', 'E7', 'Am', 'F', 'Dm/E7', 'Am'];
 const nightA = ['r:1 A4:1 B4:.5 D5:1.5', 'F#5:2 E5:.5 D5:1.5', 'B4:1.5 A4:.5 B4:2', 'E5:3 r:1', 'r:1 F#5:1 A5:1 F#5:1', 'E5:1 D5:1 B4:2'];
 const nightChords = ['Dmaj9', 'Bm7', 'Gmaj7', 'Asus', 'Dmaj9', 'Bm7'];
 
-/** How full the band is: 0 is bass and light drums, 1 adds the organ and guiro, 2 adds a picked guitar and busier congas. */
+/** How full the band is: 0 is bass and light drums, 1 adds the organ and more taps, 2 adds a picked guitar and busier congas. */
 const chaChaGroove = (play, bar, full) => {
-  if (full) {
-    play('guiro', 0, 0.42, 0.13, 0.35); play('guiro', 1, 0.09, 0.09, 0.35); play('guiro', 1.5, 0.09, 0.07, 0.35);
-    play('guiro', 2, 0.36, 0.11, 0.35); play('guiro', 3, 0.09, 0.09, 0.35); play('guiro', 3.5, 0.09, 0.07, 0.35);
-  } else for (let i = 0; i < 8; i++) play('shaker', i / 2, 0.1, i % 2 ? 0.08 : 0.045, 0.4);
+  // Wooden taps keep the time. A scraped guiro or a shaker is made of noise, which sounds like static this quietly
+  for (const b of full ? [0.5, 1.5, 2.5, 3.5] : [1.5, 3.5]) play('rim', b, 0.1, full ? 0.035 : 0.025, 0.35);
   for (const b of [0, 1, 2, 3]) play('block', b, 0.1, b === 0 ? 0.06 : 0.035, -0.35);
   play('conga', 1, 0.3, 0.11, -0.2, 262); play('conga', 3, 0.3, 0.15, -0.2, 196); play('conga', 3.5, 0.3, 0.17, -0.2, 196);
   if (full === 2) { play('conga', 0.5, 0.3, 0.05, -0.2, 262); play('conga', 2, 0.3, 0.06, -0.2, 262); }
@@ -187,7 +179,7 @@ const PIECES = [
     },
   },
   {
-    id: 'radio', title: 'Radio Cha-Cha', about: 'Livelier and more retro. Plucked moon lute, organ, guiro and congas.', bpm: 108, seed: 23,
+    id: 'radio', title: 'Radio Cha-Cha', about: 'Livelier and more retro. Plucked moon lute, organ, wood blocks and congas.', bpm: 108, seed: 23,
     sections: [
       { lead: 'moon', full: 1, chords: chaChords, tune: chaA },
       { lead: 'moon', full: 2, chords: chaChords, tune: chaVerse2, double: 'vibes', answer: 'vibes', reply: [rest, rest, rest, rest, rest, rest, rest, 'r:2 E5:.5 D5:.5 G4:1'] },
@@ -239,7 +231,7 @@ function render(piece, sr = 44100) {
   let base = 0;
   const play = (voice, at, beats, level, pan = 0, note = 60) => {
     const f = typeof note === 'string' ? hz(midi(note)) : note;
-    const sound = kit[voice](f, ['guiro', 'organ'].includes(voice) && beats < 0.5 ? beats * 0.8 : beats * beat);
+    const sound = kit[voice](f, voice === 'organ' && beats < 0.5 ? beats * 0.8 : beats * beat);
     const start = Math.max(0, Math.round(((base + at) * beat + (base + at ? (rnd() - 0.5) * 0.01 : 0)) * sr));
     const v = level * (0.9 + rnd() * 0.2), l = v * Math.cos((pan + 1) * Math.PI / 4) * 1.41, r = v * Math.sin((pan + 1) * Math.PI / 4) * 1.41;
     const wet = voice === 'bass' ? 0 : v * (piece.wet ?? 0.3);

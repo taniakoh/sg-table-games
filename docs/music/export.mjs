@@ -1,14 +1,15 @@
-// Renders Radio Cha-Cha and encodes it for the game. Needs Windows, whose own AAC encoder it uses. Run: node docs/music/export.mjs
+// Renders Radio Cha-Cha and encodes it for the game. Needs Windows, whose own AAC encoder it uses.
+// Run: sh docs/music/samples.sh once, then node docs/music/export.mjs. A folder of recordings from elsewhere can be given after it.
 // If the piece changes length, change LOOP_LENGTH in apps/web/src/music.ts to the number of samples this prints.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PIECES, render } from './music.mjs';
+import { renderSong, SR } from './band.mjs';
 
-const SR = 44100, PAD = SR / 2;
-const [l, r] = render(PIECES.find((p) => p.id === 'radio'), SR), n = l.length, total = n + PAD * 2;
+const PAD = SR / 2, samples = process.argv[2] ?? fileURLToPath(new URL('samples', import.meta.url));
+const [l, r] = renderSong(samples), n = l.length, total = n + PAD * 2;
 
 const wav = Buffer.alloc(44 + total * 4);
 wav.write('RIFF', 0); wav.writeUInt32LE(36 + total * 4, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
@@ -32,7 +33,7 @@ $dir = Wait-Result ([Windows.Storage.StorageFolder]::GetFolderFromPathAsync($env
 $from = Wait-Result ($dir.GetFileAsync('in.wav')) ([Windows.Storage.StorageFile])
 $to = Wait-Result ($dir.CreateFileAsync('out.m4a')) ([Windows.Storage.StorageFile])
 $as = [Windows.Media.MediaProperties.MediaEncodingProfile]::CreateM4a([Windows.Media.MediaProperties.AudioEncodingQuality]::Medium)
-$as.Audio = [Windows.Media.MediaProperties.AudioEncodingProperties]::CreateAac(44100, 2, 96000)
+$as.Audio = [Windows.Media.MediaProperties.AudioEncodingProperties]::CreateAac(44100, 2, 128000)
 $job = Wait-Result ((New-Object Windows.Media.Transcoding.MediaTranscoder).PrepareFileTranscodeAsync($from, $to, $as)) ([Windows.Media.Transcoding.PrepareTranscodeResult])
 if (-not $job.CanTranscode) { throw $job.FailureReason }
 $run = ($tasks | Where-Object { $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncActionWithProgress\`1' })[0].MakeGenericMethod([double]).Invoke($null, @($job.TranscodeAsync()))
