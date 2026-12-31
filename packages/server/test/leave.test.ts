@@ -73,6 +73,8 @@ describe('leaving midway', () => {
         leave(gone);
         const here = players.find((p) => p !== gone)!;
         await here.until(() => version(here) > before && !(game(here).phase === 'claim' && game(here).claimable), 'the claim to settle');
+        // Each player has their own connection, so theirs may arrive a moment later.
+        await gone.until(() => gone.log.length > from, 'word to reach the one who left');
         expectNoGame(gone, from);
         closeAll(players);
         return;

@@ -14,6 +14,7 @@ import { SoundButton } from './SoundButton.js';
 import { TableTop } from './TableTop.js';
 import { play } from './sound.js';
 import { useDraws } from './Draw.js';
+import { useSignChange } from './Sign.js';
 import { inOrder, useSorting } from './Sort.js';
 import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
@@ -40,6 +41,7 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
   useThrows(board, game);
   useDraws(board, game);
   useSorting(board, game);
+  useSignChange(board);
   useFit(() => [...board.current!.querySelectorAll<HTMLElement>('.discards')], game.seats.map((s) => s.discards.length).join());
   useEffect(markGuideSeen, []);
   /** The name of the table tile that was just tapped, because those only show a picture */
