@@ -4,13 +4,14 @@ import { found, type Fact } from '../src/changes.js';
 import { cuesFor } from '../src/sound.js';
 import { between, hand, screen, types } from './watch.js';
 
+const SEEDS = [7, 9, 32, 46];
 const start = createGame({}, '7'.padStart(64, '0')).state;
 const dealt = viewFor(start, 0);
 const bonuses = (v: PlayerView) => v.seats.flatMap((s) => s.bonus);
 
 /** The first step of a real hand that brings this about, for a player with nothing to do after it */
 function step(type: Fact['type'], ok: (now: PlayerView) => boolean = (now) => !now.legal.length) {
-  for (const seed of [7, 9, 32, 46]) {
+  for (const seed of SEEDS) {
     for (const s of hand(seed)) if (found(between(s.was, s.now), type) && ok(s.now)) return s;
   }
   throw new Error(`No ${type} in these games`);
@@ -119,18 +120,26 @@ describe('a real hand, from all four seats', () => {
     expect(laid).toBeGreaterThan(0);
   });
 
-  it('says a move is yours when it starts, but not after you take a tile', () => {
-    const seen = { turn: 0, choice: 0, taken: 0 };
-    for (const { was, now, mover, action } of hand(7)) {
+  it('says a move is yours when it starts, also straight after you pass, but not after you take a tile or gang', () => {
+    const seen = { turn: 0, choice: 0, taken: 0, passed: 0, gang: 0 };
+    for (const { was, now, mover, action } of SEEDS.flatMap((seed) => [...hand(seed)])) {
       const kind = found(between(was, now), 'move')?.kind;
       if (kind) {
         expect(now.legal.length).toBeGreaterThan(0);
         expect(kind).toBe(now.phase === 'turn' ? 'turn' : 'choice');
         seen[kind]++;
       }
-      if (mover === now.you && (action.type === 'pong' || action.type === 'chi') && now.phase === 'turn' && now.turn === now.you) {
+      if (mover !== now.you || now.phase !== 'turn' || now.turn !== now.you) continue;
+      if (action.type === 'pass') {
+        expect(kind).toBe('turn');
+        seen.passed++;
+      } else if (action.type === 'pong' || action.type === 'chi') {
         expect(kind).toBeUndefined();
         seen.taken++;
+      } else if (was.phase === 'turn') {
+        expect(types(between(was, now))).toContain('called');
+        expect(kind).toBeUndefined();
+        seen.gang++;
       }
     }
     for (const count of Object.values(seen)) expect(count).toBeGreaterThan(0);
@@ -139,6 +148,13 @@ describe('a real hand, from all four seats', () => {
   it('says nothing twice when the same view comes again', () => {
     for (const { now } of hand(7)) expect(between(now, { ...now }).facts).toEqual([]);
   });
+});
+
+it('says once that a hand ended with no winner', () => {
+  const over: PlayerView = { ...dealt, phase: 'hand-over', result: { type: 'draw' }, legal: [] };
+  expect(between({ ...dealt, legal: [] }, over).facts).toEqual([{ type: 'tied' }]);
+  expect(between(over, { ...over }).facts).toEqual([]);
+  expect(types(between({ ...dealt, legal: [] }, step('called', (now) => !!now.result).now))).not.toContain('tied');
 });
 
 describe('a thrown tile', () => {

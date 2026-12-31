@@ -25,12 +25,12 @@ export function between(was: PlayerView | null, now: PlayerView | null): Changes
 export const types = ({ facts }: Changes): Fact['type'][] => facts.map((f) => f.type);
 
 /** Plays a hand between bots, and gives every step as each seat sees it. */
-export function* hand(seed: number, choose = (view: PlayerView): Action => botAction(view)!): Generator<{ was: PlayerView; now: PlayerView; mover: Seat; action: Action; before: GameState; after: GameState }> {
+export function* hand(seed: number): Generator<{ was: PlayerView; now: PlayerView; mover: Seat; action: Action; before: GameState; after: GameState }> {
   let state = createGame({}, seed.toString(16).padStart(64, '0')).state;
   while (state.phase === 'turn' || state.phase === 'claim') {
     const views = SEATS.map((s) => viewFor(state, s));
     const mover = views.find((v) => v.legal.length)!;
-    const action = choose(mover);
+    const action = botAction(mover)!;
     const { state: next } = apply(state, mover.you, action);
     for (const was of views) yield { was, now: viewFor(next, was.you), mover: mover.you, action, before: state, after: next };
     state = next;

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import type { Tile } from '@sg-table-games/mahjong';
+import type { PlayerView, Tile } from '@sg-table-games/mahjong';
 import { found, type Changes } from './changes.js';
 import { play } from './sound.js';
 import { SmallTile } from './Tile.js';
@@ -17,17 +17,26 @@ export function Bonus({ name, tiles }: { name: string; tiles: Tile[] }) {
 /** Milliseconds. A tile is held up, then laid down. */
 const PLACE = { time: 850, lands: 0.82, apart: 130 };
 
+/** Bonus tiles that are held back until the deal is over, and the hand they belong to */
+interface Waiting { hand: number; tiles: Tile[] }
+
+/** What is waiting after this change. Coming back to a hand that has gone on without you makes the old ones old news, but a deal you are still watching goes on. */
+export function stillWaiting(old: Waiting, hand: number, changes: Changes, wait: boolean): Waiting {
+  const stale = old.hand !== hand || found(changes, 'began') || (!changes.before && !wait);
+  return { hand, tiles: [...(stale ? [] : old.tiles), ...found(changes, 'bonus')?.tiles ?? []] };
+}
+
 /** Holds each new bonus tile up in front of its owner, large, and then lays it down beside them. While the deal is over the table they `wait`. */
-export function usePlacing(board: RefObject<HTMLElement | null>, changes: Changes, wait: boolean) {
+export function usePlacing(board: RefObject<HTMLElement | null>, { handNumber }: PlayerView, changes: Changes, wait: boolean) {
   const heard = useRef<Changes | null>(null);
-  const waiting = useRef<Tile[]>([]);
+  const waiting = useRef<Waiting>({ hand: handNumber, tiles: [] });
   useLayoutEffect(() => {
     // This also runs when the wait ends, which is not news.
-    if (heard.current !== changes) waiting.current.push(...found(changes, 'bonus')?.tiles ?? []);
+    if (heard.current !== changes) waiting.current = stillWaiting(waiting.current, handNumber, changes, wait);
     heard.current = changes;
     if (wait) return;
-    const fresh = waiting.current;
-    waiting.current = [];
+    const fresh = waiting.current.tiles;
+    waiting.current = { hand: handNumber, tiles: [] };
     if (!fresh.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const middle = board.current!.querySelector('.top')!.getBoundingClientRect();
     fresh.forEach((tile, i) => {
@@ -53,5 +62,5 @@ export function usePlacing(board: RefObject<HTMLElement | null>, changes: Change
     setTimeout(() => {
       board.current?.querySelectorAll('[data-placing]').forEach((el) => el.removeAttribute('data-placing'));
     }, end);
-  }, [board, changes, wait]);
+  }, [board, handNumber, changes, wait]);
 }

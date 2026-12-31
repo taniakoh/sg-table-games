@@ -97,7 +97,16 @@ describe('what a screen reader hears', () => {
     expect(says(ben, empty, { playing: false })).toBe('Ben got up.');
   });
   it('says nothing about seats when a game starts or ends', () => {
-    expect(peopleNews(tableOf([person('Ann'), ben, empty, empty], { playing: false }), tableOf([person('Ann'), ben, bot(), bot()]))).toBe('');
+    const before = tableOf([person('Ann'), ben, empty, empty], { playing: false }), during = tableOf([person('Ann'), empty, person('Cat'), bot()]);
+    expect(peopleNews(before, during)).toBe('');
+    expect(peopleNews(during, before)).toBe('');
+  });
+  it('says nothing about your own seat, or the one kept for you', () => {
+    const table = (me: SeatInfo) => tableOf([me, ben, bot(), bot()]);
+    expect(peopleNews(table(person('Ann', { connected: false })), table(person('Ann')))).toBe('');
+    const kept = (next: string | null, waitingFor: 2 | null) => tableOf([ben, person('Cat'), bot({ next }), bot()], { you: null, waitingFor });
+    expect(peopleNews(kept(null, null), kept('Ann', 2))).toBe('');
+    expect(peopleNews(kept('Ann', 2), kept(null, null))).toBe('');
   });
   it('says nothing about what changed during a drop', () => {
     const s = screen();
@@ -108,5 +117,7 @@ describe('what a screen reader hears', () => {
   it('tells a new host', () => {
     const seats = [person('Ann'), empty, empty, empty];
     expect(peopleNews(tableOf(seats, { playing: false }), tableOf(seats, { playing: false, youHost: true }))).toBe('You are the host now.');
+    const host = tableOf(seats, { playing: false, youHost: true });
+    expect(peopleNews(host, { ...host })).toBe('');
   });
 });

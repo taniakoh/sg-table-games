@@ -8,4 +8,8 @@ What players read uses Singapore terms; see `docs/milestone-6.md`. These are nam
 
 **Drop**: a lost connection. Whatever happened during one is old news when you come back.
 
-**Cut-in**: the strip that crosses the table for a chi, pong, gang or hu.
+**Call**: a chi, pong, gang or hu that someone just made. The code says `called`.
+
+**Cut-in**: the strip that crosses the table to show a call.
+
+**Tied**: a hand that ended with no winner. The spec calls it a drawn hand; the code says `tied`, because `drew` is about taking a tile.

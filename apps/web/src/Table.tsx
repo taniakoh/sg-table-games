@@ -42,7 +42,7 @@ export function Table({ table, game, changes, endsAt, waiting, act, leave, rolli
   const [open, setOpen] = useState<'menu' | 'guide' | null>(null);
   const menu = useRef<HTMLButtonElement>(null);
   const board = useRef<HTMLElement>(null);
-  usePlacing(board, changes, rolling);
+  usePlacing(board, game, changes, rolling);
   useThrows(board, game, changes);
   useDraws(board, game, changes);
   useSorting(board, game, changes);

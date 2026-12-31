@@ -1,18 +1,18 @@
-import type { Changes } from './changes.js';
+import { found, type Call, type Changes } from './changes.js';
 
 /** Tiles, and the food in the lobby, play recordings listed in public/sounds-licence.txt. The rest is made here from noise and tones. */
-export type Shout = 'chi' | 'pong' | 'gang' | 'hu';
+type Shout = Call['type'];
 export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'count' | 'dealer' | 'shuffle' | 'deal' | 'flip' | 'touch';
 
 /** What to play when something happens. Everything here can also be seen on the table. */
-export function cuesFor({ facts }: Changes): Cue[] {
+export function cuesFor(changes: Changes): Cue[] {
   // The deal has its own sounds.
-  if (facts.some((f) => f.type === 'began')) return [];
+  if (found(changes, 'began')) return [];
   const cues: Cue[] = [];
-  const called = facts.find((f) => f.type === 'called')?.call.type;
+  const called = found(changes, 'called')?.call.type;
   if (called) cues.push(called);
-  for (const f of facts) {
-    // A shout covers the rest of what happened with it.
+  for (const f of changes.facts) {
+    // A shout covers the tile thrown and the hands shown with it, but you still hear that you have a move.
     if (f.type === 'threw' && !called) cues.push('discard');
     else if (f.type === 'tied') cues.push('draw');
     else if (f.type === 'opened' && !called) cues.push('flip');

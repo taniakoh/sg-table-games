@@ -95,4 +95,4 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 
 After a drop the last table stays on screen with its buttons off while the client keeps trying, at most 5 seconds apart. It pings every 10 seconds, so it also notices a connection that died silently, within about 20 seconds. A move that was in flight is not sent again: the new view shows whether it counted.
 
-Whatever happened during a drop is old news, so it is not shown, played or buzzed when you come back. If you have a move to make, you hear and feel that again, and also after a reload, though a browser stays silent until your first tap.
+Whatever happened during a drop is old news, so it is not animated, played or announced when you come back. You only see where the table is now, and a note if a bot played for you. If you have a move to make, you hear and feel that again, and also after a reload, though a browser stays silent until your first tap.

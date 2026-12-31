@@ -68,9 +68,9 @@ function Game({ session }: { session: Session }) {
 
   const [opening, setOpening] = useState<'dice' | 'deal' | null>(null);
   // While rendering, so that the table does not flash up ahead of the dice or the deal
-  const [opened, setOpened] = useState(changes);
-  if (opened !== changes) {
-    setOpened(changes);
+  const [checked, setChecked] = useState(changes);
+  if (checked !== changes) {
+    setChecked(changes);
     const next = openingOf(changes);
     if (next) setOpening(next);
     // Somebody skipped it and has already moved.
