@@ -102,4 +102,7 @@ export const ERRORS: Record<ErrorCode, string> = {
   'not-now': 'You cannot do that right now.',
   stale: 'Too late, the game has moved on.',
   illegal: 'You cannot play that.',
+  'no-table': 'This table has closed.',
+  'table-full': 'This table is full.',
+  'bad-name': 'Type a name of up to 16 letters.',
 };

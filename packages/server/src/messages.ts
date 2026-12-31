@@ -2,7 +2,8 @@ import { PLAYERS, parseAction, parseLevel, parseRules, type Action, type GameEve
 import { CLAIM_OPTIONS, TURN_OPTIONS, type Settings } from './settings.js';
 
 export type ClientMessage =
-  | { type: 'join'; token: string; instanceId: string }
+  /** `name` counts only at a table joined by link or code. */
+  | { type: 'join'; token: string; instanceId: string; name?: string }
   | { type: 'action'; id: string; version: number; action: Action }
   | { type: 'lobby'; op: 'sit'; seat: Seat }
   /** `leave` during a game gives your seat to a bot. `back` returns a finished game to the lobby */
@@ -53,6 +54,8 @@ export interface Snapshot {
     /** You are back, and a move was made for you while you were gone. True only once for each return. */
     playedForYou: boolean;
     settings: Settings;
+    /** What friends can type to join, or null at a Discord table */
+    code: string | null;
   };
   /** null in the lobby, and for anyone without a seat */
   game: PlayerView | null;
@@ -63,7 +66,9 @@ export interface Snapshot {
 
 export type ErrorCode =
   | 'bad-message' | 'not-joined' | 'bad-token' | 'not-in-session' | 'wrong-table' | 'not-seated' | 'seat-taken'
-  | 'not-host' | 'not-now' | 'stale' | 'illegal';
+  | 'not-host' | 'not-now' | 'stale' | 'illegal'
+  /** Only at a table joined by link or code */
+  | 'no-table' | 'table-full' | 'bad-name';
 
 export type ServerMessage =
   | ({ type: 'view' } & Snapshot)
@@ -89,7 +94,7 @@ export function parseMessage(raw: string | ArrayBuffer): ClientMessage | null {
   switch (m.type) {
     case 'join':
       return isText(m.token, 1000) && isText(m.instanceId, 100)
-        ? { type: 'join', token: m.token, instanceId: m.instanceId }
+        ? { type: 'join', token: m.token, instanceId: m.instanceId, ...(isText(m.name, 200) && { name: m.name }) }
         : null;
     case 'action': {
       const action = parseAction(m.action);

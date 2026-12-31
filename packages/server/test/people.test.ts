@@ -44,6 +44,43 @@ describe('hosts and house rules', () => {
   });
 });
 
+describe('a table joined by link', () => {
+  const link = { id: 'web-x', code: 'K7M4PX' };
+  const open = () => {
+    const at = new MadeUpTable();
+    at.tell({ type: 'opened', link });
+    return at;
+  };
+
+  it('is deleted if nobody joins in time', () => {
+    const at = open();
+    at.pass(TIMINGS.empty - 1);
+    expect(at.saved.link).toEqual(link);
+    at.pass(1);
+    expect(at.saved.link).toBeNull();
+    expect(at.wakeAt).toBeNull();
+  });
+
+  it('shows its code to everyone there, and keeps it when a game ends', () => {
+    const at = open();
+    at.pass(TIMINGS.empty - 1);
+    const [me] = at.playing(1);
+    const visitor = at.guest();
+    at.pass(TIMINGS.empty * 2);
+    me.lobby('leave');
+    expect(me.table.playing).toBe(false);
+    for (const g of [me, visitor]) expect(g.table.code).toBe(link.code);
+    at.restart();
+    me.join();
+    expect(me.table.code).toBe(link.code);
+  });
+
+  it('is the only kind with a code', () => {
+    const [me] = new MadeUpTable().seated(1);
+    expect(me.table.code).toBeNull();
+  });
+});
+
 describe('dropping out', () => {
   it('has a bot play for someone who is gone, until they come back', () => {
     const at = new MadeUpTable({ opening: 0 });

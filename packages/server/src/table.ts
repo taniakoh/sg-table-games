@@ -1,13 +1,14 @@
 import { DurableObject } from 'cloudflare:workers';
 import { secure } from './chance.js';
 import { inSession, type DiscordEnv } from './discord.js';
-import { identify, isGuest, type Identity } from './identity.js';
-import { emptyTable, keep, seatOf, type Happening, type Saved } from './keeper.js';
+import { asGuest, identify, isGuest, type Identity } from './identity.js';
+import { emptyTable, keep, nameOf, namesBesides, seatOf, type Happening, type Saved } from './keeper.js';
+import { freeName, isLinkTable, readName } from './links.js';
 import { parseMessage, type ClientMessage, type ErrorCode, type ServerMessage } from './messages.js';
+import type { LinkEnv } from './tables.js';
 import type { Timings } from './timings.js';
 
-export interface Env extends DiscordEnv {
-  TABLES: DurableObjectNamespace<Table>;
+export interface Env extends DiscordEnv, LinkEnv {
   TIMINGS: Timings;
 }
 
@@ -22,6 +23,8 @@ interface Attachment {
 /** What a browser sends when the page or frame closes. A lost connection has another code, or never closes at all. */
 const GOING_AWAY = 1001;
 const KEY = 'table';
+/** Connections to one table joined by link: four players on two devices each, and a few people watching */
+const MOST_SOCKETS = 12;
 
 /** Looks after one table's sockets, storage and alarm. The table keeper decides everything else. */
 export class Table extends DurableObject<Env> {
@@ -35,10 +38,21 @@ export class Table extends DurableObject<Env> {
     this.tell({ type: 'loaded', online: this.online() });
   }
 
+  /** Makes this a table that people can join by link or code. */
+  open(id: string, code: string): void {
+    this.tell({ type: 'opened', link: { id, code } });
+  }
+
   override async fetch(request: Request): Promise<Response> {
     const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server);
     const tableId = new URL(request.url).pathname.split('/').at(-1)!;
+    if (isLinkTable(tableId) && this.ctx.getWebSockets().length >= MOST_SOCKETS) {
+      server.accept();
+      this.reject(server, 'table-full');
+      server.close(1008, 'Table full');
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ tableId, player: null, heard: Date.now() } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -69,6 +83,7 @@ export class Table extends DurableObject<Env> {
   private async join(ws: WebSocket, message: ClientMessage & { type: 'join' }) {
     const { tableId } = attachment(ws);
     if (message.instanceId !== tableId) return this.reject(ws, 'wrong-table');
+    if (isLinkTable(tableId)) return this.joinByLink(ws, message);
     const player = await identify(message.token, this.env);
     if (!player) return this.reject(ws, 'bad-token');
     // Someone with a seat was checked when they first joined, so an outage at Discord cannot lock them out.
@@ -78,6 +93,24 @@ export class Table extends DurableObject<Env> {
       if (found === 'no answer') return ws.close(1013, 'Discord did not answer');
       if (!found) return this.reject(ws, 'not-in-session');
     }
+    this.welcome(ws, player);
+  }
+
+  /** The link is the only key, so anyone may join a table that exists, under any name. Discord players have their own tables. */
+  private async joinByLink(ws: WebSocket, { token, name: typed }: ClientMessage & { type: 'join' }) {
+    const guest = isGuest(token) ? await asGuest(token) : null;
+    if (this.env.LINKS !== 'on' || this.t.link === null) return this.reject(ws, 'no-table');
+    if (!guest) return this.reject(ws, 'bad-token');
+    const { playerId } = guest;
+    // Whoever comes back keeps the name that everyone here knows.
+    const known = nameOf(this.t, playerId);
+    const name = known ?? readName(typed);
+    if (!name) return this.reject(ws, 'bad-name');
+    this.welcome(ws, { ...guest, name: known ?? freeName(name, namesBesides(this.t, playerId)) });
+  }
+
+  private welcome(ws: WebSocket, player: Identity) {
+    const { tableId } = attachment(ws);
     // They may have gone while they were being checked. Nothing would report it later.
     if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
     const others = this.socketsOf(player.playerId).map((other) => this.heard(other));
@@ -123,8 +156,9 @@ export class Table extends DurableObject<Env> {
   private tell(what: Happening, from?: WebSocket): Promise<void> | void {
     const { table, letters, wake } = keep(this.t, what, { now: Date.now(), chance: secure, timings: this.env.TIMINGS });
     if (!table) {
+      const { link } = this.t;
       this.t = emptyTable();
-      return this.ctx.storage.deleteAll();
+      return this.ctx.storage.deleteAll().then(() => this.release(link));
     }
     if (table !== this.t) {
       this.t = table;
@@ -136,6 +170,12 @@ export class Table extends DurableObject<Env> {
     for (const { to, message } of letters) {
       for (const ws of to === null ? [from!] : this.socketsOf(to)) this.send(ws, message);
     }
+  }
+
+  /** Lets another table have the code. If this fails the code still leads only here, where there is no table. */
+  private async release(link: Saved['link']) {
+    if (!link) return;
+    await this.env.CODES.getByName(link.code).release(link.id).catch((error) => console.error('Could not release a code:', String(error)));
   }
 
   private reject(ws: WebSocket, code: ErrorCode) {
