@@ -43,9 +43,9 @@ export function Table({ table, game, changes, endsAt, waiting, act, leave, rolli
   const menu = useRef<HTMLButtonElement>(null);
   const board = useRef<HTMLElement>(null);
   usePlacing(board, changes, rolling);
-  useThrows(board, game);
-  useDraws(board, game);
-  useSorting(board, game);
+  useThrows(board, game, changes);
+  useDraws(board, game, changes);
+  useSorting(board, game, changes);
   useSignChange(board);
   useFit(() => [...board.current!.querySelectorAll<HTMLElement>('.discards')], game.seats.map((s) => s.discards.length).join());
   useEffect(markGuideSeen, []);

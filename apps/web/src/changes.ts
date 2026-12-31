@@ -79,7 +79,7 @@ function newHu(was: PlayerView, now: PlayerView): Call | null {
 }
 
 /** The set or win that was just made, if any */
-export function newCall(was: PlayerView, now: PlayerView): Call | null {
+function newCall(was: PlayerView, now: PlayerView): Call | null {
   if (now.result) return newHu(was, now);
   for (const { seat, melds } of now.seats) {
     const before = was.seats[seat].melds;

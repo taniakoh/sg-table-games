@@ -141,6 +141,65 @@ describe('a real hand, from all four seats', () => {
   });
 });
 
+describe('a thrown tile', () => {
+  /** A view from seat 0 in which each seat has thrown these tiles */
+  const view = (discards: number[][], latestDiscard: number | null, over: object = {}) => ({
+    you: 0, handNumber: 0, phase: 'turn', turn: 1, legal: [], result: null, latestDiscard, drawn: null,
+    seats: [0, 1, 2, 3].map((seat) => ({ seat, hand: null, handCount: 13, melds: [], bonus: [], discards: discards[seat] ?? [] })), ...over,
+  }) as unknown as PlayerView;
+  const threw = (was: PlayerView, now: PlayerView) => found(between(was, now), 'threw');
+
+  it('comes from whoever threw it, once', () => {
+    expect(threw(view([], null), view([[8]], 8))).toEqual({ type: 'threw', seat: 0, tile: 8 });
+    expect(threw(view([[8]], 8), view([[8], [], [40]], 40))).toEqual({ type: 'threw', seat: 2, tile: 40 });
+    expect(threw(view([[8]], 8), view([[8]], 8, { turn: 1 }))).toBeUndefined();
+    expect(threw(view([[8]], 8), view([[]], null))).toBeUndefined();
+  });
+
+  it('is not said across hands, or once the hand is over', () => {
+    expect(threw(view([[8]], 8), view([[40]], 40, { handNumber: 1 }))).toBeUndefined();
+    expect(threw(view([[8]], 8), view([[8], [40]], 40, { result: { type: 'draw' } }))).toBeUndefined();
+  });
+
+  it('is said for every discard in a real hand, and for nothing else', () => {
+    let throws = 0;
+    for (const { was, now, mover, action } of hand(7)) {
+      const changes = between(was, now);
+      expect(found(changes, 'threw')).toEqual(action.type === 'discard' && !now.result ? { type: 'threw', seat: mover, tile: action.tile } : undefined);
+      if (!found(changes, 'threw')) continue;
+      expect(found(changes, 'called')).toBeUndefined();
+      throws++;
+    }
+    expect(throws).toBeGreaterThan(40);
+  });
+});
+
+it('says who drew a tile, for all four players, and never for a claim', () => {
+  const drew = new Set<number>();
+  let claims = 0;
+  for (const { was, now, before, after } of hand(7)) {
+    const sets = (s: typeof before) => s.players.reduce((n, p) => n + p.melds.length, 0);
+    const claimed = sets(after) > sets(before);
+    if (claimed) claims++;
+    const fact = found(between(was, now), 'drew');
+    if (!fact) continue;
+    expect(now.turn).toBe(fact.seat);
+    expect(now.result).toBeNull();
+    expect(fact.tile).toBe(fact.seat === now.you ? now.drawn : null);
+    if (claimed) expect(now.seats[fact.seat].melds.some((m) => m.type === 'kong')).toBe(true);
+    drew.add((fact.seat - was.you + 4) % 4);
+  }
+  expect([...drew].sort()).toEqual([0, 1, 2, 3]);
+  expect(claims).toBeGreaterThan(0);
+});
+
+it('gives the view before only within a hand, so nothing slides across two', () => {
+  const [{ was, now }] = hand(7);
+  expect(between(was, now).before).toBe(was);
+  expect(between({ ...was, handNumber: 1 }, now).before).toBeNull();
+  expect(screen().see(now).before).toBeNull();
+});
+
 it('keeps the same answer until the screen changes', () => {
   const s = screen();
   s.see(null);
