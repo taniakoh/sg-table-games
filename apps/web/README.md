@@ -9,13 +9,20 @@ npm run dev    # server on http://localhost:8790
 npm run web    # client on http://localhost:5173
 ```
 
-Open http://localhost:5173 in up to four tabs. Each tab is a separate player, and they share a table. Add `?table=name` to use another one. Pick mahjong, take a seat and press Start; bots fill the empty seats.
+Open http://localhost:5173/?table=main in up to four tabs. Each tab is a separate player, and they share a table. Use another name for another table. Pick mahjong, take a seat and press Start; bots fill the empty seats.
+
+Without `?table=` you get the opening screen for people without Discord: type a name, then make a table or join one by its code.
+
+**A published build leaves that screen out** until milestone 7 is released. `VITE_LINKS=on` puts it in, and the server needs `LINKS` on as well.
 
 To use a server at another address, set `GAME_SERVER` before starting the client.
 
 | File | Purpose |
 | --- | --- |
 | `src/session.ts`, `src/discord.ts` | Which table and player: from Discord, or a guest in a browser |
+| `src/link.ts` | Playing by link or code: making, finding and sharing a table, and the token and name kept on the device |
+| `src/Door.tsx`, `src/door.css` | The opening screen for people without Discord |
+| `src/TableCode.tsx` | The table's code and the share button, in the lobby and the menu |
 | `src/presence.ts` | What a player's Discord profile shows: lobby, playing or hu |
 | `src/connection.ts` | The WebSocket: joining, noticing drops and reconnecting |
 | `src/useTable.ts` | The latest view and sending moves |
@@ -94,6 +101,14 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - A phone held upright shows only the plate and asks to be turned sideways. The lobby, the guide and the bill still fit upright.
 - Discord's small floating window, under 260 px high, shows only the plate.
 - The guide opens from the lobby and from Menu. Over the table it repeats the plate at its top and leaves your hand and your moves in reach. It starts on a cheat sheet of the scoring hands. It shows this table's settings, `test/guide.test.ts` scores its example hands with the engine, and a new house rule will not compile until the guide explains it.
+
+## Playing by link or code
+
+- The address is the table's link, so a reload goes straight back in. A link opened in a new tab asks for a name first, filled in with the last one.
+- The token is a secret. It stays in the browser's storage and goes only to the server: never into a link, a code or a shared message.
+- The code stands where the table's name would be in the lobby, and is in the menu during a game. Share opens a phone's share menu, or copies on a computer.
+- The code box and its button share a line, so both stay in sight above a phone's keyboard.
+- If the table has closed, the opening screen says so. It also says if a table is full, unless you were already in and only lost your connection: then it keeps trying.
 
 ## Reconnecting
 

@@ -20,6 +20,7 @@ import { lifted, tapOn, type Pick } from './tap.js';
 import { useDraws } from './Draw.js';
 import { useSignChange } from './Sign.js';
 import { inOrder, useSorting } from './Sort.js';
+import { TableCode } from './TableCode.js';
 import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
 import { Zoom } from './Zoom.js';
@@ -156,6 +157,7 @@ export function Table({ table, game, changes, endsAt, waiting, act, leave, rolli
               <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
             </header>
             <ul className="tally">{order.map((s) => <li key={s}>{playerName(table, s)} <b>{game.seats[s].points}</b></li>)}</ul>
+            {table.code && <TableCode code={table.code} />}
             <Rules settings={table.settings} />
           </div>
         )}

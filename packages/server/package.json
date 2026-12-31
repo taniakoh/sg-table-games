@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./links": "./src/links.ts",
     "./messages": "./src/messages.ts",
     "./settings": "./src/settings.ts"
   },

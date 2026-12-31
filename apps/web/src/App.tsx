@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ErrorCode } from '@sg-table-games/server/messages';
 import { Callout, startOf, tileSpots, type Spots } from './Callout.js';
 import { found, unplayed, useChanges, type Call, type Changes } from './changes.js';
 import { Deal } from './Deal.js';
+import { Door } from './Door.js';
 import { Dice, rollText } from './Dice.js';
 import { ERRORS, announcement, peopleNews } from './names.js';
 import { buzz, buzzFor } from './haptics.js';
@@ -9,17 +11,78 @@ import { Games } from './Games.js';
 import { HandResult } from './HandResult.js';
 import { Leaving, wayBetween, type Screen } from './Leaving.js';
 import { Loading } from './Loading.js';
+import { joinedTable, keepJoined, linkTo, linkedTable, linksOn, myName, myToken } from './link.js';
 import { tableName } from './tableName.js';
 import { Lobby } from './Lobby.js';
 import { nextRoom, type Room } from './room.js';
 import { presenceFor } from './presence.js';
-import { browserSession, discordSession, inDiscord, type Session } from './session.js';
+import { atNamedTable, browserSession, discordSession, inDiscord, type Session } from './session.js';
 import { cuesFor, play } from './sound.js';
 import { Table } from './Table.js';
 import { useTable } from './useTable.js';
 
 export function App() {
-  const [session, setSession] = useState<Session | null>(() => (inDiscord ? null : browserSession()));
+  if (inDiscord) return <InDiscord />;
+  return linksOn && !atNamedTable ? <ByLink /> : <InBrowser />;
+}
+
+/** For development */
+function InBrowser() {
+  const [session] = useState(browserSession);
+  return <Game session={session} />;
+}
+
+/** In a browser, at a table that people join by link or code */
+function ByLink() {
+  /** Straight back in after a reload. Anyone else says who they are first. */
+  const here = () => {
+    const linked = linkedTable();
+    return { linked, session: linked && linked === joinedTable() ? sessionAt(linked, myName()) : null, refused: null as string | null };
+  };
+  const [{ linked, session, refused }, setPlace] = useState(here);
+  useEffect(() => {
+    const moved = () => setPlace(here());
+    window.addEventListener('popstate', moved);
+    return () => window.removeEventListener('popstate', moved);
+  }, []);
+
+  if (!session) {
+    return (
+      <Door
+        key={linked}
+        linked={linked}
+        refused={refused}
+        enter={(id, name) => {
+          keepJoined(id);
+          // The address is the link, so that a reload comes back here.
+          if (id !== linked) history.pushState(null, '', linkTo(id));
+          setPlace({ linked: id, session: sessionAt(id, name), refused: null });
+        }}
+      />
+    );
+  }
+  return (
+    <Game
+      key={session.tableId}
+      session={session}
+      exit={() => {
+        keepJoined(null);
+        history.pushState(null, '', '/');
+        setPlace(here());
+      }}
+      turnedAway={(code) => {
+        keepJoined(null);
+        // A closed table never opens again, but a full one may have room later.
+        if (code === 'no-table') history.replaceState(null, '', '/');
+        setPlace({ ...here(), refused: ERRORS[code] });
+      }}
+    />
+  );
+}
+const sessionAt = (tableId: string, name: string): Session => ({ tableId, token: myToken(), name });
+
+function InDiscord() {
+  const [session, setSession] = useState<Session | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -47,8 +110,9 @@ function openingOf(changes: Changes): 'dice' | 'deal' | null {
 }
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function Game({ session }: { session: Session }) {
-  const { current, status, error, waiting, playedForYou, act, lobby } = useTable(session);
+/** `exit` and `turnedAway` are for tables joined by link, which have no screen with every game to go back to. */
+function Game({ session, exit, turnedAway }: { session: Session; exit?: () => void; turnedAway?: (code: ErrorCode) => void }) {
+  const { current, status, error, refused, waiting, playedForYou, act, lobby } = useTable(session);
 
   const game = current?.game ?? null;
   const changes = useChanges(current, status === 'live');
@@ -92,7 +156,7 @@ function Game({ session }: { session: Session }) {
   }, [changes, game, status]);
 
   // While rendering, so that nobody with a seat sees the games flash up first
-  const [wasIn, setRoom] = useState<Room>('games');
+  const [wasIn, setRoom] = useState<Room>(exit ? 'lobby' : 'games');
   const room = current ? nextRoom(wasIn, current.table, status === 'live') : wasIn;
   if (room !== wasIn) setRoom(room);
   const toGames = () => {
@@ -100,8 +164,13 @@ function Game({ session }: { session: Session }) {
     setRoom('leaving');
   };
 
+  const out = room === 'games' && exit !== undefined;
+  // Only when it happens. The functions are new each time.
+  useEffect(() => { if (out) exit!(); }, [out]);
+  useEffect(() => { if (refused) turnedAway?.(refused); }, [refused]);
+
   const screens = useRef<HTMLFieldSetElement>(null);
-  const screen: Screen | null = !current ? null : !current.game ? (room === 'games' ? 'games' : 'lobby') : current.game.result ? 'result' : 'table';
+  const screen: Screen | null = !current ? null : !current.game ? (room === 'games' && !exit ? 'games' : 'lobby') : current.game.result ? 'result' : 'table';
 
   // The last news stays until there is more, because taking it away at once could stop it being read.
   const [news, setNews] = useState('');

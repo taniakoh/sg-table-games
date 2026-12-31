@@ -10,10 +10,11 @@ import { Seat } from './Seat.js';
 import { SeatSign } from './SeatSign.js';
 import { Settings } from './Settings.js';
 import { StartButton } from './StartButton.js';
+import { TableCode } from './TableCode.js';
 import { TableTop } from './TableTop.js';
 import type { LobbyMessage } from './useTable.js';
 
-interface Props { title: string; table: Snapshot['table']; lobby: (m: LobbyMessage) => void; /** To the screen with every game, which gives up your seat */ toGames: () => void }
+interface Props { title: string; table: Snapshot['table']; lobby: (m: LobbyMessage) => void; /** To the screen with every game, or out of a table joined by link. Gives up your seat. */ toGames: () => void }
 
 /** Before a game, and for anyone who arrives during one. */
 export function Lobby({ title, table, lobby, toGames }: Props) {
@@ -35,11 +36,11 @@ export function Lobby({ title, table, lobby, toGames }: Props) {
 
   return (
     <section className={playing ? 'lobby playing' : 'lobby'}>
-      <h1>{title}</h1>
+      <h1>{table.code ? <TableCode code={table.code} /> : title}</h1>
       {/* Not during a game: whoever is here then came for that one. A panel has its own way back. */}
       {!playing && !open && (
         <div className="corner to-games">
-          <IconButton icon="back" label={you === null ? 'Back to all games' : 'Give up your seat and go back to all games'} onClick={toGames} />
+          <IconButton icon="back" label={`${you === null ? '' : 'Give up your seat and '}${table.code ? 'leave this table' : 'go back to all games'}`.replace(/^./, (c) => c.toUpperCase())} onClick={toGames} />
         </div>
       )}
       <div className="corner">

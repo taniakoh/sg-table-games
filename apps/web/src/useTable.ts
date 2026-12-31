@@ -17,6 +17,8 @@ export interface TableConnection {
   /** `lost` covers every moment from a drop until the server has sent the current view again */
   status: 'joining' | 'live' | 'lost';
   error: ErrorCode | null;
+  /** Why there is no way in to this table by link. It will not try again. */
+  refused: ErrorCode | null;
   /** True from sending an action until the server answers it */
   waiting: boolean;
   /** You have just come back, and a move was made for you. Goes after a while, or when you do something. */
@@ -25,19 +27,21 @@ export interface TableConnection {
   lobby: (message: LobbyMessage) => void;
 }
 
-export function useTable({ tableId, token }: Session): TableConnection {
+export function useTable({ tableId, token, name }: Session): TableConnection {
   const connection = useRef<Connection | null>(null);
   const [current, setCurrent] = useState<Current | null>(null);
   const [status, setStatus] = useState<TableConnection['status']>('joining');
   const [error, setError] = useState<ErrorCode | null>(null);
+  const [refused, setRefused] = useState<ErrorCode | null>(null);
   const [playedForYou, setPlayedForYou] = useState(false);
   const [sent, setSent] = useState<{ id: string; version: number } | null>(null);
 
   useEffect(() => {
     const c = new Connection(
       `${location.origin.replace(/^http/, 'ws')}/ws/${tableId}`,
-      { type: 'join', token, instanceId: tableId },
+      { type: 'join', token, instanceId: tableId, name },
       {
+        onRefused: setRefused,
         onLive: (live) => {
           setStatus(live ? 'live' : 'lost');
           if (live) return;
@@ -70,7 +74,7 @@ export function useTable({ tableId, token }: Session): TableConnection {
       document.removeEventListener('visibilitychange', retry);
       c.stop();
     };
-  }, [tableId, token]);
+  }, [tableId, token, name]);
 
   useEffect(() => {
     if (!playedForYou) return;
@@ -94,5 +98,5 @@ export function useTable({ tableId, token }: Session): TableConnection {
     if (send({ type: 'action', id, version, action })) setSent({ id, version });
   };
 
-  return { current, status, error, waiting: sent !== null, playedForYou, act, lobby: send };
+  return { current, status, error, refused, waiting: sent !== null, playedForYou, act, lobby: send };
 }
