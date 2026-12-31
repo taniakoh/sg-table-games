@@ -580,9 +580,10 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .to-games { right: auto; left: 0; }
 .lobby .actions { position: relative; justify-content: center; min-height: 46px; }
 /* Five tiles that float up and down in a slow wave, and hop one after another when pointed at. */
-.start { height: auto; padding: 0; border-radius: 10px; background: none; box-shadow: none; }
-.start svg { display: block; width: 236px; overflow: visible; }
-.start .piece { transform-origin: 110px 312px; animation: start-float 1.6s calc(var(--wait, 0s) + var(--i) * 0.3s) ease-in-out infinite alternate; }
+.start { --word: 236px; display: grid; height: auto; padding: 0; border-radius: 10px; background: none; box-shadow: none; }
+.start svg { display: block; width: var(--word); overflow: visible; }
+/* Each picture is as big as the whole word, 1180 by 370, so a tile's own foot is part of the way along it. */
+.start .piece { grid-area: 1 / 1; transform-origin: calc((122 + var(--i) * 232) / 1180 * 100%) 89%; animation: start-float 1.6s calc(var(--wait, 0s) + var(--i) * 0.3s) ease-in-out infinite alternate; }
 .start:not(:disabled):active { transform: translateY(3px) scale(0.95); }
 @media (hover: hover) { .start:not(:disabled):hover .piece { animation: start-float 1.6s calc(var(--wait, 0s) + var(--i) * 0.3s) ease-in-out infinite alternate, start-hop 0.45s calc(var(--i) * 0.07s) ease-out; } }
 .start:disabled .piece { animation: none; }
@@ -628,8 +629,9 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
   12% { translate: 0 1px; }
 }
 /* Moves with translate and the hop with transform, so that a hop adds to the float and nothing jumps. */
-@keyframes start-float { to { translate: 0 -26px; } }
-@keyframes start-hop { 40% { transform: translateY(-46px) rotate(4deg); } 75% { transform: translateY(5px); } }
+/* On the word's own scale, where it is 1180 wide: 26 up, then 46 up and 5 down */
+@keyframes start-float { to { translate: 0 calc(var(--word) * -26 / 1180); } }
+@keyframes start-hop { 40% { transform: translateY(calc(var(--word) * -46 / 1180)) rotate(4deg); } 75% { transform: translateY(calc(var(--word) * 5 / 1180)); } }
 @media (prefers-reduced-motion: reduce) {
   .start .piece, .start:not(:disabled):hover .piece, .laid :is(.drop, .turn, .front), .seating:has(.seat-sign) .free button.stool:enabled { animation: none; }
   .laid .back { display: none; }
@@ -856,7 +858,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .tag b { font-size: 18px; }
   .tag small { font-size: 14px; }
   .middle { gap: 16px; }
-  .start svg { width: 280px; }
+  .start { --word: 280px; }
   .seat-sign { font-size: 59px; }
   .hand button { height: 92px; font-size: 40px; }
   body { font-size: 16px; }
@@ -912,7 +914,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   /* The tiles fill the middle, so at the sides there is room for a drink only, above it. */
   .seats :is(.left, .right) .order { --in: calc(var(--col) / 2 + var(--stool) * 0.47 + 10px); margin-top: -118px; }
   .seats :is(.left, .right) .order svg + svg { display: none; }
-  .start svg { width: 172px; }
+  .start { --word: 172px; }
   .seat-sign { font-size: 36px; }
   .hand { --least: 38px; }
 }
@@ -1007,7 +1009,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .far .order { --fx: -160%; --fy: 0%; translate: 135px; }
   .near .order { --fx: 160%; --fy: 0%; translate: calc(-100% - 135px); }
 }
-@media (min-width: 664px) and (max-width: 720px) and (max-height: 430px) { .order svg + svg { display: none; } .far .order { translate: 150px; } .start svg { width: 210px; } .lobby h1 { font-size: 24px; } }
+@media (min-width: 664px) and (max-width: 720px) and (max-height: 430px) { .order svg + svg { display: none; } .far .order { translate: 150px; } .start { --word: 210px; } .lobby h1 { font-size: 24px; } }
 
 /* The pointer to the guide hangs to the right here, and the name across the table stops short of it. */
 @media (min-width: 664px) and (max-height: 599px) {
