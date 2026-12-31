@@ -17,3 +17,5 @@ What players read uses Singapore terms; see `docs/milestone-6.md`. These are nam
 **Ask**: what the table wants from you now: take a tile, or play your turn (`apps/web/src/ask.ts`). There is none while it waits for somebody else.
 
 **Table keeper**: the module that runs a table: who holds a seat, when a bot steps in, what waits during a pause and when the clock stops (`packages/server/src/keeper.ts`). It is a function, with no sockets, storage or clock of its own. It is not called "table rules", because `rules` means the house rules.
+
+**Gone**: somebody with no connection to the table, whether it dropped or they closed the game. Their seat is held for a while in case they come back. **Left** is only for somebody who has given up their seat.

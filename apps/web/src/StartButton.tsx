@@ -32,18 +32,19 @@ export function StartButton({ fresh, onClick }: { fresh: boolean; onClick: () =>
         onClick();
       }}
     >
-      <svg viewBox="0 0 1180 370" aria-hidden="true">
-        {TILES.map(({ art, place }, i) => (
-          <g key={i} transform={place} style={{ '--i': i } as CSSProperties}>
-            <g className="piece">
+      {/* A picture for each tile, all as big as the whole word and on top of each other. The spans are what floats: Chrome lets the graphics chip move those, but not an svg or a part of one. */}
+      {TILES.map(({ art, place }, i) => (
+        <span key={i} className="piece" style={{ '--i': i } as CSSProperties}>
+          <svg viewBox="0 0 1180 370" aria-hidden="true">
+            <g transform={place}>
               <g className="drop"><g className="turn">
                 {laid && <g className="back"><PrintTileBack /></g>}
                 <g className="front"><PrintTile>{art}</PrintTile></g>
               </g></g>
             </g>
-          </g>
-        ))}
-      </svg>
+          </svg>
+        </span>
+      ))}
     </button>
   );
 }

@@ -95,6 +95,20 @@ it('waits for Discord to list someone who has just arrived', async () => {
   p.close();
 });
 
+it('does not add somebody whose connection closed while they were being checked', async () => {
+  discord.sessions.set('i-gone', []);
+  const gone = new Player(server.url.href, 'i-gone', await logIn(4));
+  await gone.connect();
+  await vi.waitFor(() => expect(discord.calls.some((c) => c.path.endsWith('/i-gone'))).toBe(true), 4_000);
+  gone.close();
+  discord.sessions.set('i-gone', ['101', '104']);
+  await new Promise((r) => setTimeout(r, 2_500));
+  const p = await new Player(server.url.href, 'i-gone', await logIn(1)).join();
+  // Whoever is there first is the host.
+  expect(p.latest!.table.youHost).toBe(true);
+  p.close();
+}, 20_000);
+
 it('closes the connection when Discord does not answer, so the client tries again', async () => {
   discord.sessions.set('i-down', ['101']);
   const p = new Player(server.url.href, 'i-down', await logIn(1));

@@ -68,6 +68,30 @@ describe('coming back after your time ran out', () => {
     expect(told(mover, from)).toEqual([false]);
   });
 
+  it('says nothing about it if you dropped later and were gone too long', () => {
+    const at = new MadeUpTable({ opening: 0 });
+    const { mover, others: [here] } = four(at);
+    at.pass(TIMINGS.turn + PAUSE);
+    mover.drop();
+    at.pass(TIMINGS.hold);
+    expect(here.table.seats[mover.table.you!].away).toBe(true);
+    const from = mover.log.length;
+    mover.join();
+    expect(told(mover, from)).toEqual([false]);
+  });
+
+  it('still says so if everyone else was gone for a while too', () => {
+    const { at, mover, others } = setUp();
+    mover.drop();
+    at.pass(TIMINGS.turn + PAUSE);
+    for (const g of others) g.drop();
+    at.pass(80_000);
+    others[0].join();
+    const from = mover.log.length;
+    mover.join();
+    expect(told(mover, from)).toEqual([true]);
+  });
+
   it('says so if you dropped at the very moment it ran out', () => {
     const { at, mover, others: [here] } = setUp();
     const { version } = here.game;
