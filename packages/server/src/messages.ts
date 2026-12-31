@@ -1,4 +1,4 @@
-import { PLAYERS, parseAction, parseRules, type Action, type GameEvent, type PlayerView, type Progress, type Seat } from './game.js';
+import { PLAYERS, parseAction, parseLevel, parseRules, type Action, type GameEvent, type PlayerView, type Progress, type Seat } from './game.js';
 import { CLAIM_OPTIONS, TURN_OPTIONS, type Settings } from './settings.js';
 
 export type ClientMessage =
@@ -114,9 +114,11 @@ export function parseMessage(raw: string | ArrayBuffer): ClientMessage | null {
 
 function parseSettings(value: unknown): Settings | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { rules, turn, claim } = value as Record<string, unknown>;
+  // A page opened before bots had levels does not send one.
+  const { rules, turn, claim, bots = 'normal' } = value as Record<string, unknown>;
   const parsed = parseRules(rules);
-  return parsed && TURN_OPTIONS.includes(turn as number | null) && CLAIM_OPTIONS.includes(claim as number)
-    ? { rules: parsed, turn: turn as number | null, claim: claim as number }
+  const level = parseLevel(bots);
+  return parsed && level && TURN_OPTIONS.includes(turn as number | null) && CLAIM_OPTIONS.includes(claim as number)
+    ? { rules: parsed, turn: turn as number | null, claim: claim as number, bots: level }
     : null;
 }

@@ -4,7 +4,7 @@ import type { Action, GameEvent, GameState, Seat, Step } from './game.js';
 import { inSession, type DiscordEnv } from './discord.js';
 import { identify, isGuest, type Identity } from './identity.js';
 import { parseMessage, type ClientMessage, type ErrorCode, type ServerMessage, type Snapshot } from './messages.js';
-import type { Settings } from './settings.js';
+import { levelFor, withDefaults, type Settings } from './settings.js';
 import { between, resumeDeadline, type Timings } from './timings.js';
 
 export interface Env extends DiscordEnv {
@@ -431,7 +431,7 @@ export class Table extends DurableObject<Env> {
 
   private settings(): Settings {
     const { turn, claim } = this.env.TIMINGS;
-    return this.t.settings ?? { rules: game.DEFAULT_RULES, turn, claim };
+    return withDefaults(this.t.settings, { rules: game.DEFAULT_RULES, turn, claim, bots: 'normal' });
   }
 
   // -------------------------------------------------------------- playing
@@ -515,7 +515,7 @@ export class Table extends DurableObject<Env> {
     }
     if (!t.held && t.botAt !== null && t.botAt <= now) {
       t.botAt = null;
-      this.playFor('bot', game.bot);
+      this.playFor('bot', (state, seat) => game.bot(state, seat, levelFor(t.seats[seat]!.player !== null, this.settings())));
     } else if (!t.held && t.deadline !== null && t.deadline <= now) {
       if (game.stage(t.state!) === 'round-over') this.nextRound();
       else this.playFor('anyone', game.timeout);

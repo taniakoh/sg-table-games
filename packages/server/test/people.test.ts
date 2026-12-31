@@ -7,7 +7,7 @@ import { begin, startServer, type Server } from './server.js';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const table = (p: Player) => p.latest!.table;
 const version = (p: Player) => p.latest!.game!.version;
-const settings: Settings = { rules: { ...DEFAULT_RULES, minTai: 2, startingPoints: 500 }, turn: null, claim: 5_000 };
+const settings: Settings = { rules: { ...DEFAULT_RULES, minTai: 2, startingPoints: 500 }, turn: null, claim: 5_000, bots: 'hard' };
 const rules = (p: Player, s: unknown = settings) => p.sendRaw(JSON.stringify({ type: 'lobby', op: 'rules', settings: s }));
 const visitor = (server: Server, id: string) => new Player(server.url.href, id).join();
 /** Four people, so that no bot can move. The dice pick who deals; they come first, then the others. */
@@ -26,12 +26,13 @@ describe('hosts and house rules', () => {
 
   it('lets only the host set rules, only before the game, and only from the options', async () => {
     const [host, other] = await server.seated(server.newTable(), 2);
-    expect(table(other)).toMatchObject({ host: table(host).seats[0].name, youHost: false, settings: { rules: DEFAULT_RULES } });
+    expect(table(other)).toMatchObject({ host: table(host).seats[0].name, youHost: false, settings: { rules: DEFAULT_RULES, bots: 'normal' } });
     expect(table(host).youHost).toBe(true);
     expect(await other.nextError(() => rules(other))).toBe('not-host');
     for (const bad of [
       null, {}, { ...settings, turn: 1 }, { ...settings, claim: null }, { ...settings, rules: { ...settings.rules, minTai: 9 } },
       { ...settings, rules: { minTai: 1 } }, { ...settings, rules: { ...settings.rules, winds: '1' } },
+      { ...settings, bots: 'expert' }, { ...settings, bots: null },
     ]) expect(await host.nextError(() => rules(host, bad)), JSON.stringify(bad)).toBe('bad-message');
 
     rules(host, { ...settings, extra: 1, rules: { ...settings.rules, extra: 1 } });

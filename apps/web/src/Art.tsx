@@ -248,46 +248,38 @@ const Star = ({ r, color, soft }: { r: number; color: string; soft: number }) =>
 );
 
 /**
- * An iced gem: a star of icing on a round biscuit. Small ones are the colour of the icing, with a pale star.
- * `line` is thinner on small gems, so that the icing stays bright.
+ * An iced gem: a star of icing on a round biscuit. The line is thinner on small gems, so that the icing stays bright.
  */
-const Gem = ({ x, y, r, color, plain, line = Math.min(1.1, r * 0.13) }: { x: number; y: number; r: number; color: string; plain: boolean; line?: number }) => {
+const Gem = ({ x, y, r, color }: { x: number; y: number; r: number; color: string }) => {
+  const line = Math.min(1.1, r * 0.13);
   return (
     <g transform={`translate(${x} ${y})`}>
-      <circle r={r} fill={plain ? color : INK} />
-      {plain ? <Star r={r * 0.48} color={PAPER} soft={r * 0.12} /> : (
-        <>
-          <circle r={r - line} fill={BISCUIT} />
-          <Star r={r * 0.62} color={INK} soft={r * 0.26 + line * 1.4} />
-          <Star r={r * 0.62} color={color} soft={r * 0.26} />
-          <Strokes d={`M${-r * 0.18} ${r * 0.14}Q${-r * 0.3} ${-r * 0.18} 0 ${-r * 0.25}Q${r * 0.22} ${-r * 0.2} ${r * 0.14} ${r * 0.02}`} color={SHINE[color]} width={r * 0.12} />
-        </>
-      )}
+      <circle r={r} fill={INK} />
+      <circle r={r - line} fill={BISCUIT} />
+      <Star r={r * 0.62} color={INK} soft={r * 0.26 + line * 1.4} />
+      <Star r={r * 0.62} color={color} soft={r * 0.26} />
+      <Strokes d={`M${-r * 0.18} ${r * 0.14}Q${-r * 0.3} ${-r * 0.18} 0 ${-r * 0.25}Q${r * 0.22} ${-r * 0.2} ${r * 0.14} ${r * 0.02}`} color={SHINE[color]} width={r * 0.12} />
     </g>
   );
 };
 
 /** One piece of bamboo with a joint in the middle. A gap there would make it look like two. */
-const Stick = ({ x, y, lean = 0, long, color, plain }: { x: number; y: number; lean?: number; long: number; color: string; plain: boolean }) => {
+const Stick = ({ x, y, lean = 0, long, color }: { x: number; y: number; lean?: number; long: number; color: string }) => {
   const bar = (wide: number, high: number, fill: string, rx: number) => <rect x={-wide / 2} y={-high / 2} width={wide} height={high} rx={rx} fill={fill} />;
   return (
     <g transform={`translate(${x} ${y}) rotate(${lean})`}>
-      {plain ? bar(WIDE - 1, long, color, 2.4) : (
-        <>
-          {bar(WIDE, long + 0.6, INK, 2.6)}
-          {bar(WIDE - 2.1, long - 1.5, color, 1.6)}
-          <rect x={1.05 - WIDE / 2} y={-0.5} width={WIDE - 2.1} height={1} fill={INK} opacity={0.4} />
-          {[-1, 1].map((half) => <rect key={half} x={-1.35} y={long * (half * 0.22 - 0.1)} width={1.15} height={long * 0.2} rx={0.57} fill={SHINE[color]} />)}
-        </>
-      )}
+      {bar(WIDE, long + 0.6, INK, 2.6)}
+      {bar(WIDE - 2.1, long - 1.5, color, 1.6)}
+      <rect x={1.05 - WIDE / 2} y={-0.5} width={WIDE - 2.1} height={1} fill={INK} opacity={0.4} />
+      {[-1, 1].map((half) => <rect key={half} x={-1.35} y={long * (half * 0.22 - 0.1)} width={1.15} height={long * 0.2} rx={0.57} fill={SHINE[color]} />)}
     </g>
   );
 };
 
 /** 8 bamboo: four sticks that share their ends make a W, over the same upside down. Joined as on real tiles, so none lies on top. */
-const Eight = ({ plain }: { plain: boolean }) => {
+const Eight = () => {
   const w = 'M8.6 10.1V21.5L20 10.6L31.4 21.5V10.1';
-  const half = plain ? <Strokes d={w} color={G} width={5.4} /> : (
+  const half = (
     <>
       <Strokes d={w} color={INK} width={6.2} /><Strokes d={w} color={G} width={4.1} />
       {[[8.6, 15.8, 0], [14.3, 16.05, 46.3], [25.7, 16.05, -46.3], [31.4, 15.8, 0]].map(([x, y, lean]) => (
@@ -313,29 +305,28 @@ const MATA_PUTEH = (
     <Inked d="M33.4 13.2L39 16.2L33.6 17.6Z" fill={GREY} width={1.5} />
     <circle cx={26.8} cy={14.6} r={4.5} fill={PAPER} /><circle cx={27.4} cy={14.7} r={2.6} fill={INK} /><circle cx={28.3} cy={13.8} r={0.85} fill={PAPER} />
     <path d="M11.6 26Q18.4 21.8 23 27Q21.6 34.2 13.6 34.6Q10 31 11.6 26Z" fill={WING} /><Strokes d="M14.4 31.6Q18 31.6 19.8 28.6" color={SHINE[G]} width={1.7} />
-    <Stick x={20} y={41.4} lean={90} long={32} color={G} plain={false} />
+    <Stick x={20} y={41.4} lean={90} long={32} color={G} />
     {[17.4, 23.4].map((x) => <rect key={x} x={x - 2.3} y={36.8} width={4.6} height={4} rx={1.8} fill={GREY} stroke={INK} strokeWidth={1.2} />)}
   </g>
 );
 
-/** A circles, bamboo or characters tile. `plain` leaves out the detail that blurs on a small tile. */
-function suited(kind: Kind, plain: boolean): ReactNode {
+/** A circles, bamboo or characters tile. The same drawing at every size, so that a tile looks the same in your hand and on the table. */
+function suited(kind: Kind): ReactNode {
   const n = rankOf(kind) - 1;
   const suit = suitOf(kind);
   if (suit === 2) return <><g transform="translate(0 -.8)"><Strokes d={NUMBERS[n]} color={B} width={3.4} /></g><Strokes d={WAN} color={R} width={3.5} /></>;
   if (suit === 1) {
     if (n === 0) return MATA_PUTEH;
     const sticks = STICKS[n - 1];
-    if (!sticks) return <Eight plain={plain} />;
-    return sticks.at.map(([x, y], i) => <Stick key={i} x={x} y={y} long={sticks.long} color={sticks.colors?.[i] ?? G} plain={plain} />);
+    if (!sticks) return <Eight />;
+    return sticks.at.map(([x, y], i) => <Stick key={i} x={x} y={y} long={sticks.long} color={sticks.colors?.[i] ?? G} />);
   }
-  // Small, the leaf would make it look like a flower tile.
-  if (n === 0) return plain ? <Gem x={20} y={26} r={15} color={R} plain={false} line={1.6} /> : <>{LEAF}<Gem x={20} y={26} r={11.6} color={R} plain={false} /></>;
+  if (n === 0) return <>{LEAF}<Gem x={20} y={26} r={11.6} color={R} /></>;
   const { r, at, colors } = DOTS[n - 1];
-  return at.map(([x, y], i) => <Gem key={i} x={x} y={y} r={r} color={colors[i]} plain={plain} />);
+  return at.map(([x, y], i) => <Gem key={i} x={x} y={y} r={r} color={colors[i]} />);
 }
 
-/** A banana leaf, under the one large gem of 1 circle in your hand */
+/** A banana leaf, under the one large gem of 1 circle */
 const LEAF = (
   <g transform="translate(20 26) rotate(-32)">
     <path d="M0 -19Q18.6 -7.6 0 19Q-18.6 7.6 0 -19Z" fill={G} stroke={INK} strokeWidth={1.3} strokeLinejoin="round" />
@@ -359,14 +350,14 @@ export function Picture({ kind }: { kind: Kind }) {
   return (
     <svg className="picture" viewBox="0 0 40 52">
       {figure && <g transform="translate(3 3.2) scale(.28)"><Strokes d={FIGURES[figure]} color={!bonus ? INK : kind < SEASON ? CRIMSON : BLUE} width={5} /></g>}
-      <g transform={place}>{kind < EAST ? suited(kind, false) : symbol(kind)}</g>
+      <g transform={place}>{kind < EAST ? suited(kind) : symbol(kind)}</g>
     </svg>
   );
 }
 
 /** The whole face of a small circles, bamboo or characters tile */
 export function Pattern({ kind }: { kind: Kind }) {
-  return <svg className="pattern" viewBox="0 0 40 52">{suited(kind, true)}</svg>;
+  return <svg className="pattern" viewBox="0 0 40 52">{suited(kind)}</svg>;
 }
 
 /** The mark that identifies a wind, dragon or bonus tile */

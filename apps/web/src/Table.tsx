@@ -121,7 +121,7 @@ export function Table({ table, game, endsAt, waiting, act, leave, rolling = fals
   );
 
   return (
-    <section className={`table${!game.legal.length ? ' resting' : game.claimable ? ' deciding' : ' your-turn'}${rolling ? ' rolling' : ''}`} ref={board} onClick={nameTile} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(null); }}>
+    <section className={`table${!game.legal.length ? '' : game.claimable ? ' deciding' : ' your-turn'}${rolling ? ' rolling' : ''}`} ref={board} onClick={nameTile} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(null); }}>
       <div className="top">
         <TableTop />
         {order.map((s, i) => (
