@@ -1,11 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
+import { secure, type Chance } from './chance.js';
 import * as game from './game.js';
 import type { Action, GameEvent, GameState, Seat, Step } from './game.js';
 import { inSession, type DiscordEnv } from './discord.js';
 import { identify, isGuest, type Identity } from './identity.js';
 import { parseMessage, type ClientMessage, type ErrorCode, type ServerMessage, type Snapshot } from './messages.js';
 import { levelFor, withDefaults, type Settings } from './settings.js';
-import { between, resumeDeadline, type Timings } from './timings.js';
+import { resumeDeadline, type Timings } from './timings.js';
 
 export interface Env extends DiscordEnv {
   TABLES: DurableObjectNamespace<Table>;
@@ -82,6 +83,9 @@ const emptyTable = (): Saved => ({
 
 export class Table extends DurableObject<Env> {
   private t: Saved;
+  /** The time of what is being handled. Everything that follows from one message or alarm happens at one time. */
+  private now = Date.now();
+  private readonly chance: Chance = secure;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -90,14 +94,14 @@ export class Table extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
 
     const { deadline, emptySince } = this.t;
-    const now = Date.now();
+    const { now } = this;
     // While the table was empty its clock was stopped, so nothing can be late.
     if (deadline !== null && emptySince === null) {
       const limit = this.timeLimit();
       this.t.deadline = limit === null ? null : resumeDeadline(deadline, limit, now);
     }
     // A restart drops sockets without a word. Waking from hibernation keeps them.
-    const changed = this.notePresence(now);
+    const changed = this.notePresence();
     // A game saved before people were recorded waits for them like any other.
     if (this.t.state && !this.t.people.length) this.t.emptySince ??= now;
     if (changed || this.t.deadline !== deadline) this.save();
@@ -114,7 +118,8 @@ export class Table extends DurableObject<Env> {
   }
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
-    ws.serializeAttachment({ ...attachment(ws), heard: Date.now() });
+    this.now = Date.now();
+    ws.serializeAttachment({ ...attachment(ws), heard: this.now });
     const message = parseMessage(raw);
     if (!message) return this.reject(ws, 'bad-message');
     if (message.type === 'join') return this.join(ws, message);
@@ -126,10 +131,12 @@ export class Table extends DurableObject<Env> {
   }
 
   override async webSocketClose(ws: WebSocket, code: number) {
+    this.now = Date.now();
     this.dropped(ws, code === GOING_AWAY);
   }
 
   override async webSocketError(ws: WebSocket) {
+    this.now = Date.now();
     this.dropped(ws);
   }
 
@@ -137,7 +144,7 @@ export class Table extends DurableObject<Env> {
     const { player } = attachment(ws);
     if (!player) return;
     ws.serializeAttachment({ ...attachment(ws), player: null });
-    if (!this.notePresence(Date.now())) return;
+    if (!this.notePresence()) return;
     const person = this.t.people.find((p) => p.player.playerId === player.playerId);
     if (person && person.leftAt !== null) person.exited = exited;
     this.save();
@@ -150,7 +157,7 @@ export class Table extends DurableObject<Env> {
   }
 
   /** Marks people whose last connection has gone. Returns true if anybody's was. */
-  private notePresence(now: number, leftAt = now): boolean {
+  private notePresence(leftAt = this.now): boolean {
     const { t } = this;
     const online = this.online();
     let changed = false;
@@ -159,7 +166,7 @@ export class Table extends DurableObject<Env> {
       p.leftAt = leftAt;
       changed = true;
     }
-    if (changed && t.people.every((p) => p.leftAt !== null)) t.emptySince ??= now;
+    if (changed && t.people.every((p) => p.leftAt !== null)) t.emptySince ??= this.now;
     return changed;
   }
 
@@ -168,8 +175,8 @@ export class Table extends DurableObject<Env> {
   }
 
   /** Drops connections that died without closing, then gives up on people whose hold has run out. */
-  private checkPeople(now: number) {
-    const { t } = this;
+  private checkPeople() {
+    const { t, now } = this;
     const { silent } = this.env.TIMINGS;
     let changed = false;
     for (const ws of this.ctx.getWebSockets()) {
@@ -177,7 +184,7 @@ export class Table extends DurableObject<Env> {
       if (!attachment(ws).player || now - heard < silent) continue;
       ws.serializeAttachment({ ...attachment(ws), player: null });
       ws.close(1001, 'No answer');
-      changed = this.notePresence(now, heard) || changed;
+      changed = this.notePresence(heard) || changed;
     }
     // With nobody left, holds stop along with everything else.
     if (t.emptySince === null) {
@@ -236,13 +243,12 @@ export class Table extends DurableObject<Env> {
 
   private arrived(player: Identity) {
     const { t } = this;
-    const now = Date.now();
     const known = t.people.find((p) => p.player.playerId === player.playerId);
     if (known) Object.assign(known, { player, leftAt: null, exited: false });
     else t.people.push({ player, leftAt: null });
     if (t.emptySince === null) return;
     // Start the clock again where it stopped.
-    const stopped = now - t.emptySince;
+    const stopped = this.now - t.emptySince;
     t.emptySince = null;
     if (t.deadline !== null) t.deadline += stopped;
     if (t.botAt !== null) t.botAt += stopped;
@@ -265,8 +271,10 @@ export class Table extends DurableObject<Env> {
       if (!found) return this.reject(ws, 'not-in-session');
       if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
     }
+    // Checking who they are took time.
+    this.now = Date.now();
     this.noteMissed(player);
-    ws.serializeAttachment({ tableId, player, heard: Date.now() } satisfies Attachment);
+    ws.serializeAttachment({ tableId, player, heard: this.now } satisfies Attachment);
     this.arrived(player);
     this.save();
     this.sendViews();
@@ -318,7 +326,7 @@ export class Table extends DurableObject<Env> {
     if (message.op === 'start') {
       if (seat === null) return this.reject(ws, 'not-seated');
       t.seats = this.swappedSeats().map((s) => ({ player: s?.player && this.isHere(s.player) ? s.player : null, ready: false, recent: [] }));
-      return this.commit(game.start(this.settings().rules));
+      return this.commit(game.start(this.settings().rules, this.chance.seed()));
     }
 
     if (message.op === 'back' && stage !== 'game-over') return this.reject(ws, 'not-now');
@@ -393,7 +401,7 @@ export class Table extends DurableObject<Env> {
   /** Sets a time for bots to move, if one has become due to since the last move. */
   private wakeBots() {
     const { t } = this;
-    if (t.botAt === null && this.waiting('bot').length) t.botAt = Math.max(Date.now(), t.opensAt) + between(this.env.TIMINGS.bot);
+    if (t.botAt === null && this.waiting('bot').length) t.botAt = Math.max(this.now, t.opensAt) + this.chance.between(this.env.TIMINGS.bot);
   }
 
   /** The seats once bots' have gone to the people who asked for them */
@@ -419,7 +427,7 @@ export class Table extends DurableObject<Env> {
     if (!people.length || !people.every((s) => s!.agreed)) return;
     t.shown = true;
     for (const s of t.seats) Object.assign(s!, { ready: false, agreed: true });
-    if (t.deadline !== null) t.deadline = Math.max(t.deadline, Date.now() + this.env.TIMINGS.look);
+    if (t.deadline !== null) t.deadline = Math.max(t.deadline, this.now + this.env.TIMINGS.look);
   }
 
   private nextRound() {
@@ -468,9 +476,8 @@ export class Table extends DurableObject<Env> {
       return;
     }
 
-    const now = Date.now();
-    const pause = by && before && game.needsPause(before, by.action) ? between(TIMINGS.pause) : 0;
-    const shownAt = now + pause;
+    const pause = by && before && game.needsPause(before, by.action) ? this.chance.between(TIMINGS.pause) : 0;
+    const shownAt = this.now + pause;
     const limit = this.timeLimit();
     // Timers start after the opening, but a person who has seen enough may already move.
     const opening = game.openingOf(step);
@@ -478,7 +485,7 @@ export class Table extends DurableObject<Env> {
     t.opensAt = from;
     t.oldestVersion = game.versionOf(step.state);
     t.deadline = limit === null ? null : from + limit;
-    t.botAt = this.waiting('bot').length ? from + between(TIMINGS.bot) : null;
+    t.botAt = this.waiting('bot').length ? from + this.chance.between(TIMINGS.bot) : null;
     t.held = pause ? { at: shownAt, events: step.events } : null;
     t.shown = false;
     for (const s of t.seats) Object.assign(s!, { ready: false, agreed: false });
@@ -496,14 +503,15 @@ export class Table extends DurableObject<Env> {
   /** Runs whichever timers are due. An alarm that arrives twice does nothing the second time. */
   override async alarm() {
     const { t } = this;
-    const now = Date.now();
+    this.now = Date.now();
+    const { now } = this;
     if (t.emptySince !== null) {
       if (now - t.emptySince < this.env.TIMINGS.empty) return this.save();
       this.t = emptyTable();
       await this.ctx.storage.deleteAll();
       return;
     }
-    this.checkPeople(now);
+    this.checkPeople();
     if (t.emptySince !== null) return this.save();
     if (t.held && t.held.at <= now) {
       const { events } = t.held;
@@ -535,7 +543,7 @@ export class Table extends DurableObject<Env> {
       const action = choose(t.state!, seat);
       const step = action && game.act(t.state!, seat, action);
       if (!step) continue;
-      if (t.seats[seat]!.player) t.seats[seat]!.playedAt = Date.now();
+      if (t.seats[seat]!.player) t.seats[seat]!.playedAt = this.now;
       this.commit(step, { seat, action });
     }
   }
@@ -574,7 +582,7 @@ export class Table extends DurableObject<Env> {
     if (t.emptySince !== null) return t.emptySince + empty;
     const holds = t.people.map((p) => this.heldUntil(p));
     // Looks for dead connections only during a game, so an idle lobby can sleep.
-    const look = t.state && game.stage(t.state) !== 'game-over' ? Date.now() + silent / 3 : Infinity;
+    const look = t.state && game.stage(t.state) !== 'game-over' ? this.now + silent / 3 : Infinity;
     const play = t.held ? t.held.at : Math.min(t.botAt ?? Infinity, t.deadline ?? Infinity);
     return Math.min(play, look, ...holds);
   }
@@ -610,7 +618,7 @@ export class Table extends DurableObject<Env> {
       },
       game: t.state && seat !== null ? game.view(t.state, seat, t.shown) : null,
       deadline: t.deadline,
-      now: Date.now(),
+      now: this.now,
     };
   }
 

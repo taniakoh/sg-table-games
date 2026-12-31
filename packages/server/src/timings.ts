@@ -1,4 +1,4 @@
-type Range = [min: number, max: number];
+export type Range = [min: number, max: number];
 
 /** Milliseconds. Set in wrangler.jsonc. */
 export interface Timings {
@@ -33,8 +33,3 @@ const LATE = 2_000;
 /** The deadline to use when a table is loaded. If it passed while the server was down, players get the time again. */
 export const resumeDeadline = (deadline: number, limit: number, now: number): number =>
   now - deadline > LATE ? now + limit : deadline;
-
-export function between([min, max]: Range): number {
-  const [r] = crypto.getRandomValues(new Uint32Array(1));
-  return min + Math.floor((r / 2 ** 32) * (max - min + 1));
-}

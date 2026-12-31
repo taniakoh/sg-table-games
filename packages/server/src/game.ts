@@ -11,7 +11,7 @@ export type { Action, BotLevel, BotSkill, GameEvent, GameState, HouseRules, Play
 
 export const PLAYERS = SEATS.length;
 
-export { DEFAULT_RULES };
+export { DEFAULT_RULES, newSeed };
 
 /** Returns null unless every rule is one of its options. */
 export function parseRules(value: unknown): HouseRules | null {
@@ -28,7 +28,7 @@ export function parseRules(value: unknown): HouseRules | null {
 /** Returns null unless it is one of the levels. */
 export const parseLevel = (value: unknown): BotLevel | null => BOT_LEVELS.find((level) => level === value) ?? null;
 
-export const start = (rules: HouseRules): Step => createGame(rules, newSeed());
+export const start = (rules: HouseRules, seed: string): Step => createGame(rules, seed);
 export const nextRound = (state: GameState): Step => nextHand(state);
 export type Progress = Pick<GameState, 'prevailingWind' | 'handNumber'>;
 /** How far the game has got, for people without a seat. It must hold nothing about anybody's tiles. */
