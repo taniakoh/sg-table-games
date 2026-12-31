@@ -4,11 +4,10 @@ import type { Snapshot } from '@sg-table-games/server/messages';
 import { Guide, GuideButton } from './Guide.js';
 import { IconButton } from './Icon.js';
 import { MotionBlur } from './MotionBlur.js';
-import { MusicButton } from './MusicButton.js';
 import { Rules } from './Rules.js';
 import { Seat } from './Seat.js';
 import { SeatSign } from './SeatSign.js';
-import { SoundButton } from './SoundButton.js';
+import { Settings } from './Settings.js';
 import { StartButton } from './StartButton.js';
 import { TableTop } from './TableTop.js';
 import type { LobbyMessage } from './useTable.js';
@@ -39,8 +38,7 @@ export function Lobby({ title, table, lobby }: Props) {
       <div className="corner">
         <GuideButton open={open === 'guide'} toggle={() => toggle('guide')} />
         <IconButton icon={showRules ? 'back' : 'rules'} label={showRules ? 'Back to seats' : 'House rules'} onClick={() => toggle('rules')} />
-        <MusicButton />
-        <SoundButton />
+        <Settings />
       </div>
       {open === 'guide' ? <Guide settings={table.settings} /> : showRules ? (
         <>

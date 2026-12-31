@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { buzz } from './haptics.js';
 import { PrintTile, PrintTileBack, reseed, word } from './Print.js';
 import { layStart } from './sound.js';
 
@@ -27,8 +28,7 @@ export function StartButton({ fresh, onClick }: { fresh: boolean; onClick: () =>
       className={laid ? 'start laid' : 'start'}
       aria-label="Start"
       onClick={() => {
-        // A trial, to find out whether Discord lets phones vibrate (#36). iPhones have no `vibrate`.
-        navigator.vibrate?.(200);
+        buzz('start');
         onClick();
       }}
     >
