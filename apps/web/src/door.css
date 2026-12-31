@@ -1,4 +1,4 @@
-/* Where people without Discord come in. The box being typed in and its button share a line, so both stay in sight above a phone's keyboard. */
+/* Where people without Discord come in. */
 .door { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; gap: 36px; color: var(--light); animation: appear 0.25s ease-out backwards; }
 .picture-of-tiles { flex: 0 1 380px; min-width: 0; max-height: 78%; }
 .way-in { flex: 0 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
@@ -19,9 +19,11 @@
 .door .problem { align-self: flex-start; min-height: 26px; padding: 3px 0; }
 .door .problem:not(:empty) { padding: 3px 14px; border-radius: 14px; background: var(--painted), var(--pill); box-shadow: 0 0 0 2px var(--soon); }
 
-/* Typing a code: only the tiles and their button, in the middle of the screen */
-.at-code .way-in { flex: none; }
-.at-code .line { align-items: center; gap: 24px; }
+/* Typing a code: only the tiles, with their button below, in the middle of the screen */
+.at-code .way-in { flex: none; align-items: center; }
+.at-code .line { flex-direction: column; align-items: center; gap: 24px; }
+.at-code .line button { min-width: 200px; }
+.at-code .problem { align-self: center; }
 .code-tiles { --wide: clamp(38px, min(8.6vw, 22vh), 76px); position: relative; display: flex; gap: calc(var(--wide) * 0.12); }
 /* Face down until its letter is typed */
 .code-tiles i {
@@ -52,9 +54,8 @@
   .picture-of-tiles { flex: 0 1 240px; min-height: 0; width: 80%; }
   .way-in { flex: none; width: min(100% - 24px, 380px); }
   .code-tiles { --wide: clamp(34px, 13vw, 60px); }
-  .at-code .way-in { align-items: center; }
   .at-code h1 { font-size: 26px; white-space: nowrap; }
-  .at-code .line { flex-direction: column; }
-  .at-code .problem { align-self: center; }
 }
+/* Little height, as above a phone's keyboard: the tiles and the button still fit. */
+@media (max-height: 300px) { .at-code .way-in { gap: 8px; } .at-code .line { gap: 12px; } .at-code form button { min-height: 44px; } }
 @media (max-height: 260px) { .picture-of-tiles { display: none; } .way-in { gap: 6px; } .door h1 { font-size: 20px; } }

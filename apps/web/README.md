@@ -108,7 +108,7 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - The address is the table's link, so a reload goes straight back in. A link opened in a new tab asks for a name first, filled in with the last one.
 - The token is a secret. It stays in the browser's storage and goes only to the server: never into a link, a code or a shared message.
 - The code stands where the table's name would be in the lobby, and is in the menu during a game. Share opens a phone's share menu, or copies on a computer.
-- The code box and its button share a line, so both stay in sight above a phone's keyboard.
+- The keyboard's own Go key also joins, for when a phone's keyboard covers the button. A name and its button share a line.
 - If the table has closed, the opening screen says so. It also says if a table is full, unless you were already in and only lost your connection: then it keeps trying.
 
 ## Reconnecting
