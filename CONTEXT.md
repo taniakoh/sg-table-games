@@ -1,0 +1,11 @@
+# Words we use in the code
+
+What players read uses Singapore terms; see `docs/milestone-6.md`. These are names for parts of the code.
+
+**Table changes**: the module that says what just happened at the table, as a list of facts such as "Ann made a pong" (`apps/web/src/changes.ts`). It remembers the last live view, so nothing else has to. It never says what to show or play.
+
+**Live view**: a view that arrived while the connection was up. After a drop the last one stays on the screen, but it no longer counts as what came before.
+
+**Drop**: a lost connection. Whatever happened during one is old news when you come back.
+
+**Cut-in**: the strip that crosses the table for a chi, pong, gang or hu.

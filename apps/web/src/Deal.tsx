@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { PlayerView, Seat } from '@sg-table-games/mahjong';
-import { unplayed } from './Bonus.js';
+import { unplayed } from './changes.js';
 import { EDGE, mix, type Spot } from './shuffle.js';
 import { play } from './sound.js';
 import './deal.css';

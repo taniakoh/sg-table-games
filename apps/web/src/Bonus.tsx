@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import type { PlayerView, Tile } from '@sg-table-games/mahjong';
+import type { Tile } from '@sg-table-games/mahjong';
+import { found, type Changes } from './changes.js';
 import { play } from './sound.js';
 import { SmallTile } from './Tile.js';
 
@@ -16,24 +17,17 @@ export function Bonus({ name, tiles }: { name: string; tiles: Tile[] }) {
 /** Milliseconds. A tile is held up, then laid down. */
 const PLACE = { time: 850, lands: 0.82, apart: 130 };
 
-const shown = (game: PlayerView) => game.seats.flatMap((s) => s.bonus);
-
-/** True until the first move of a hand */
-export const unplayed = (game: PlayerView) => game.latestDiscard === null && !game.seats.some((s) => s.discards.length || s.melds.length);
-
-/** The bonus tiles to show being placed. `seen` is null when the table first appears: only a hand nobody has played in is new. */
-export function newBonus(seen: ReadonlySet<Tile> | null, game: PlayerView): Tile[] {
-  if (seen) return shown(game).filter((t) => !seen.has(t));
-  return unplayed(game) ? shown(game) : [];
-}
-
-/** Holds each new bonus tile up in front of its owner, large, and then lays it down beside them. */
-export function usePlacing(board: RefObject<HTMLElement | null>, game: PlayerView, wait: boolean) {
-  const seen = useRef<ReadonlySet<Tile> | null>(null);
+/** Holds each new bonus tile up in front of its owner, large, and then lays it down beside them. While the deal is over the table they `wait`. */
+export function usePlacing(board: RefObject<HTMLElement | null>, changes: Changes, wait: boolean) {
+  const heard = useRef<Changes | null>(null);
+  const waiting = useRef<Tile[]>([]);
   useLayoutEffect(() => {
+    // This also runs when the wait ends, which is not news.
+    if (heard.current !== changes) waiting.current.push(...found(changes, 'bonus')?.tiles ?? []);
+    heard.current = changes;
     if (wait) return;
-    const fresh = newBonus(seen.current, game);
-    seen.current = new Set(shown(game));
+    const fresh = waiting.current;
+    waiting.current = [];
     if (!fresh.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const middle = board.current!.querySelector('.top')!.getBoundingClientRect();
     fresh.forEach((tile, i) => {
@@ -59,5 +53,5 @@ export function usePlacing(board: RefObject<HTMLElement | null>, game: PlayerVie
     setTimeout(() => {
       board.current?.querySelectorAll('[data-placing]').forEach((el) => el.removeAttribute('data-placing'));
     }, end);
-  }, [board, game, wait]);
+  }, [board, changes, wait]);
 }

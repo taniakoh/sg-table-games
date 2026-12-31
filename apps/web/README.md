@@ -19,6 +19,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/presence.ts` | What a player's Discord profile shows: lobby, playing or hu |
 | `src/connection.ts` | The WebSocket: joining, noticing drops and reconnecting |
 | `src/useTable.ts` | The latest view and sending moves |
+| `src/changes.ts` | What just happened at the table. Sounds, buzzes and animations ask it instead of comparing views themselves |
 | `src/Lobby.tsx` | Seats and Start, and the queue for a bot's seat during a game |
 | `src/Rules.tsx` | House rules: choices for the host, read-only for everyone else |
 | `src/Guide.tsx`, `src/guide.css` | How to play: the guide, and the pointer to it for new players |
@@ -40,7 +41,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Sort.ts` | Your hand sliding into order when tiles join or leave it |
 | `src/fly.ts`, `src/fly.css` | How any tile flies to its place, for throws and for finished sets |
 | `src/Settings.tsx` | Each player's own switches for music, sound and vibration, and the credits |
-| `src/sound.ts` | Which sound goes with a change of view, and the sounds themselves |
+| `src/sound.ts` | Which sound goes with what just happened, and the sounds themselves |
 | `src/haptics.ts` | What a phone does in your hand |
 | `src/sounds/` | Recordings of real tiles for discards, claims and the mouse over your hand, by T-STUDIO, and of a counter bell, plates and ice for the food in the lobby, from BigSoundBank. `public/sounds-licence.txt` has the credit and terms |
 | `src/music.ts`, `src/music/` | The background music. `docs/music` has the notes and the script that plays them on recorded instruments. `public/sounds-licence.txt` lists the recordings |
@@ -93,3 +94,5 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 ## Reconnecting
 
 After a drop the last table stays on screen with its buttons off while the client keeps trying, at most 5 seconds apart. It pings every 10 seconds, so it also notices a connection that died silently, within about 20 seconds. A move that was in flight is not sent again: the new view shows whether it counted.
+
+Whatever happened during a drop is old news, so it is not shown, played or buzzed when you come back. If you have a move to make, you hear and feel that again, and also after a reload, though a browser stays silent until your first tap.

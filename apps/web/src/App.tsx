@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PlayerView } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
-import { unplayed } from './Bonus.js';
 import { Callout, newCall, startOf, tileSpots, type Call, type Spots } from './Callout.js';
+import { unplayed, useChanges } from './changes.js';
 import { Deal, justDealt } from './Deal.js';
 import { Dice, justStarted, rollText } from './Dice.js';
 import { ERRORS, announcement, peopleNews } from './names.js';
@@ -50,13 +50,12 @@ function Game({ session }: { session: Session }) {
   const { current, status, error, waiting, playedForYou, act, lobby } = useTable(session);
 
   const game = current?.game ?? null;
-  const last = useRef(game);
+  const changes = useChanges(current, status === 'live');
   useEffect(() => {
-    const cues = cuesFor(last.current, game);
+    const cues = cuesFor(changes);
     cues.forEach(play);
     buzz(buzzFor(cues));
-    last.current = game;
-  }, [game]);
+  }, [changes]);
 
   // Most moves change nothing on the profile, so Discord hears only about those that do.
   const shown = useRef('');
@@ -126,7 +125,7 @@ function Game({ session }: { session: Session }) {
         {current?.game && (
           current.game.result
             ? <HandResult table={current.table} game={current.game} endsAt={current.endsAt} hold={call?.type === 'hu'} lobby={lobby} />
-            : <Table table={current.table} game={current.game} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null || openingOf(seen.current, current) !== null} />
+            : <Table table={current.table} game={current.game} changes={changes} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null || openingOf(seen.current, current) !== null} />
         )}
       </fieldset>
       <Leaving shows={screen} find={() => screens.current?.firstElementChild} way={(from, to) => wayBetween(from, to!)} />
