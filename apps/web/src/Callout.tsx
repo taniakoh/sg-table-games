@@ -5,6 +5,7 @@ import { Avatar } from './Avatar.js';
 import { fly, hide } from './fly.js';
 import { press, slam } from './land.js';
 import { playerName } from './names.js';
+import { inOrder } from './Sort.js';
 import { play } from './sound.js';
 import { GREEN, INK, RED, line, reseed, star, word, type P } from './Print.js';
 import { HiddenTile, SmallTile } from './Tile.js';
@@ -74,10 +75,12 @@ export interface Spots { discard: DOMRect | null; hand: DOMRect[]; right: DOMRec
 
 /** Ask before the table changes, because a call takes its tiles away. */
 export function tileSpots(): Spots {
+  const row = document.querySelector('.hand:not(.drawing)')?.getBoundingClientRect();
   const at = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
   return {
     discard: at('.discards .tile.marked, .discards .tile.latest'),
-    hand: [...document.querySelectorAll('.hand > button')].map((b) => b.getBoundingClientRect()),
+    // Where they lie in the layout, because your hand may still be sliding into order
+    hand: [...document.querySelectorAll<HTMLElement>('.hand:not(.drawing) > button')].map((b) => new DOMRect(row!.x + b.offsetLeft, row!.y + b.offsetTop, b.offsetWidth, b.offsetHeight)),
     right: at('.player.right .rack .tile:last-child'),
     far: at('.player.far .rack .tile:last-child'),
     left: at('.player.left .rack .tile:last-child'),
@@ -89,9 +92,7 @@ export function startOf(call: Omit<Call, 'type'> & { type?: Call['type'] }, was:
   if (call.claimed && call.robbed === undefined) return spots.discard;
   const place = PLACES[((call.robbed ?? call.seat) - was.you + 4) % 4];
   if (place !== 'near') return spots[place];
-  // In the order your hand shows them, with the tile just drawn at the end
-  const hand = (was.seats[was.you].hand ?? []).filter((t) => t !== was.drawn).sort((a, b) => a - b);
-  if (was.drawn !== null) hand.push(was.drawn);
+  const hand = inOrder(was.seats[was.you].hand ?? [], was.drawn);
   return spots.hand[hand.indexOf(call.tiles[call.last]!)] ?? null;
 }
 
@@ -120,7 +121,7 @@ interface Props { call: Call; you: Seat; table: Snapshot['table']; /** Where the
 function setOf(call: Call, you: Seat): HTMLElement | null {
   if (call.meld === undefined) return null;
   const place = PLACES[(call.seat - you + 4) % 4];
-  const sets = document.querySelector(place === 'near' ? '.hand > .shown' : `.player.${place} .shown`);
+  const sets = document.querySelector(place === 'near' ? '.mine > .shown' : `.player.${place} .shown`);
   return (sets?.children[call.meld] as HTMLElement | undefined) ?? null;
 }
 

@@ -14,7 +14,7 @@ const later: PlayerView = { ...yours, seats: yours.seats.map((s) => (s.seat === 
 
 const table = {
   settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000 },
-  seats: ['Ann', 'Ben', 'Cat', 'Dan'].map((name) => ({ name, avatar: null, bot: false, connected: true, ready: false, away: false, next: null, left: null })),
+  seats: ['Ann', 'Ben', 'Cat', 'Dan'].map((name) => ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null })),
 } as unknown as Snapshot['table'];
 
 const show = (game: PlayerView, left: number, waiting = false) =>
