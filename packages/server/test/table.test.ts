@@ -179,12 +179,86 @@ describe('connections that end', () => {
     here.close();
   }, 30_000);
 
+  it('holds the seat of someone who lost their connection for longer, and does not give it up', async () => {
+    const id = server.newTable();
+    const [here, gone] = await server.seated(id, 2);
+    await begin([here, gone]);
+    const pings = setInterval(() => here.sendRaw('ping'), 300);
+    const ws = await browser(id, gone.token);
+    await once(ws, 'message');
+    gone.close();
+    ws.terminate();
+    await here.until(() => seats(here)[1].away, 'the drop');
+    await wait(EXIT + 300);
+    expect(seats(here)[1]).toMatchObject({ bot: false, away: true, left: null });
+    clearInterval(pings);
+    here.close();
+  }, 30_000);
+
+  it('sends everything to both of a person\'s tabs, and keeps them there while either one answers', async () => {
+    const id = server.newTable();
+    const [here, first] = await server.seated(id, 2);
+    const second = await new Player(server.url.href, id, first.token).join();
+    first.pinging = false;
+    const pings = setInterval(() => { for (const p of [here, second]) p.sendRaw('ping'); }, 300);
+    await begin([here, first, second]);
+    await expect.poll(() => first.dropped, { timeout: 5_000 }).toBe(true);
+    // Longer than the hold
+    await wait(600);
+    expect(seats(here)[1]).toMatchObject({ connected: true, away: false });
+    expect(second.dropped).toBe(false);
+    clearInterval(pings);
+    here.close();
+    second.close();
+  }, 30_000);
+
+  it('drops whoever a connection belonged to when it joins as somebody else', async () => {
+    const id = server.newTable();
+    const [here, switching] = await server.seated(id, 2);
+    await begin([here, switching]);
+    const pings = setInterval(() => { for (const p of [here, switching]) p.sendRaw('ping'); }, 300);
+    switching.send({ type: 'join', token: crypto.randomUUID(), instanceId: id });
+    await here.until(() => seats(here)[1].away, 'the drop', 3_000);
+    expect(switching.latest).toMatchObject({ game: null, table: { you: null } });
+    clearInterval(pings);
+    here.close();
+    switching.close();
+    // Nobody is left, so the table goes too.
+    await wait(3_000);
+    const back = await new Player(server.url.href, id, here.token).join();
+    expect(back.latest).toMatchObject({ game: null, table: { you: null, playing: false } });
+    back.close();
+  }, 30_000);
+
+  it('last through a sleep, but not a restart', async () => {
+    const id = server.newTable();
+    const players = await server.seated(id, 2);
+    const [here] = players;
+    await begin(players);
+    const pings = setInterval(() => { for (const p of players) if (!p.dropped) p.sendRaw('ping'); }, 300);
+    await server.sleep(id);
+    // Any message wakes it.
+    expect(await here.nextError(() => here.send({ type: 'lobby', op: 'back' }))).toBe('not-now');
+    await wait(600);
+    const watching = await new Player(server.url.href, id).join();
+    for (const s of seats(watching).slice(0, 2)) expect(s).toMatchObject({ connected: true, away: false });
+    watching.close();
+    await server.restart(id);
+    await expect.poll(() => here.dropped, { timeout: 5_000 }).toBe(true);
+    await here.reconnect();
+    await here.until(() => seats(here)[1].away, 'the other player to be given up on');
+    clearInterval(pings);
+    here.close();
+  }, 30_000);
+
   it('counts one that dies without closing as dropped, and does not affect anyone who still answers', async () => {
     const [dead, here] = await server.seated(server.newTable(), 2);
     dead.pinging = false;
     const pings = setInterval(() => here.sendRaw('ping'), 300);
     await begin([dead, here]);
-    await here.until(() => seats(here)[0].away, 'the silence to be noticed');
+    await here.until(() => !seats(here)[0].connected, 'the silence to be noticed');
+    // Counted from when it last said anything, their hold is already over.
+    expect(seats(here)[0].away).toBe(true);
     await wait(SILENT + 300);
     expect(here.dropped).toBe(false);
     expect(dead.dropped).toBe(true);
@@ -219,6 +293,27 @@ describe('a phone that lost its signal', () => {
       const back = await new Player(server.url.href, id, mover.token).join();
       expect(back.latest!.table.playedForYou).toBe(true);
       for (const p of [...players, back]) p.close();
+    } finally {
+      await server.close();
+    }
+  }, 60_000);
+
+  it('is told nothing if another tab was still answering by then', async () => {
+    const server = await startServer({ turn: 1_000 });
+    try {
+      const id = server.newTable();
+      const players = await server.seated(id, 4);
+      await begin(players);
+      const mover = inTurn(players);
+      const other = players.find((p) => p !== mover)!;
+      const before = version(other);
+      const tab = await new Player(server.url.href, id, mover.token).join();
+      await other.until(() => version(other) > before, 'their time to run out');
+      await wait(50);
+      await tab.nextError(() => tab.sendRaw('anything'));
+      const third = await new Player(server.url.href, id, mover.token).join();
+      expect(third.latest!.table.playedForYou).toBe(false);
+      for (const p of [...players, tab, third]) p.close();
     } finally {
       await server.close();
     }

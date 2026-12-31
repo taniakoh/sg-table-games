@@ -80,6 +80,8 @@ export class Table extends DurableObject<Env> {
     }
     // They may have gone while they were being checked. Nothing would report it later.
     if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
+    // The app never joins as somebody else on the same connection, but nothing else would say that the first person has gone.
+    if (attachment(ws).player?.playerId !== player.playerId) this.dropped(ws, false);
     const others = this.socketsOf(player.playerId).map((other) => this.heard(other));
     ws.serializeAttachment({ tableId, player, heard: Date.now() } satisfies Attachment);
     this.tell({ type: 'joined', player, lastHeard: others.length ? Math.max(...others) : null });
@@ -89,7 +91,7 @@ export class Table extends DurableObject<Env> {
     const { player } = attachment(ws);
     if (!player) return;
     ws.serializeAttachment({ ...attachment(ws), player: null });
-    if (!this.online().has(player.playerId)) this.tell({ type: 'left', playerId: player.playerId, exited });
+    if (!this.online().has(player.playerId)) this.tell({ type: 'gone', playerId: player.playerId, exited });
   }
 
   /** Closes connections that died without a word. Returns whoever has none left, and when their last one was heard from. */
