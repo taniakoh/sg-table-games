@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { PlayerView, Seat } from '@sg-table-games/mahjong';
+import { SIDES, type TablePlaces } from './places.js';
 import { EDGE, mix, type Spot } from './shuffle.js';
 import { play } from './sound.js';
 import './deal.css';
@@ -25,8 +26,6 @@ export function handfuls(dealer: Seat, counts: number[]): { seat: Seat; from: nu
   });
 }
 
-/** The tiles each player holds, as they are drawn on the table, from your seat in the order they play */
-const HELD = ['.hand > button', '.player.right .rack .tile', '.player.far .rack .tile', '.player.left .rack .tile'];
 /** Tiles in the heap. The ones nobody is dealt stay behind as the wall. */
 const HEAP = 72;
 /** Where tile `i` stands in the wall: two rows, each two tiles high. A column is one handful of four, so the wall is dealt away from one end. */
@@ -39,7 +38,7 @@ export function inWall(i: number, width: number): { x: number; y: number; top: b
  * For show only: every hand is already dealt, and the tiles here are blank backs. They are mixed by hand
  * and squared up into a wall in the middle, then fly to where the real ones lie. deal.css hides those until this shows them.
  */
-export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
+export function Deal({ game, places, done }: { game: PlayerView; places: TablePlaces; done: () => void }) {
   const layer = useRef<HTMLDivElement>(null);
   const finish = useRef(done);
   finish.current = done;
@@ -47,8 +46,8 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
 
   useLayoutEffect(() => {
     const times = game.handNumber === 0 ? FULL : SHORT;
-    const tiles = HELD.map((selector) => [...document.querySelectorAll<HTMLElement>(`.table ${selector}`)]);
-    const top = document.querySelector('.table .top')?.getBoundingClientRect();
+    const tiles = SIDES.map(places.held);
+    const top = places.middle()?.getBoundingClientRect();
     const moves: Animation[] = [];
     const timers: ReturnType<typeof setTimeout>[] = [];
     const animate = (el: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) => moves.push(el.animate(frames, options));
@@ -65,8 +64,8 @@ export function Deal({ game, done }: { game: PlayerView; done: () => void }) {
     // A little lower than halfway, because the far player's tiles take the top edge
     const middle = { x: top.x + top.width / 2, y: top.y + top.height * 0.56 };
     // The heap is mixed in the middle of the marble itself, and no tile hangs over its edge.
-    const slab = document.querySelector('.table .slab')?.getBoundingClientRect() ?? top;
-    const count = document.querySelector('.table .plate')?.getBoundingClientRect() ?? top;
+    const slab = places.marble()?.getBoundingClientRect() ?? top;
+    const count = places.sign()?.getBoundingClientRect() ?? top;
     const lower = slab.y + slab.height / 2 - middle.y;
     const reach = { x: Math.min(top.width * 0.27, 330), y: Math.min(top.height * 0.29, (slab.height / 2 - small) / EDGE, 175) };
     // On a narrow table the wall is drawn smaller, to fit.

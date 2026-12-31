@@ -6,6 +6,7 @@ import type { Call } from './changes.js';
 import { fly, hide } from './fly.js';
 import { press, slam } from './land.js';
 import { playerName } from './names.js';
+import { sideOf } from './places.js';
 import { inOrder } from './Sort.js';
 import { play } from './sound.js';
 import { GREEN, INK, RED, line, reseed, star, word, type P } from './Print.js';
@@ -42,14 +43,11 @@ export function tileSpots(): Spots {
 /** Where the last tile of a call comes from. A thrown tile starts the same way, as one that nobody claimed. */
 export function startOf(call: Omit<Call, 'type'> & { type?: Call['type'] }, was: PlayerView, spots: Spots): DOMRect | null {
   if (call.claimed && call.robbed === undefined) return spots.discard;
-  const place = PLACES[((call.robbed ?? call.seat) - was.you + 4) % 4];
-  if (place !== 'near') return spots[place];
+  const side = sideOf(call.robbed ?? call.seat, was.you);
+  if (side !== 'near') return spots[side];
   const hand = inOrder(was.seats[was.you].hand ?? [], was.drawn);
   return spots.hand[hand.indexOf(call.tiles[call.last]!)] ?? null;
 }
-
-/** Where each player's call appears, in the order they play from you */
-const PLACES = ['near', 'right', 'far', 'left'] as const;
 
 // Drawn once, so that the letters keep their shape.
 reseed(11);
@@ -72,8 +70,8 @@ interface Props { call: Call; you: Seat; table: Snapshot['table']; /** Where the
 /** Where the set of a call lies on the table */
 function setOf(call: Call, you: Seat): HTMLElement | null {
   if (call.meld === undefined) return null;
-  const place = PLACES[(call.seat - you + 4) % 4];
-  const sets = document.querySelector(place === 'near' ? '.mine > .shown' : `.player.${place} .shown`);
+  const side = sideOf(call.seat, you);
+  const sets = document.querySelector(side === 'near' ? '.mine > .shown' : `.player.${side} .shown`);
   return (sets?.children[call.meld] as HTMLElement | undefined) ?? null;
 }
 
@@ -148,7 +146,7 @@ export function Callout({ call, you, table, from, done }: Props) {
   return (
     <div
       ref={layer}
-      className={`callout ${call.type} ${PLACES[(call.seat - you + 4) % 4]}`}
+      className={`callout ${call.type} ${sideOf(call.seat, you)}`}
       style={{ '--call': `${CALL_TIME}ms`, '--fly': `${FLY_TIME}ms` } as CSSProperties}
       aria-hidden="true"
     >

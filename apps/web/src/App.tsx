@@ -12,6 +12,7 @@ import { Loading } from './Loading.js';
 import { tableName } from './tableName.js';
 import { Lobby } from './Lobby.js';
 import { nextRoom, type Room } from './room.js';
+import { tablePlaces } from './places.js';
 import { presenceFor } from './presence.js';
 import { browserSession, discordSession, inDiscord, type Session } from './session.js';
 import { cuesFor, play } from './sound.js';
@@ -52,6 +53,7 @@ function Game({ session }: { session: Session }) {
 
   const game = current?.game ?? null;
   const changes = useChanges(current, status === 'live');
+  const [places] = useState(tablePlaces);
   useEffect(() => {
     const cues = cuesFor(changes);
     cues.forEach(play);
@@ -129,13 +131,13 @@ function Game({ session }: { session: Session }) {
         {current?.game && (
           current.game.result
             ? <HandResult table={current.table} game={current.game} changes={changes} endsAt={current.endsAt} hold={call?.type === 'hu'} lobby={lobby} />
-            : <Table table={current.table} game={current.game} changes={changes} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null} />
+            : <Table table={current.table} game={current.game} changes={changes} places={places} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null} />
         )}
       </fieldset>
       <Leaving shows={screen} find={() => screens.current?.firstElementChild} way={(from, to) => wayBetween(from, to!)} />
       {call && current && game && <Callout key={call.version} call={call} you={game.you} table={current.table} from={call.from} done={() => setCall(null)} />}
-      {opening === 'dice' && current?.game?.dice && <Dice table={current.table} game={current.game} done={() => setOpening(still() ? null : 'deal')} />}
-      {opening === 'deal' && game && <Deal key={game.handNumber} game={game} done={() => setOpening(null)} />}
+      {opening === 'dice' && current?.game?.dice && <Dice table={current.table} game={current.game} places={places} done={() => setOpening(still() ? null : 'deal')} />}
+      {opening === 'deal' && game && <Deal key={game.handNumber} game={game} places={places} done={() => setOpening(null)} />}
     </main>
   );
 }
