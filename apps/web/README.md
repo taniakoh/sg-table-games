@@ -9,7 +9,7 @@ npm run dev    # server on http://localhost:8790
 npm run web    # client on http://localhost:5173
 ```
 
-Open http://localhost:5173/?table=main in up to four tabs. Each tab is a separate player, and they share a table. Use another name for another table. Pick mahjong, take a seat and press Start; bots fill the empty seats.
+Open http://localhost:5173/?table=main in up to four tabs. Each tab is a separate player, and they share a table. Use another name for another table. Pick mahjong, take a seat in each, and press Start in the first tab, which is the host; bots fill the empty seats.
 
 Without `?table=` you get the opening screen for people without Discord: type a name, then make a table or join one by its code. Named tables such as `main` work only in development.
 

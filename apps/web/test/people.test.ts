@@ -24,7 +24,7 @@ const person = (name: string, more: Partial<SeatInfo> = {}): SeatInfo =>
 const bot = (more: Partial<SeatInfo> = {}) => person('', { name: null, bot: true, connected: false, ...more });
 const empty = person('', { name: null, connected: false });
 const tableOf = (seats: SeatInfo[], more: Partial<Snapshot['table']> = {}): Snapshot['table'] => ({
-  you: 0, me: { name: 'Ann', avatar: null }, seats, host: 'Ann', youHost: false, waitingFor: null, playing: true,
+  you: 0, me: { name: 'Ann', avatar: null }, seats, host: 'Ann', youHost: false, youStart: false, waitingFor: null, playing: true,
   progress: { prevailingWind: 0, handNumber: 2 }, playedForYou: false, settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000, bots: 'normal' }, code: null, ...more,
 });
 
@@ -75,6 +75,17 @@ describe('the lobby', () => {
     expect(show(tableOf(seats, { playing: false, progress: null }))).toContain('You, host');
     expect(show(tableOf(seats, { playing: false, progress: null, you: 1 }))).toContain('<small>Host</small>');
     expect(show(tableOf(seats, { you: null }))).not.toContain('Host');
+  });
+  it('gives START only to whoever may press it, and tells the others who they wait for', () => {
+    const before = { playing: false, progress: null };
+    const seats = [person('Ann', { host: true }), person('Ben'), empty, empty];
+    const starter = show(tableOf(seats, { ...before, youHost: true, youStart: true }));
+    expect(starter).toContain('aria-label="Start"');
+    expect(starter).not.toContain('Waiting for');
+    const other = show(tableOf(seats, { ...before, you: 1 }));
+    expect(other).not.toContain('aria-label="Start"');
+    expect(other).toContain('Waiting for Ann to start.');
+    expect(show(tableOf(seats, { ...before, you: null }))).not.toContain('Waiting for');
   });
 });
 

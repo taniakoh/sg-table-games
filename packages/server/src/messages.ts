@@ -45,6 +45,8 @@ export interface Snapshot {
     /** The host's name, or null while nobody is here */
     host: string | null;
     youHost: boolean;
+    /** You may press Start, or Play again */
+    youStart: boolean;
     /** The bot's seat you will take when the next hand starts */
     waitingFor: Seat | null;
     /** A game is under way, so seats and rules are locked */

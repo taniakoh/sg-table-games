@@ -21,11 +21,11 @@ export function Lobby({ title, table, lobby, toGames }: Props) {
   const [open, setOpen] = useState<'rules' | 'guide' | null>(null);
   const showRules = open === 'rules';
   const toggle = (panel: 'rules' | 'guide') => setOpen(open === panel ? null : panel);
-  const { you, seats, playing, waitingFor, youHost, host, progress } = table;
+  const { you, seats, playing, waitingFor, youHost, youStart, host, progress } = table;
   const canSit = (i: number) => (playing ? you === null && seats[i].bot && !seats[i].next : !seats[i].name && !seats[i].bot);
-  /** True until you sit down, so that START makes its entrance then, and not when you come back from the rules */
-  const standing = useRef(you === null);
-  useEffect(() => { standing.current = you === null; }, [you]);
+  /** True until you can start, so that START makes its entrance then, and not when you come back from the rules */
+  const standing = useRef(!youStart);
+  useEffect(() => { standing.current = !youStart; }, [youStart]);
   const anyFree = seats.some((_, i) => canSit(i));
 
   /** Nothing before a game while you can sit or start: the painted sign and the START tiles say enough. */
@@ -33,6 +33,7 @@ export function Lobby({ title, table, lobby, toGames }: Props) {
   if (waitingFor !== null) hint = 'You play from the next hand.';
   else if (playing) hint = anyFree ? 'A game is on. Take over from a bot and play from the next hand.' : 'A game is on and every seat is taken.';
   else if (you === null && !anyFree) hint = 'This table is full.';
+  else if (you !== null && !youStart) hint = `Waiting for ${host} to start.`;
 
   return (
     <section className={playing ? 'lobby playing' : 'lobby'}>
@@ -65,7 +66,7 @@ export function Lobby({ title, table, lobby, toGames }: Props) {
             </ol>
             <div className="middle">
               <div className="actions">
-                {you !== null && !playing && <StartButton fresh={standing.current} onClick={() => lobby({ type: 'lobby', op: 'start' })} />}
+                {youStart && !playing && <StartButton fresh={standing.current} onClick={() => lobby({ type: 'lobby', op: 'start' })} />}
               </div>
               {playing && progress && <p className="progress">{roundName(progress)}</p>}
               {you === null && !playing && anyFree && <SeatSign />}

@@ -24,6 +24,57 @@ describe('hosts and house rules', () => {
     expect(host.refused(() => rules(host))).toBe('not-now');
   });
 
+  it('lets only the host start', () => {
+    const at = new MadeUpTable();
+    const [host, other] = at.seated(2);
+    const watching = at.guest();
+    expect([host, other, watching].map((g) => g.table.youStart)).toEqual([true, false, false]);
+    expect(other.refused(() => other.lobby('start'))).toBe('not-host');
+    expect(watching.refused(() => watching.lobby('start'))).toBe('not-seated');
+    host.lobby('start');
+    expect(other.game.phase).toBeDefined();
+    expect(host.table.youStart).toBe(false);
+  });
+
+  it('lets anyone seated start while the host has no seat', () => {
+    const at = new MadeUpTable();
+    const [host, other] = at.seated(2);
+    host.lobby('leave');
+    expect(host.table).toMatchObject({ youHost: true, youStart: false });
+    expect(other.table.youStart).toBe(true);
+    host.sit(2);
+    expect(other.table.youStart).toBe(false);
+    expect(other.refused(() => other.lobby('start'))).toBe('not-host');
+    host.lobby('leave');
+    other.lobby('start');
+    expect(other.table.playing).toBe(true);
+  });
+
+  it('passes Start on with the host', () => {
+    const at = new MadeUpTable();
+    const [host, other] = at.seated(2);
+    host.drop();
+    at.pass(TIMINGS.hold - 1);
+    expect(other.refused(() => other.lobby('start'))).toBe('not-host');
+    at.pass(1);
+    other.lobby('start');
+    expect(other.table.playing).toBe(true);
+  });
+
+  it('lets anyone seated play again, but not start once back in the lobby', () => {
+    const at = new MadeUpTable();
+    const [host, other] = at.playing(2);
+    for (const g of [host, other]) g.brain = passive;
+    finish(at, other);
+    expect(other.table).toMatchObject({ youHost: false, youStart: true });
+    other.lobby('start');
+    expect(other.table.playing).toBe(true);
+    finish(at, other);
+    other.lobby('back');
+    expect(other.table.youStart).toBe(false);
+    expect(other.refused(() => other.lobby('start'))).toBe('not-host');
+  });
+
   it('passes the host on after the hold, and frees a seat in the lobby', () => {
     const at = new MadeUpTable();
     const [host, other] = at.seated(2);
