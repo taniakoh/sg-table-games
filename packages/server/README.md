@@ -63,7 +63,7 @@ If Discord does not answer that check, the server closes the connection and the 
 
 ## Tables joined by link or code
 
-**These are off on the live server** until milestone 7 is finished. `LINKS` in `wrangler.jsonc` turns them on, and `npm run dev` always does. Discord tables are not affected.
+`LINKS` in `wrangler.jsonc` turns these on or off for the live server, and `npm run dev` always has them on. Change it together with `VITE_LINKS` in `deploy.yml`. Discord tables are not affected.
 
 | Request | Answer |
 | --- | --- |

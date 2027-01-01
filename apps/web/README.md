@@ -13,7 +13,7 @@ Open http://localhost:5173/?table=main in up to four tabs. Each tab is a separat
 
 Without `?table=` you get the opening screen for people without Discord: type a name, then make a table or join one by its code. Named tables such as `main` work only in development.
 
-**A published build leaves that screen out** until milestone 7 is released. `VITE_LINKS=on` puts it in, and the server needs `LINKS` on as well. Without it, an old link only says that the table has closed.
+**A published build has that screen only with `VITE_LINKS=on`**, which `deploy.yml` sets. The server needs `LINKS` on as well. With both off, an old link only says that the table has closed.
 
 To use a server at another address, set `GAME_SERVER` before starting the client.
 

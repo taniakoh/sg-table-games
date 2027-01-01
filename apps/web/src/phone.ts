@@ -5,10 +5,13 @@ const onPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen
 
 /** Whether the game wants the whole screen. Filling it takes a moment, and by then they may have been turned away. */
 let wanted = false;
+/** Whether it has filled the screen at this table. If not, the next tap tries again. */
+let filled = false;
 
 /**
  * Hides the browser's bars and turns the game sideways, where the phone allows it. Android does; an iPhone does neither,
- * so there the table fits between the bars and asks to be turned. Call it from a tap, or the browser refuses.
+ * so there the table fits between the bars and asks to be turned. Call it from a tap, or the browser refuses. It also refuses
+ * if making or finding the table took so long that the tap no longer counts.
  */
 export async function fillScreen(): Promise<void> {
   wanted = true;
@@ -16,18 +19,19 @@ export async function fillScreen(): Promise<void> {
   try {
     await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     if (!wanted) return giveScreenBack();
+    filled = true;
     await (screen.orientation as ScreenOrientation & { lock: (to: string) => Promise<void> }).lock('landscape');
   } catch { /* The game works without. */ }
 }
 export function giveScreenBack() {
-  wanted = false;
+  wanted = filled = false;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
-/** After a reload the browser waits for a tap before it lets the game fill the screen again. Someone who left full screen themselves is left alone. */
+/** Fills the screen at the next tap, after a reload or if the browser refused. Someone who left full screen themselves is left alone. */
 export function fillOnTap(): (() => void) | undefined {
-  if (wanted) return;
-  const tapped = () => void fillScreen();
+  if (filled) return;
+  const tapped = () => { if (!filled) void fillScreen(); };
   document.addEventListener('click', tapped, { once: true });
   return () => document.removeEventListener('click', tapped);
 }

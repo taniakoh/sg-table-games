@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { readCode, readName } from '@sg-table-games/server/links';
 import { CodeTiles } from './CodeTiles.js';
 import { MAHJONG } from './Games.js';
@@ -27,6 +27,9 @@ export function Door({ linked, refused, enter }: Props) {
   const codeBox = useRef<HTMLInputElement>(null);
   const page = useRef<HTMLElement>(null);
   useAboveKeyboard(page);
+  /** Counts what they have asked the server for, so that an answer they no longer wait for is ignored */
+  const asked = useRef(0);
+  useEffect(() => () => { asked.current++; }, []);
 
   /** Their name, or null after asking for a better one */
   const named = (): string | null => {
@@ -44,10 +47,18 @@ export function Door({ linked, refused, enter }: Props) {
     if (!as) return;
     setBusy(true);
     setProblem(null);
+    const mine = ++asked.current;
     const answer = await find();
+    if (mine !== asked.current) return;
     if ('id' in answer) return enter(answer.id, as);
     setBusy(false);
     setProblem(answer.problem);
+  };
+  const back = () => {
+    asked.current++;
+    setBusy(false);
+    setTyping(false);
+    setProblem(null);
   };
   const submit = (what: () => void) => (e: FormEvent) => {
     e.preventDefault();
@@ -103,7 +114,7 @@ export function Door({ linked, refused, enter }: Props) {
   return (
     <main ref={page} className="doorway">
       <section className={atCode ? 'door at-code' : 'door'}>
-        {atCode && <div className="corner to-games"><IconButton icon="back" label="Back" onClick={() => { setTyping(false); setProblem(null); }} /></div>}
+        {atCode && <div className="corner to-games"><IconButton icon="back" label="Back" onClick={back} /></div>}
         {!atCode && <svg className="picture-of-tiles" viewBox="0 0 400 320" aria-hidden="true">{MAHJONG}</svg>}
         <div className="way-in">
           <h1>{atCode ? 'Type the table code' : 'SG Table Games'}</h1>

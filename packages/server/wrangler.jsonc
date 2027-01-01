@@ -11,8 +11,8 @@
     { "name": "CODE_TRIES", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
   ],
   "vars": {
-    // "on" lets people make and join tables without Discord. It does not affect Discord tables.
-    "LINKS": "off",
+    // "on" lets people make and join tables without Discord. It does not affect Discord tables. Change it together with VITE_LINKS in deploy.yml.
+    "LINKS": "on",
     // Milliseconds. Turn and claim are the spec's defaults.
     "TIMINGS": {
       "turn": 20000,
