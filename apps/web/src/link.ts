@@ -66,24 +66,28 @@ export const NO_CODE = 'No table with that code. Check it again!';
 /** In two halves, which are easier to read out */
 export const showCode = (code: string): string => `${code.slice(0, 3)}-${code.slice(3)}`;
 
-/** Opens the phone's share menu, or copies on a computer. Answers what to say about it, if anything. */
-export async function shareTable(code: string): Promise<string | null> {
-  const text = `Play mahjong with me! Table code: ${showCode(code)}`;
-  const url = `${location.origin}${linkTo(linkedTable()!)}`;
-  // Computers have a share menu too, but copying is quicker there.
-  if (matchMedia('(pointer: coarse)').matches && 'share' in navigator) {
-    try {
-      await navigator.share({ text, url });
-      return null;
-    } catch (error) {
-      // They closed the menu.
-      if ((error as Error).name === 'AbortError') return null;
-    }
-  }
+const wholeLink = () => `${location.origin}${linkTo(linkedTable()!)}`;
+
+/** Copies the link alone, so that it can be pasted anywhere. Answers what to say about it. */
+export async function copyLink(): Promise<string> {
   try {
-    await navigator.clipboard.writeText(`${text}\n${url}`);
-    return 'Copied!';
+    await navigator.clipboard.writeText(wholeLink());
+    return 'Link copied!';
   } catch {
     return 'Could not copy';
+  }
+}
+
+/** Some computers' browsers have no share menu. */
+export const canShare = (): boolean => 'share' in navigator;
+
+/** Opens the share menu with the link and the code. Answers what to say about it, if anything. */
+export async function shareLink(code: string): Promise<string | null> {
+  try {
+    await navigator.share({ text: `Play mahjong with me! Table code: ${showCode(code)}`, url: wholeLink() });
+    return null;
+  } catch (error) {
+    // They closed the menu. If it would not open at all, they can still paste the link.
+    return (error as Error).name === 'AbortError' ? null : copyLink();
   }
 }

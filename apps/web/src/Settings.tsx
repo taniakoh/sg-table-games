@@ -32,6 +32,8 @@ function Credits() {
         <dd>Original, played with VCSL, VSCO 2 and Shinyguitar recordings</dd>
         <dt>Fonts</dt>
         <dd>Mochiy Pop One, Zen Maru Gothic, Mansalva, Limelight</dd>
+        <dt>Icons</dt>
+        <dd>Tabler Icons</dd>
       </dl>
     </section>
   );
