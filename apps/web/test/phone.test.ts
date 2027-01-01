@@ -66,7 +66,33 @@ describe('filling the screen', () => {
     page.dispatchEvent(new Event('click'));
     page.dispatchEvent(new Event('click'));
     expect(requestFullscreen).toHaveBeenCalledTimes(1);
-    expect(fillOnTap()).toBeUndefined();
+    await vi.waitFor(() => expect(fillOnTap()).toBeUndefined());
+  });
+  it('tries again at the next tap if the table took too long to make', async () => {
+    const { lock } = device({});
+    let late = true;
+    const requestFullscreen = vi.fn(async () => { if (late) throw new TypeError('no recent tap'); });
+    const page = Object.assign(new EventTarget(), document, { documentElement: { requestFullscreen } });
+    vi.stubGlobal('document', page);
+    const first = fillScreen();
+    // The table is on the screen before the browser has answered.
+    fillOnTap();
+    await first;
+    expect(lock).not.toHaveBeenCalled();
+    late = false;
+    page.dispatchEvent(new Event('click'));
+    await vi.waitFor(() => expect(lock).toHaveBeenCalledTimes(1));
+    expect(requestFullscreen).toHaveBeenCalledTimes(2);
+  });
+  it('does not fill it again at a tap if the first try worked and they have left full screen since', async () => {
+    const { requestFullscreen } = device({});
+    const page = Object.assign(new EventTarget(), document);
+    vi.stubGlobal('document', page);
+    const first = fillScreen();
+    fillOnTap();
+    await first;
+    page.dispatchEvent(new Event('click'));
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
   });
   it('stops waiting for a tap once they leave the table', () => {
     const { requestFullscreen } = device({});

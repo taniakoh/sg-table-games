@@ -1,4 +1,4 @@
-/** Playing by link or code, without Discord. Published builds leave it out until milestone 7 is released. */
+/** Playing by link or code, without Discord. Published builds have it only with VITE_LINKS=on, which deploy.yml sets. */
 export const linksOn: boolean = import.meta.env.DEV || import.meta.env.VITE_LINKS === 'on';
 
 const inAddress = () => new URLSearchParams(location.search).get('table') ?? '';

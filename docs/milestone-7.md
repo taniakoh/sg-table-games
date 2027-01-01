@@ -86,7 +86,7 @@ Decide this from the table's ID on the server, before anything else in `join`. A
 
 ## Pages
 
-Both cover playing in a browser as well as in Discord. Until release, each has a line near the top saying that browser play is not open yet.
+Both cover playing in a browser as well as in Discord.
 
 - **Privacy policy:** the typed name, the random ID kept on the device and how to clear it, the count of addresses, and who can see a table with its link or code.
 - **Terms:** an age and conduct rule that stand on their own, without Discord's.
@@ -107,14 +107,12 @@ Each step is its own pull request, and nothing is public until the last one.
 
 ### Release steps
 
-1. In `privacy.html` and `terms.html`, take out the line saying that playing in a browser is not open yet, and change the date. The opening screen already links to both.
-2. In `deploy.yml`, set `VITE_LINKS` to `on` and add `SITE_ADDRESS` (the live address, which turns link previews on). Both belong to the `npm run release` step only.
-3. In `packages/server/wrangler.jsonc`, set `LINKS` to `on`, in the same commit.
-4. Update the READMEs, which say that links are off.
-5. Merge when nobody is playing, because a deploy restarts live tables.
-6. Do the checks by hand under Tests, then play the group game.
+The release pull request sets `LINKS` in `wrangler.jsonc`, and `VITE_LINKS` and `SITE_ADDRESS` (the live address, which turns link previews on) in `deploy.yml`.
 
-To switch links off again, set both back to `off`. Anyone who then opens an old link is told that the table has closed.
+1. Merge it when nobody is playing, because a deploy restarts live tables.
+2. Do the checks by hand under Tests, then play the group game.
+
+To switch links off again, set `LINKS` and `VITE_LINKS` back to `off` in one commit. Anyone who then opens an old link is told that the table has closed.
 
 ## Tests
 

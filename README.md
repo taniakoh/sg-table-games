@@ -68,6 +68,7 @@
 - **Your own house rules.** The host sets them before the first hand.
 - **Claims you can see.** Every chi, pong and gang shows the tiles it would make before you choose.
 - **A how-to-play guide** inside the game, for friends who are new to mahjong.
+- **No Discord? Play in a browser.** [Make a table](https://sg-table-games.tantan-koh.workers.dev) and send your friends the link, or read out its code.
 - **Computer or phone.** On a phone, play in landscape.
 - **Points only.** No real money, and no buying points or cashing out.
 
@@ -149,6 +150,7 @@ The server decides everything. Each player is sent only what they are allowed to
 
 - [x] Singapore mahjong with bots, house rules and tai counting
 - [x] Play inside a Discord call
+- [x] Play in a browser with a link or a code
 - [ ] Another full playtest with friends ([current milestone](docs/milestone-6.md))
 - [ ] [Get the app verified by Discord](https://github.com/taniakoh/sg-table-games/issues/27)
 - [ ] [Chui Niu (吹牛)](https://github.com/taniakoh/sg-table-games/issues/7), liar's dice
