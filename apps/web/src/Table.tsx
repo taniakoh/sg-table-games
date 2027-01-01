@@ -242,6 +242,8 @@ function Moves({ choices, game, waiting, act }: MovesProps) {
 }
 
 const SMALLEST = 16;
+/** Smaller, because everything the player across has shares one line with their name */
+const SMALLEST_ACROSS = 13;
 
 /** Shrinks the tiles in some parts of the table, all to one size, until none is hidden. `across` is for a part that runs out of width. */
 function useFit(find: () => HTMLElement[], tiles: string, across = false) {
@@ -252,7 +254,7 @@ function useFit(find: () => HTMLElement[], tiles: string, across = false) {
     const fit = () => {
       parts.forEach((el) => el.style.removeProperty('--small'));
       let size = parseFloat(getComputedStyle(parts[0]).getPropertyValue('--small'));
-      while (size > SMALLEST && parts.some(full)) {
+      while (size > (across ? SMALLEST_ACROSS : SMALLEST) && parts.some(full)) {
         size -= 1;
         parts.forEach((el) => el.style.setProperty('--small', `${size}px`));
       }
