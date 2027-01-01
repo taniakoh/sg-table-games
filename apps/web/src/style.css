@@ -371,7 +371,8 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .player.left .bonus { margin-left: var(--far); }
 .player.right .bonus { margin-right: var(--far); justify-content: flex-end; }
 .player.far { --drop: 18px; position: relative; grid-area: far; display: flex; align-items: center; justify-content: safe center; gap: 10px; padding: 2px 54px 0; }
-.player.far header { flex: 0 1 auto; min-width: 84px; max-width: 170px; }
+/* Never too narrow for "Auntie" or for four figures, so their tiles shrink before these do. */
+.player.far header { flex: 0 1 auto; min-width: calc(var(--avatar) + 70px); max-width: 170px; }
 /* Lower than the picture, so that the tiles stand on the edge of the table */
 .player.far .line { position: relative; top: var(--drop); flex: none; align-items: flex-end; gap: 8px; }
 .player.far .shown { flex-wrap: nowrap; }
@@ -910,7 +911,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player:is(.left, .right) .bonus.many { --small: 14px; }
   .player.far { padding-inline: 48px; gap: 6px; }
   .player.far .bonus:not(.many) { --small: 18px; }
-  .player.far header { min-width: 70px; max-width: 130px; }
+  .player.far header { max-width: 130px; }
   .prompt { font-size: 14px; }
   .plate:not(.taking, .watching):nth-child(n) { gap: 1px 7px; padding: 4px 11px 4px 6px; }
   .your-turn .plate:nth-child(n) { padding: 7px 13px 8px 9px; }
@@ -982,7 +983,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
 
   .player.far { --small: 24px; --drop: 5px; --held: 13px; gap: 8px; padding: 0; }
   .player.far .bonus:not(.many) { --small: inherit; }
-  .player.far header { --avatar: 40px; min-width: 76px; max-width: 150px; }
+  .player.far header { --avatar: 40px; max-width: 150px; }
   .player.far:has(.status) header { max-width: 215px; }
   .player.far .line { gap: 6px; }
 
@@ -1028,7 +1029,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player.right header:has(.bot) { max-width: calc(100% - 26px); }
   .top:has(> .right .bot) > .far { padding-right: 22px; }
   .player.far { --small: 20px; --held: 10px; }
-  .player.far header { min-width: 66px; max-width: 104px; }
+  .player.far header { max-width: 104px; }
   .player.far:has(.status) header { max-width: 200px; }
   .mine { gap: 6px; }
   .mine > .bonus { --small: 22px; }

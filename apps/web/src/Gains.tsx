@@ -64,14 +64,18 @@ const boxOf = (el: HTMLElement): Box => ({
   left: el.offsetLeft - el.offsetWidth / 2, right: el.offsetLeft + el.offsetWidth / 2, top: el.offsetTop - el.offsetHeight, bottom: el.offsetTop,
 });
 
-/** Pixels to move words so that they cover no others: up from your side of the table, and down from the far side, where there is no room above */
-export function clearOf(box: Box, others: Box[], height: number): number {
-  const up = box.top > height / 2;
-  let by = 0;
-  for (const o of others.filter((o) => o.left < box.right && o.right > box.left).sort((a, b) => (up ? b.top - a.top : a.top - b.top))) {
-    if (o.top < box.bottom + by && o.bottom > box.top + by) by = up ? o.top - box.bottom : o.bottom - box.top;
-  }
-  return by;
+/** Pixels to move words so that they cover no others: up from your side of the table, and down from the far side, where there is no room above. Never down past `hand`, the top of your own tiles: they go up instead. */
+export function clearOf(box: Box, others: Box[], height: number, hand: number): number {
+  const near = others.filter((o) => o.left < box.right && o.right > box.left);
+  const move = (up: boolean) => {
+    let by = 0;
+    for (const o of near.sort((a, b) => (up ? b.top - a.top : a.top - b.top))) {
+      if (o.top < box.bottom + by && o.bottom > box.top + by) by = up ? o.top - box.bottom : o.bottom - box.top;
+    }
+    return by;
+  };
+  const down = box.top > height / 2 ? null : move(false);
+  return down === null || (down > 0 && box.bottom + down > hand) ? move(true) : down;
 }
 
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -136,7 +140,7 @@ function Words({ gain, you, places, landed, done }: { gain: TaiGain; you: Seat; 
     // Never past the edge of the screen, however long the words are
     words.style.setProperty('--half', `${words.offsetWidth / 2}px`);
     const others = [...words.parentElement!.querySelectorAll<HTMLElement>('.gain:not([hidden]), .amount')].filter((o) => o !== words).map(boxOf);
-    words.style.setProperty('--clear', `${clearOf(boxOf(words), others, innerHeight)}px`);
+    words.style.setProperty('--clear', `${clearOf(boxOf(words), others, innerHeight, places.held('near')[0]?.getBoundingClientRect().top ?? innerHeight)}px`);
     if (!at.goal) return;
     const goal = at.goal.getBoundingClientRect(), now = boxOf(words);
     words.style.setProperty('--dx', `${goal.x + goal.width / 2 - (now.left + now.right) / 2}px`);
