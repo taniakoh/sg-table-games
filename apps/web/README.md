@@ -108,7 +108,7 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - Screens never swap at once. Leaving a game steps back from the table, starting one goes in to it, and a hand and its result fade into each other. The new screen works from the first moment, because only a picture of the old one lingers, for 0.3 seconds at most. New screens fade in without moving, since the dice and the deal measure them. The guide, the rules, the menu and the question before leaving also come and go. With reduced motion switched on, screens only fade.
 - A phone held upright shows only the plate and asks to be turned sideways. The lobby, the guide and the bill still fit upright.
 - Discord's small floating window, under 260 px high, shows only the plate.
-- The guide opens from the lobby and from Menu. Over the table it repeats the plate at its top and leaves your hand and your moves in reach. It starts on a cheat sheet of the scoring hands. It shows this table's settings, `test/guide.test.ts` scores its example hands with the engine, and a new house rule will not compile until the guide explains it.
+- The guide opens from the lobby and from Menu. Over the table it repeats the plate at its top and leaves your hand and your moves in reach. It starts on Goal for new players and on a cheat sheet of the scoring hands for everyone else, then reopens where you left it. It shows this table's settings, `test/guide.test.ts` scores its example hands with the engine, and a new house rule will not compile until the guide explains it.
 
 ## Finding things on the table
 

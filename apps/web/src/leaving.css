@@ -24,10 +24,10 @@ fieldset { transition: opacity 0.25s ease-out; }
 @keyframes notice-in { from { opacity: 0; translate: 0 -10px; } }
 
 /* Pages that swap inside the lobby, and the guide over the table. They come in like the menu. */
-:is(.lobby, .top) > .guide, .lobby > .rules { transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
+:is(.lobby, .top) > .guide, .lobby > .house { transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
 .lobby > :is(.seating, p) { transition: opacity 0.15s ease-out; }
 @starting-style {
-  :is(.lobby, .top) > .guide, .lobby > .rules { opacity: 0; transform: translateY(-8px); }
+  :is(.lobby, .top) > .guide, .lobby > .house { opacity: 0; transform: translateY(-8px); }
   .lobby > :is(.seating, p) { opacity: 0; }
 }
 

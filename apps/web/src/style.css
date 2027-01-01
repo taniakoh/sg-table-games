@@ -820,8 +820,12 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   button.stool:enabled:active > * { translate: 0 0; transition-duration: 0.1s; }
 }
 .rules { margin: 0; padding: 8px 18px; border-radius: 16px; background: var(--ivory); color: var(--text); display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 4px 28px; text-align: left; }
-/* On a very short screen the list scrolls, so that the title and buttons stay clear of it. */
-.lobby .rules { min-height: 0; overflow-y: auto; }
+/* The same list as a panel in the lobby. On a very short screen the list scrolls under its title and Close. */
+.house { min-height: 0; display: flex; flex-direction: column; align-self: center; width: min(100%, 900px); overflow: hidden; border-radius: 16px; background: var(--ivory); color: var(--text); text-align: left; box-shadow: 0 8px 24px #0008; }
+.house header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0 18px; }
+.house h2 { font: 24px/1.2 var(--loud); }
+.house p { padding: 0 18px 6px; color: var(--quiet); }
+.house .rules { min-height: 0; overflow-y: auto; padding-bottom: 14px; }
 .rules div { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); min-height: 26px; }
 .rules dd { margin: 0; font-weight: 600; }
 .rules select {
