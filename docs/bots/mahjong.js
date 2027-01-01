@@ -139,7 +139,7 @@ function playOut(hand, first) {
       hands[p][thrown]++;
       if (away(hands[p]) === -1) {
         if (p === 0) return { points: 4, text: `you hu on ${tileName(thrown)}` };
-        return who === 0 ? { points: -2, text: `someone hu on your ${tileName(thrown)}` } : { points: -1, text: 'someone hu on another player’s throw' };
+        return who === 0 ? { points: -2, text: `someone hu on your ${tileName(thrown)}` } : { points: -1, text: "someone hu on another player's throw" };
       }
       hands[p][thrown]--;
     }

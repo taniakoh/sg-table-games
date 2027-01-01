@@ -40,7 +40,7 @@ const SCENES = {
       still(0, 8, 'Start at 8. That is the worst a hand can be.'),
       ...says.map((s, i) => still(i + 1, (n -= less[i]), s)),
       still(5, 0, 'The number is 0. That means you are waiting to hu.'),
-      still(5, 0, 'Draw a 1 or a 4 of characters and you win. The bot counts like this all the time.', [tile('w1', 18, 548, 180, 48), tile('w4', 21, 600, 180, 48)]),
+      still(5, 0, 'Draw a 1 or a 4 of characters and you win.', [tile('w1', 18, 548, 180, 48), tile('w4', 21, 600, 180, 48)]),
     ] };
   },
 
@@ -65,7 +65,7 @@ const SCENES = {
     const last = still(null, 'The bot throws North. Now it is waiting to hu.');
     last.items = last.items.filter((i) => i.type === 'tile').map((i) => (i.k === 30 ? { ...i, x: 415, y: 75 } : i));
     stills.push(last);
-    return { title: 'Rules: which throw hurts least?', stills };
+    return { title: 'Which throw hurts least?', stills };
   },
 
   'look-ahead'() {
@@ -79,14 +79,14 @@ const SCENES = {
     const bars = [[19, tilesOf(19)], [22, tilesOf(22)]].flatMap(([k, n], i) => [tile(`b${k}`, k, 60, 190 + i * 88, 50), box(`bar${k}`, 130, 206 + i * 88, n * 55, 34, i ? MINT : WHITE), text(`bt${k}`, `${n} tiles`, 146 + n * 55, 209 + i * 88, 24, { loud: true })]);
     const work = [['1 draw', checked[0].toLocaleString('en'), 4], ['2 draws', checked[1].toLocaleString('en'), 40], ['3 draws', 'about 60 million', 520]];
     const cost = (n) => work.slice(0, n).flatMap(([a, b, w], i) => [text(`w${i}`, a, 60, 190 + i * 60, 24), box(`wb${i}`, 180, 190 + i * 60, w, 30, i === 2 ? RED : MINT), text(`wn${i}`, b, 196 + w > 640 ? 716 : 196 + w, 192 + i * 60, i === 2 ? 17 : 22)]);
-    return { title: 'Look ahead: what could I draw next?', stills: [
+    return { title: 'What could I draw next?', stills: [
       still(null, 'Throw the 2 or the 5 of characters and you are waiting to hu. Both give 0. So which is better?'),
       still(19, 'Pretend to throw the 2. Now go through every tile you might draw next.', grid(null)),
       still(19, 'A 3 or a 6 would win. There are four of each left.', sets(19)),
       still(22, 'Now pretend to throw the 5 instead. Only a 3 wins.', sets(22)),
       still(19, 'Throwing the 2 gives twice as many ways to win, so throw the 2.', bars),
-      { caption: 'You can look further: every draw, then every throw, then every draw again.', items: cost(2) },
-      { caption: 'But the work explodes. These are the hands it must check to choose one throw.', items: cost(3) },
+      { caption: 'To look 2 draws ahead, check every draw, then every throw, then every draw again.', items: cost(2) },
+      { caption: 'These are the hands it must check to choose one throw. 3 draws takes too long.', items: cost(3) },
     ] };
   },
 
@@ -108,20 +108,20 @@ const SCENES = {
     const table = () => options.flatMap((o, i) => [tile(`a${i}`, o.k, 56, 160 + i * 78, 46), box(`ab${i}`, 124, 174 + i * 78, Math.max(3, average(o) * 95), 32, i ? MINT : WHITE), text(`at${i}`, o.n ? `${signed(average(o), 1)}` : '', 138 + Math.max(3, average(o) * 95), 176 + i * 78, 24, { loud: true }), text(`an${i}`, `${o.n} ${o.n === 1 ? 'try' : 'tries'}`, 824, 178 + i * 78, 19, { align: 'right', color: MINT })]);
     const stills = [
       { caption: 'You can see your own tiles, but not the other three hands.', items: [...mine, ...names, ...others(null)] },
-      { caption: 'So guess. Deal them random tiles from the ones you can’t see.', items: [...mine, ...names, ...others(guess())] },
+      { caption: "So guess. Deal them random tiles from the ones you can't see.", items: [...mine, ...names, ...others(guess())] },
       { caption: 'Pretend to throw the 2. Simple bots then play this pretend hand to the end.', items: [...mine.map((t) => (t.k === 19 ? { ...t, y: 46 } : t)), ...names, ...others(guess())] },
     ];
     seed = lucky;
     for (let i = 0; i < 3; i++) {
       const r = play(options[i]);
-      stills.push({ caption: `${['Throw the 2', 'Throw the 5', 'Throw East'][i]}: ${r.text}. Write down ${signed(r.points)} points.${i ? '' : ' Then try another throw.'}`, items: [...mine, ...table()] });
+      stills.push({ caption: `${['You throw the 2', 'Now try the 5', 'Now try East'][i]}. ${r.text[0].toUpperCase()}${r.text.slice(1)}. Write down ${signed(r.points)} points.`, items: [...mine, ...table()] });
     }
-    stills.push({ caption: 'One try proves nothing. It could be luck. So guess again and play again.', items: [...mine, ...table()] });
-    for (const n of [2, 3, 5, 8, 12, 20, 35, 60, 100, 200, 300]) { for (const o of options) while (o.n < n) play(o); stills.push({ caption: 'Again, and again. Watch the averages jump at first, then settle.', items: [...mine, ...table()], hold: 420 }); }
+    stills.push({ caption: 'One try could be luck. Guess new hidden tiles and play again.', items: [...mine, ...table()] });
+    for (const n of [2, 3, 5, 8, 12, 20, 35, 60, 100, 200, 300]) { for (const o of options) while (o.n < n) play(o); stills.push({ caption: 'The averages change a lot at first. After many tries they hardly move.', items: [...mine, ...table()], hold: 420 }); }
     const best = options.reduce((a, b) => (average(b) > average(a) ? b : a));
     if (best.k !== 19) throw new Error('The caption below is wrong');
-    stills.push({ caption: 'After 300 tries each, throwing the 2 has the best average. So throw the 2.', items: [...mine.map((t) => (t.k === 19 ? { ...t, y: 46 } : t)), ...table()] });
-    return { title: 'Many tries: play it out and count', stills };
+    stills.push({ caption: 'After 300 tries each, throwing the 2 has the best average, so throw the 2.', items: [...mine.map((t) => (t.k === 19 ? { ...t, y: 46 } : t)), ...table()] });
+    return { title: 'Play it out many times', stills };
   },
 
   'copy'() {
@@ -147,10 +147,10 @@ const SCENES = {
     for (const n of [10, 25, 50, 100, 200, 400, 1000]) {
       for (const t of teacherTurns(n - seen)) brain = adjust(brain, predict(brain, t.hand), t.k, 0.1);
       seen = n;
-      stills.push({ caption: 'Repeat with many different turns. Guess, check, adjust.', hold: n === 10 ? 2200 : 800, items: [...hand(true), ...bars(), text('seen', `${n.toLocaleString('en')} turns`, 824, 24, 24, { align: 'right', loud: true })] });
+      stills.push({ caption: 'Do the same with many different turns.', hold: n === 10 ? 2200 : 800, items: [...hand(true), ...bars(), text('seen', `${n.toLocaleString('en')} turns`, 824, 24, 24, { align: 'right', loud: true })] });
     }
-    stills.push({ caption: `After 1,000 turns it picks the teacher’s tile ${pct(score())} of the time, on turns it has never seen.`, items: [...hand(true), ...bars(), text('seen', '1,000 turns', 824, 24, 24, { align: 'right', loud: true })] });
-    return { title: 'Copy players: guess, check, adjust', stills };
+    stills.push({ caption: `After 1,000 turns it picks the teacher's tile ${pct(score())} of the time, on turns it has never seen.`, items: [...hand(true), ...bars(), text('seen', '1,000 turns', 824, 24, 24, { align: 'right', loud: true })] });
+    return { title: 'Copy good players', stills };
   },
 
   'practise'() {
@@ -178,13 +178,13 @@ const SCENES = {
     const after = learnFrom(brain, good, 0);
     const stills = [
       { caption: 'No teacher this time. It knows nothing, so every tile has the same chance.', items: [...row('t', fourteen, x, 92), ...bars(brain, fourteen)] },
-      { caption: `It picks one by chance: ${tileName(m.k)}. Then it draws, picks again, and plays the whole hand.`, items: [...row('t', fourteen, x, 92, 50, 5, lift(m.k)), ...bars(brain, fourteen)] },
+      { caption: `It picks ${tileName(m.k)} by chance. Then it draws, picks again, and plays the whole hand.`, items: [...row('t', fourteen, x, 92, 50, 5, lift(m.k)), ...bars(brain, fourteen)] },
       { caption: `The hand is over. It is ${good.steps} steps closer to hu than when it was dealt.`, items: dealt(good) },
-      { caption: 'Usually it gets nowhere, so usual is 0. This hand went better than usual.', items: big(good, 0) },
-      { caption: 'So every throw it made in this hand becomes a little MORE likely next time.', items: big(good, 0) },
-      { caption: `Back to its first choice. ${tileName(m.k)} went from ${(chance(brain, good) * 100).toFixed(1)}% to ${(chance(after, good) * 100).toFixed(1)}%. Each hand teaches only a little.`, items: [...row('t', fourteen, x, 92, 50, 5, lift(m.k)), ...bars(after, fourteen)] },
-      { caption: `Another hand. This one ended ${-bad.steps} step further away. Worse than usual.`, items: big(bad, 0) },
-      { caption: 'So every throw it made here becomes a little LESS likely next time.', items: big(bad, 0) },
+      { caption: 'A bot that throws at random usually gets 0 steps closer. This hand did better.', items: big(good, 0) },
+      { caption: 'So every throw it made in this hand becomes a little more likely next time.', items: big(good, 0) },
+      { caption: `This was its first choice. ${tileName(m.k)} went from ${(chance(brain, good) * 100).toFixed(1)}% to ${(chance(after, good) * 100).toFixed(1)}%. One hand changes very little.`, items: [...row('t', fourteen, x, 92, 50, 5, lift(m.k)), ...bars(after, fourteen)] },
+      { caption: `Another hand. This one ended ${-bad.steps} step further away. That is worse than usual.`, items: big(bad, 0) },
+      { caption: 'So every throw it made here becomes a little less likely next time.', items: big(bad, 0) },
     ];
     // The real thing: 2,000 hands from the start
     seed = 21;
@@ -197,12 +197,12 @@ const SCENES = {
     const Y = (v) => 330 - v * 66;
     const frame = [text('ya', 'Steps closer to hu, average of 100 hands', 56, 62, 19, { color: MINT }), box('rule', 56, Y(3.4), 690, 2, WHITE), text('rulet', 'Rule bot', 756, Y(3.4) - 11, 18), box('zero', 56, Y(0), 690, 2, WHITE), text('zerot', 'Random', 756, Y(0) - 11, 18)];
     const chart = (n) => [...frame, ...averages.slice(0, n).map((v, i) => box(`h${i}`, 60 + i * 34, Y(Math.max(v, 0.03)), 27, Math.max(v, 0.03) * 66, RED))];
-    stills.push({ caption: 'One hand is mostly luck. So play 100 hands, learning a little from each.', items: chart(1) });
-    for (let n = 2; n <= 20; n++) stills.push({ caption: 'Keep going. Good throws end up in more good hands, so they slowly win.', items: chart(n), hold: n === 2 ? 1500 : 200 });
-    stills.push({ caption: 'After 2,000 hands it is most of the way to our rules. Nobody told it which tiles to keep.', items: chart(20) });
+    stills.push({ caption: 'One hand is mostly luck, so it plays 100 hands and learns a little from each.', items: chart(1) });
+    for (let n = 2; n <= 20; n++) stills.push({ caption: 'Good throws turn up in more good hands, so their chances keep going up.', items: chart(n), hold: n === 2 ? 1500 : 200 });
+    stills.push({ caption: `After 2,000 hands it gets about ${(averages.slice(-5).reduce((a, b) => a + b) / 5).toFixed(1)} steps closer. The rule bot gets 3.4.`, items: chart(20) });
     const last = favourite(predict(brain, fourteen));
-    stills.push({ caption: `The same first hand again. Now it has a favourite throw: ${tileName(last)}, at ${pct(Math.max(...chances(brain, fourteen)))}.`, items: [...row('t', fourteen, x, 92, 50, 5, lift(last)), ...bars(brain, fourteen)] });
-    return { title: 'Practise: reinforcement learning', stills };
+    stills.push({ caption: `Here is its first hand again. It now throws ${tileName(last)} ${pct(Math.max(...chances(brain, fourteen)))} of the time.`, items: [...row('t', fourteen, x, 92, 50, 5, lift(last)), ...bars(brain, fourteen)] });
+    return { title: 'Reinforcement learning', stills };
   },
 };
 
