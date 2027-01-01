@@ -588,14 +588,20 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .lobby h1 { padding: 0 108px; font: 30px/1 var(--loud); text-shadow: 1px 2px 0 #06201bb3; }
 .corner { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: 8px; }
 .to-games { right: auto; left: 0; }
-/* What friends type to join. In the lobby it stands where the table's name would. */
-.table-code { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
-.table-code small { font-size: 14px; }
-.overlay .table-code { font-family: var(--loud); font-size: 18px; }
-.share { position: relative; }
-/* "Copied!" pops up at the button, floats away and fades. */
-.share .shared { all: unset; position: absolute; z-index: 4; top: 100%; left: 50%; width: 0; display: flex; justify-content: center; pointer-events: none; }
-.shared span { flex: none; color: #fff; font: 18px/1.2 var(--loud); text-shadow: none; -webkit-text-stroke: 5px var(--pill); paint-order: stroke fill; animation: float-off 1.6s both; }
+/* What friends type to join, on one sign with its buttons. In the lobby it stands where the table's name would. */
+.table-code { display: grid; width: fit-content; grid-template: 14px 24px / auto auto; align-content: center; justify-items: center; gap: 2px 8px; height: 60px; padding: 0 8px 0 22px; border-radius: 30px; background: var(--pill); box-shadow: var(--rim), var(--edge); color: var(--light); text-shadow: none; font: 24px/24px var(--loud); white-space: nowrap; }
+.table-code small { font-size: 12px; line-height: 14px; }
+/* The letters sit low in their line. */
+.table-code > :not(.ways) { translate: 0 -1.5px; }
+.lobby .table-code { margin: 0 auto; }
+.ways { grid-area: 1 / 2 / span 2; align-self: center; display: flex; }
+.way { position: relative; }
+/* The sign is their background, so they need none of their own. */
+.way button.icon { width: 42px; background: none; box-shadow: none; }
+.way .icon svg { width: 22px; height: 22px; }
+/* "Link copied!" pops up at the button, floats away and fades. */
+.way .said { all: unset; position: absolute; z-index: 4; top: 100%; left: 50%; width: 0; display: flex; justify-content: center; pointer-events: none; }
+.said span { flex: none; color: #fff; font: 18px/1.2 var(--loud); text-shadow: none; -webkit-text-stroke: 5px var(--pill); paint-order: stroke fill; animation: float-off 1.6s both; }
 .lobby .actions { position: relative; justify-content: center; min-height: 46px; }
 /* Five tiles that float up and down in a slow wave, and hop one after another when pointed at. */
 .start { --word: 236px; display: grid; height: auto; padding: 0; border-radius: 10px; background: none; box-shadow: none; }
@@ -832,7 +838,7 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
-  .refused span:nth-child(n), .shared span, body::before, .your-turn::after, .plate.yours:nth-child(n), .your-turn .hand button, .torn, .ellipsis i, .turning i, .bounce, .bounce > span, .bounce .cube, [role='status'].lost:not(:empty) { animation: none; }
+  .refused span:nth-child(n), .said span, body::before, .your-turn::after, .plate.yours:nth-child(n), .your-turn .hand button, .torn, .ellipsis i, .turning i, .bounce, .bounce > span, .bounce .cube, [role='status'].lost:not(:empty) { animation: none; }
   .hand button:nth-child(n):hover, .moves button:nth-child(n):hover :is(.set, .worth .tile):nth-child(n) { translate: none; }
   .hand button:nth-child(n):hover::after { bottom: 0; }
 }
@@ -1069,10 +1075,16 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
 @media (min-height: 261px) and (max-width: 663px) and (orientation: portrait) {
   .sideways { display: block; z-index: 3; position: absolute; inset: auto 0 14%; margin: 0 auto; width: fit-content; max-width: 100%; padding: 8px 18px 10px; border-radius: 16px; background: var(--painted), var(--pill); color: var(--light); box-shadow: var(--lift); font: 17px/1.35 var(--loud); text-align: center; }
 }
-/* A small phone held sideways has room for the code between the buttons. */
-@media (max-width: 663px) and (orientation: landscape) {
-  .lobby h1:has(.table-code):nth-child(n) { position: absolute; top: 0; left: 60px; margin: 0; line-height: 44px; }
-  .lobby .table-code { font-size: 24px; }
+/* A small phone held sideways has room for the code between the buttons, with what it is written above it. */
+@media (max-width: 740px) and (orientation: landscape) {
+  .lobby:has(.table-code) { padding-top: 52px; }
+  .lobby h1:has(.table-code):nth-child(n) { position: absolute; top: 0; left: 64px; margin: 0; padding: 0; }
+}
+/* On any phone held sideways it is in line with the buttons in the corners. */
+@media (max-height: 430px) and (orientation: landscape) {
+  .lobby .table-code { grid-template-rows: 12px 20px; height: 50px; margin-top: -3px; padding-left: 18px; font-size: 20px; line-height: 20px; }
+  .lobby .table-code > :not(.ways) { translate: 0 -0.75px; }
+  .lobby .table-code small { font-size: 11px; line-height: 12px; }
 }
 @media (max-height: 260px) {
   .lobby .actions, .corner, .avatar, .seating .table-top, .stool, .order, button.get-up, .seats .free { display: none; }

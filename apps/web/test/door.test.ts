@@ -34,13 +34,13 @@ describe('the opening screen', () => {
 
 describe('typing a code', () => {
   it('keeps the code, however it is typed or pasted', () => {
-    for (const typed of ['k7m4px', 'k7m-4px', ' k7m 4px ', 'k7m4px99', 'Play mahjong with me! Table code: k7m-4px https://x/?table=web-abc-def']) expect(codeIn(typed), typed).toBe('k7m4px');
+    for (const typed of ['k7m4px', 'k7m-4px', ' k7m 4px ', 'k7m4px99', 'Come play mahjong lah! 🀄\nTable code: k7m-4px\n https://x/?table=web-abc-def']) expect(codeIn(typed), typed).toBe('k7m4px');
     expect(codeIn('k7')).toBe('k7');
     expect(codeIn('k7m-')).toBe('k7m');
     expect(codeIn('--')).toBe('');
   });
   it('puts a pasted code in place of a wrong one', () => {
-    for (const pasted of ['k7m4px', 'K7M-4PX', ' k7m 4px\n', 'Play mahjong with me! Table code: K7M-4PX\nhttps://x/?table=web-abc-def']) {
+    for (const pasted of ['k7m4px', 'K7M-4PX', ' k7m 4px\n', 'Come play mahjong lah! 🀄\nTable code: K7M-4PX\n https://x/?table=web-abc-def']) {
       for (const before of ['', 'b', 'bcdfgh']) expect(codeAfter(before, before + pasted).toUpperCase(), before + pasted).toBe('K7M4PX');
     }
   });

@@ -168,9 +168,10 @@ Copyright © 2026 taniakoh. All rights reserved. This project is not open source
 - **Bell, crockery and ice sounds:** edited from recordings by Joseph SARDIN, [BigSoundBank.com](https://bigsoundbank.com/).
 - **Music:** an original piece, played with instrument recordings from [VCSL](https://github.com/sgossner/VCSL), [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and [Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar).
 - **Fonts:** Mochiy Pop One, Zen Maru Gothic, Mansalva and Limelight, under the SIL Open Font License.
+- **Icons on buttons:** [Tabler Icons](https://tabler.io/icons), under the MIT License.
 - **README layout:** based on [Best-README-Template](https://github.com/othneildrew/Best-README-Template).
 
-Full terms and the changes made: [sounds and music](apps/web/public/sounds-licence.txt), [fonts](apps/web/public/fonts-licence.txt).
+Full terms and the changes made: [sounds and music](apps/web/public/sounds-licence.txt), [fonts](apps/web/public/fonts-licence.txt), [icons](apps/web/public/icons-licence.txt).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

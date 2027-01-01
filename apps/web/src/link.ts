@@ -66,24 +66,35 @@ export const NO_CODE = 'No table with that code. Check it again!';
 /** In two halves, which are easier to read out */
 export const showCode = (code: string): string => `${code.slice(0, 3)}-${code.slice(3)}`;
 
-/** Opens the phone's share menu, or copies on a computer. Answers what to say about it, if anything. */
-export async function shareTable(code: string): Promise<string | null> {
-  const text = `Play mahjong with me! Table code: ${showCode(code)}`;
-  const url = `${location.origin}${linkTo(linkedTable()!)}`;
-  // Computers have a share menu too, but copying is quicker there.
-  if (matchMedia('(pointer: coarse)').matches && 'share' in navigator) {
-    try {
-      await navigator.share({ text, url });
-      return null;
-    } catch (error) {
-      // They closed the menu.
-      if ((error as Error).name === 'AbortError') return null;
-    }
-  }
+const wholeLink = () => `${location.origin}${linkTo(linkedTable()!)}`;
+
+async function copy(text: string, done: string): Promise<string> {
   try {
-    await navigator.clipboard.writeText(`${text}\n${url}`);
-    return 'Copied!';
+    await navigator.clipboard.writeText(text);
+    return done;
   } catch {
     return 'Could not copy';
+  }
+}
+
+/** Copies the link alone, so that it can be pasted anywhere. Answers what to say about it. */
+export const copyLink = (): Promise<string> => copy(wholeLink(), 'Link copied!');
+
+/** What friends read in the chat, above the link. The code is for anyone who would rather type it. */
+const invite = (code: string) => `Come play mahjong lah! 🀄\nTable code: ${showCode(code)}\n`;
+
+/** Opens the share menu with the whole invite, or copies it where there is no menu. Answers what to say about it, if anything. */
+export async function shareLink(code: string): Promise<string | null> {
+  const text = invite(code), url = wholeLink();
+  const copyInvite = () => copy(text + url, 'Invite copied!');
+  if (!('share' in navigator)) return copyInvite();
+  // Chrome on a computer can refuse to open its menu. That uses up the press, and copying afterwards hangs, so copy first.
+  const copied = matchMedia('(pointer: coarse)').matches ? 'Could not share' : copyInvite();
+  try {
+    await navigator.share({ text, url });
+    return null;
+  } catch (error) {
+    // They closed the menu.
+    return (error as Error).name === 'AbortError' ? null : copied;
   }
 }
