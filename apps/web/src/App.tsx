@@ -4,6 +4,7 @@ import { found, unplayed, useChanges, type Call, type Changes } from './changes.
 import { Deal } from './Deal.js';
 import { Dice, rollText } from './Dice.js';
 import { ERRORS, announcement, peopleNews } from './names.js';
+import { Gains, gainNews, gainsOf, type Gain } from './Gains.js';
 import { buzz, buzzFor } from './haptics.js';
 import { Games } from './Games.js';
 import { HandResult } from './HandResult.js';
@@ -82,8 +83,14 @@ function Game({ session }: { session: Session }) {
   }
 
   const [call, setCall] = useState<(Call & { version: number; from: DOMRect | null }) | null>(null);
+  /** Tai and points to show once the call or the deal is over */
+  const [gains, setGains] = useState<Gain[]>([]);
   useLayoutEffect(() => {
-    if (status !== 'live') return;
+    if (status !== 'live') { setGains([]); return; }
+    const fresh = gainsOf(changes);
+    // A new hand or a result makes the old ones old news.
+    const stale = !game || !!game.result || !!found(changes, 'began');
+    if (stale || fresh.length) setGains((old) => (stale ? fresh : [...old, ...fresh]));
     const { before } = changes;
     const made = found(changes, 'called')?.call;
     if (made) setCall({ ...made, version: game!.version, from: startOf(made, before!.you, places.before(changes)!) });
@@ -109,7 +116,7 @@ function Game({ session }: { session: Session }) {
   const [news, setNews] = useState('');
   useEffect(() => {
     if (status !== 'live') { setNews(''); return; }
-    const said = peopleNews(changes);
+    const said = [peopleNews(changes), game && gainNews(changes, game.you)].filter(Boolean).join(' ');
     if (said) setNews(said);
   }, [changes, status]);
 
@@ -135,6 +142,7 @@ function Game({ session }: { session: Session }) {
         )}
       </fieldset>
       <Leaving shows={screen} find={() => screens.current?.firstElementChild} way={(from, to) => wayBetween(from, to!)} />
+      {game && !game.result && <Gains game={game} places={places} queued={gains} hold={call !== null || opening !== null} taken={() => setGains([])} />}
       {call && current && game && <Callout key={call.version} call={call} you={game.you} table={current.table} places={places} from={call.from} done={() => setCall(null)} />}
       {opening === 'dice' && current?.game?.dice && <Dice table={current.table} game={current.game} places={places} done={() => setOpening(still() ? null : 'deal')} />}
       {opening === 'deal' && game && <Deal key={game.handNumber} game={game} places={places} done={() => setOpening(null)} />}

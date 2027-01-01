@@ -161,7 +161,7 @@ describe('a thrown tile', () => {
   /** A view from seat 0 in which each seat has thrown these tiles */
   const view = (discards: number[][], latestDiscard: number | null, over: object = {}) => ({
     you: 0, handNumber: 0, phase: 'turn', turn: 1, legal: [], result: null, latestDiscard, drawn: null,
-    seats: [0, 1, 2, 3].map((seat) => ({ seat, hand: null, handCount: 13, melds: [], bonus: [], discards: discards[seat] ?? [] })), ...over,
+    seats: [0, 1, 2, 3].map((seat) => ({ seat, hand: null, handCount: 13, points: 1000, melds: [], bonus: [], tai: [], discards: discards[seat] ?? [] })), ...over,
   }) as unknown as PlayerView;
   const threw = (was: PlayerView, now: PlayerView) => found(between(was, now), 'threw');
 

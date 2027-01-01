@@ -24,7 +24,7 @@ import { inOrder, useSorting } from './Sort.js';
 import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
 import { Zoom } from './Zoom.js';
-import { WINDS, actionName, playerName, roundName, seatNote, setTiles, tileName } from './names.js';
+import { WINDS, actionName, playerName, roundName, seatNote, setTiles, shortLine, tileName } from './names.js';
 
 interface Props {
   table: Snapshot['table'];
@@ -277,6 +277,8 @@ function Player({ side, table, seat, timer }: PlayerProps) {
   const status = seatNote(info);
   const name = playerName(table, seat.seat);
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
+  /** What you have on the table already. Everybody else's only shows as they earn it. */
+  const tai = seat.tai.reduce((sum, l) => sum + l.tai, 0);
   const section = useRef<HTMLElement>(null);
   useFit(() => (side === 'near' ? [] : [section.current!]), `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount} ${status}`, side === 'far');
   /** Across the table there is no room for it below the name except over their tiles. */
@@ -291,6 +293,7 @@ function Player({ side, table, seat, timer }: PlayerProps) {
         </span>
         <div className="about">
           <strong>{seat.seat === table.you ? 'You' : name}</strong>
+          {side === 'near' && tai > 0 && <small key={tai} className="so-far" title={seat.tai.map((l) => `${shortLine(l.name)}: ${l.tai}`).join(', ')}>{tai} tai</small>}
           {side === 'far' && note}
         </div>
       </header>
