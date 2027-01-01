@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { SEATS, type Action, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { askOf } from './ask.js';
@@ -11,7 +11,7 @@ import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
 import { LeaveGame } from './LeaveGame.js';
 import { Leaving } from './Leaving.js';
-import { SIDES, type Side, type TablePlaces } from './places.js';
+import { SIDES, sideOf, type Side, type TablePlaces } from './places.js';
 import { Rules } from './Rules.js';
 import { Score } from './Score.js';
 import { Sets } from './Sets.js';
@@ -51,9 +51,16 @@ export function Table({ table, game, changes, places, endsAt, waiting, act, leav
   const [open, setOpen] = useState<'menu' | 'guide' | null>(null);
   const menu = useRef<HTMLButtonElement>(null);
   const board = places.table;
+  // First, so that whatever moves next ends where its tile lies once everything fits
+  useFit(board, [
+    ...SIDES.filter((side) => side !== 'near').map((side) => {
+      const seat = game.seats.find((s) => sideOf(s.seat, game.you) === side)!;
+      return { selector: `.top > .player.${side}`, tiles: `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount} ${seatNote(table.seats[seat.seat])}`, across: side === 'far' };
+    }),
+    { selector: '.top > .discards', tiles: game.seats.map((s) => s.discards.length).join() },
+  ]);
   usePlacing(places, game, changes, rolling);
   useThrows(places, game, changes);
-  useFit(() => [...board.current!.querySelectorAll<HTMLElement>('.discards')], game.seats.map((s) => s.discards.length).join());
   // Now that the discards fit, and before a new tile or your hand starts to move
   useLayoutEffect(() => { places.measure(game, changes); }, [places, game, changes]);
   useDraws(places, game, changes);
@@ -247,27 +254,43 @@ const SMALLEST = 16;
 /** Smaller, because everything the player across has shares one line with their name */
 const SMALLEST_ACROSS = 13;
 
-/** Shrinks the tiles in some parts of the table, all to one size, until none is hidden. `across` is for a part that runs out of width. */
-function useFit(find: () => HTMLElement[], tiles: string, across = false) {
-  useLayoutEffect(() => {
-    const parts = find();
-    if (!parts.length) return;
-    const full = (el: HTMLElement) => (across ? el.scrollWidth > el.clientWidth + 1 : el.scrollHeight > el.clientHeight + 1);
-    const fit = () => {
-      parts.forEach((el) => el.style.removeProperty('--small'));
+/** Parts of the table whose tiles shrink together, all to one size, until none is hidden. `tiles` says what lies there. `across` is for a part that runs out of width. */
+interface Fit { selector: string; tiles: string; across?: boolean }
+
+/**
+ * Fits the parts whose tiles have changed, in the order given: one may leave more or less room for the next. All of them
+ * are put back to full size before any is measured. In turns, the browser would work out the whole table again for each.
+ */
+function useFit(board: RefObject<HTMLElement | null>, fits: Fit[]) {
+  const latest = useRef(fits);
+  latest.current = fits;
+  const fitted = useRef<Record<string, string>>({});
+
+  const fit = (some: Fit[]) => {
+    const groups = some.map(({ selector, across }) => ({ across, parts: [...board.current!.querySelectorAll<HTMLElement>(selector)] })).filter((g) => g.parts.length);
+    for (const { parts } of groups) parts.forEach((el) => el.style.removeProperty('--small'));
+    for (const { across, parts } of groups) {
+      const full = (el: HTMLElement) => (across ? el.scrollWidth > el.clientWidth + 1 : el.scrollHeight > el.clientHeight + 1);
       let size = parseFloat(getComputedStyle(parts[0]).getPropertyValue('--small'));
       while (size > (across ? SMALLEST_ACROSS : SMALLEST) && parts.some(full)) {
         size -= 1;
         parts.forEach((el) => el.style.setProperty('--small', `${size}px`));
       }
-    };
-    fit();
-    const resized = new ResizeObserver(fit);
-    // The space they can have, which does not change as their tiles shrink
-    resized.observe(parts[0].parentElement!);
+    }
+  };
+
+  useLayoutEffect(() => {
+    const changed = fits.filter((f) => fitted.current[f.selector] !== f.tiles);
+    for (const f of changed) fitted.current[f.selector] = f.tiles;
+    fit(changed);
+  }, [fits.map((f) => f.tiles).join('|')]);
+
+  useLayoutEffect(() => {
+    const resized = new ResizeObserver(() => fit(latest.current));
+    // The space they all share, which does not change as their tiles shrink
+    resized.observe(board.current!.querySelector('.top')!);
     return () => resized.disconnect();
-    // `find` only looks things up, so a new one changes nothing.
-  }, [tiles, across]);
+  }, []);
 }
 
 /** The backs of the tiles someone holds. All we know is how many. One just drawn stands apart, as it does in your own hand. */
@@ -290,12 +313,10 @@ function Player({ side, table, seat, coming, timer }: PlayerProps) {
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
   /** What you have on the table already. Everybody else's only shows as they earn it. */
   const tai = seat.tai.reduce((sum, l) => sum + l.tai, 0) - coming.tai;
-  const section = useRef<HTMLElement>(null);
-  useFit(() => (side === 'near' ? [] : [section.current!]), `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount} ${status}`, side === 'far');
   /** Across the table there is no room for it below the name except over their tiles. */
   const note = status && <p className="status" title={status}>{status}</p>;
   return (
-    <section className={`player ${side}${timer ? ' active' : ''}`} aria-label={name} ref={section}>
+    <section className={`player ${side}${timer ? ' active' : ''}`} aria-label={name}>
       <header>
         <span className="portrait">
           {timer}
