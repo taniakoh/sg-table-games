@@ -1,6 +1,6 @@
 import { secure } from './chance.js';
 import type { Code } from './code.js';
-import { addressOf, newCode, newTableId, readCode } from './links.js';
+import { addressOf, freeCode, newCode, newTableId, readCode } from './links.js';
 import type { Table } from './table.js';
 
 export interface LinkEnv {
@@ -13,9 +13,6 @@ export interface LinkEnv {
   CODE_TRIES: RateLimit;
 }
 
-/** A new code is almost never taken, so running out of tries means that something is wrong. */
-const TRIES = 5;
-
 const answer = (value: unknown) => Response.json(value, { headers: { 'Cache-Control': 'no-store' } });
 const notFound = () => new Response('Not found', { status: 404 });
 const tooMany = () => new Response('Too many tries. Wait a minute.', { status: 429, headers: { 'Retry-After': '60' } });
@@ -25,14 +22,13 @@ export async function makeTable(request: Request, env: LinkEnv): Promise<Respons
   if (env.LINKS !== 'on') return notFound();
   if (!(await env.NEW_TABLES.limit({ key: addressOf(request) })).success) return tooMany();
   const id = newTableId();
-  for (let i = 0; i < TRIES; i++) {
-    const code = newCode(secure);
-    if (!(await env.CODES.getByName(code).take(id))) continue;
-    await env.TABLES.getByName(id).open(id, code);
-    return answer({ id, code });
+  const code = await freeCode((c) => env.CODES.getByName(c).take(id), () => newCode(secure));
+  if (!code) {
+    console.error('Could not find a free code');
+    return new Response('Could not make a table', { status: 503 });
   }
-  console.error('Could not find a free code');
-  return new Response('Could not make a table', { status: 503 });
+  await env.TABLES.getByName(id).open(id, code);
+  return answer({ id, code });
 }
 
 /** POST /api/codes: finds the table that a code belongs to. */

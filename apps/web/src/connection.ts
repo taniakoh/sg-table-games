@@ -5,6 +5,8 @@ const PING_EVERY = 10_000;
 const JOIN_LIMIT = 10_000;
 const FIRST_RETRY = 500;
 const SLOWEST_RETRY = 5_000;
+/** Tells the server that they left on purpose, so that it does not wait for them as it does after a lost signal. */
+const DONE = 1000;
 
 interface Handlers {
   onMessage: (message: ServerMessage) => void;
@@ -48,7 +50,7 @@ export class Connection {
     const { ws } = this;
     this.ws = null;
     this.clearTimers();
-    ws?.close();
+    ws?.close(DONE);
   }
 
   private open() {

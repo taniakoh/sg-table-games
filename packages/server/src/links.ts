@@ -19,6 +19,18 @@ export function newTableId(): string {
 export const newCode = (chance: Chance): string =>
   Array.from({ length: CODE_LENGTH }, () => LETTERS[chance.between([0, LETTERS.length - 1])]).join('');
 
+/** A new code is almost never taken, so running out of tries means that something is wrong. */
+const TRIES = 5;
+
+/** Draws codes until one is free. `take` answers false if another table has it. */
+export async function freeCode(take: (code: string) => Promise<boolean>, draw: () => string): Promise<string | null> {
+  for (let i = 0; i < TRIES; i++) {
+    const code = draw();
+    if (await take(code)) return code;
+  }
+  return null;
+}
+
 /** A code as somebody typed it, or null if it cannot be one. Capitals, spaces and dashes make no difference. */
 export function readCode(typed: unknown): string | null {
   if (typeof typed !== 'string' || typed.length > 50) return null;

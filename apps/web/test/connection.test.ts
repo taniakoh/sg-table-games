@@ -14,7 +14,8 @@ class FakeSocket {
   constructor(readonly url: string) { FakeSocket.all.push(this); }
   send(text: string) { this.sent.push(text); }
   /** Like a dead network: closing does not call onclose. */
-  close() { this.readyState = 3; }
+  close(code?: number) { this.readyState = 3; this.closedWith = code; }
+  closedWith: number | undefined;
   accept() { this.readyState = 1; this.onopen(); }
   receive(message: unknown) { this.onmessage({ data: typeof message === 'string' ? message : JSON.stringify(message) }); }
   drop() { this.readyState = 3; this.onclose(); }
@@ -149,6 +150,17 @@ it('gives up on a full table only if it never got in', () => {
   expect(refused).toEqual(['table-full']);
   expect(FakeSocket.all.length).toBe(tries);
   second.stop();
+});
+
+it('tells the server when they leave on purpose, but not when it replaces a dead connection', () => {
+  goLive();
+  const first = FakeSocket.last;
+  vi.advanceTimersByTime(20_000);
+  expect(first).toMatchObject({ readyState: 3, closedWith: undefined });
+  vi.advanceTimersByTime(500);
+  goLive();
+  connection.stop();
+  expect(FakeSocket.last.closedWith).toBe(1000);
 });
 
 it('retries at once when asked, and never after being stopped', () => {

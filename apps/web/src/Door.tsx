@@ -110,6 +110,7 @@ export function Door({ linked, refused, enter }: Props) {
           {form}
           {!atCode && trouble}
         </div>
+        {!atCode && <p className="small-print"><a href="/privacy" target="_blank">Privacy</a><a href="/terms" target="_blank">Terms</a></p>}
       </section>
     </main>
   );

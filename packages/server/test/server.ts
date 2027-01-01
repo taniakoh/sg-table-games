@@ -22,6 +22,8 @@ export async function startServer(timings: Partial<Timings> = {}, vars: Record<s
     url,
     close: () => harness.close(),
     newTable: () => `test-${++tables}`,
+    /** The tables and codes themselves, past every check on who may reach them */
+    env: () => harness.getWorker<Storage>().getEnv(),
     /** Drops every socket and everything in memory, as a server restart does. */
     restart: (tableId: string) =>
       harness.getWorker().evictDurableObject('Table', { name: tableId, webSockets: 'close' }),
@@ -40,6 +42,11 @@ export async function startServer(timings: Partial<Timings> = {}, vars: Record<s
     },
   };
 }
+/** What tests use of `src/table.ts` and `src/code.ts`, whose own types exist only in a Worker */
+type Storage = {
+  TABLES: { getByName(id: string): { open(id: string, code: string): Promise<void> } };
+  CODES: { getByName(code: string): { take(id: string): Promise<boolean>; find(): Promise<string | null>; release(id: string): Promise<void> } };
+};
 export type Server = Awaited<ReturnType<typeof startServer>>;
 
 export async function begin(players: Player[]) {

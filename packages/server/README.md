@@ -74,15 +74,17 @@ Both answer 404 if there is no such table or `LINKS` is off, and 429 after 10 re
 
 - IDs start with `web-`. Such a table exists only once it has been made, so making up an ID opens nothing.
 - Only guests may join, and guests may join nothing else. `GUESTS` is for development and lets them into any other table: **never turn it on for the live server.**
-- Names are 1 to 16 characters, without invisible ones. If somebody has the name, a number is added. Whoever comes back keeps the name they had.
+- Names are 1 to 16 characters, without invisible ones. If somebody has the name, a number is added. During a game, whoever comes back to their seat keeps the name they had. In the lobby they may put it right.
 - Everyone at the table is sent its code as `table.code`. The table and its code go 10 minutes after the last person is gone, or if nobody ever joins.
-- A 13th connection is told `table-full` and closed. The other new errors are `no-table` and `bad-name`.
+- Twelve connections may join. Another is told `table-full` and closed, with two exceptions: it takes the place of the same player's own connection if that has been quiet for 15 seconds, and a player with a seat may always have two. Before refusing anyone, the table closes connections that have been silent for 75 seconds.
+- Connections that have not joined do not count. There are at most 12 of them, and a new one closes the oldest.
+- The other new errors are `no-table` and `bad-name`.
 
 ## Coming and going
 
 - The host is whoever has been here longest, and is the only one who can change the rules.
 - A dropped player's seat is held for 30 seconds, then a bot plays it until they return. In the lobby the seat is freed instead.
-- Closing the game is not a drop. The browser says so with close code 1001, and after 5 seconds the seat is given up as if by `leave`. The wait is there because a reload looks the same. If that code never arrives, it counts as a drop. If everyone has gone, nobody loses a seat, and a finished game keeps its names.
+- Closing the game is not a drop. The browser says so with close code 1001, and the app with 1000 when somebody leaves a table joined by link. After 5 seconds the seat is given up as if by `leave`. The wait is there because a reload looks the same. If neither code arrives, it counts as a drop. If everyone has gone, nobody loses a seat, and a finished game keeps its names.
 - Nothing from a connection for 75 seconds counts as a drop. Clients send `ping` every 10 seconds, but browsers slow that to one a minute in background tabs.
 - `settings.bots` is how well bots play in seats that were empty or given up. A bot playing for someone who dropped is always `steady`.
 - When everyone is gone the clock stops. After 10 minutes the table is deleted.

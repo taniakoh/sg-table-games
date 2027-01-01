@@ -1,13 +1,14 @@
-import { isLinkTable } from '@sg-table-games/server/links';
-
 /** Playing by link or code, without Discord. Published builds leave it out until milestone 7 is released. */
 export const linksOn: boolean = import.meta.env.DEV || import.meta.env.VITE_LINKS === 'on';
 
-/** The table in the address, if it is one that people join by link */
-export function linkedTable(): string | null {
-  const id = new URLSearchParams(location.search).get('table') ?? '';
-  return isLinkTable(id) ? id : null;
-}
+const inAddress = () => new URLSearchParams(location.search).get('table') ?? '';
+
+/** The table in the address, if it is one that people join by link. Chat apps often add the full stop or bracket after a link to it. */
+export const linkedTable = (): string | null => /^web-[A-Za-z0-9_-]{22}/.exec(inAddress())?.[0] ?? null;
+
+/** They opened a link to a table, but part of it is missing. */
+export const linkDamaged = (): boolean => inAddress() !== '' && !linkedTable();
+export const DAMAGED = 'That link is broken. Ask for the code!';
 export const linkTo = (tableId: string): string => `/?table=${tableId}`;
 
 /** Used when the browser keeps nothing for this site, so it lasts until the tab closes */
