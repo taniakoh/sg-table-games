@@ -86,11 +86,12 @@ Decide this from the table's ID on the server, before anything else in `join`. A
 
 ## Pages
 
-Change these in the same commit as the feature they describe:
+Both cover playing in a browser as well as in Discord. Until release, each has a line near the top saying that browser play is not open yet.
 
-- **Privacy policy:** it says the game is played inside Discord and identifies you by your Discord ID. Add the typed name, the random ID kept on the device, and that anyone with the link or code can see the table. Say how to clear the ID.
-- **Done already:** the privacy policy says that addresses are counted to limit new tables and tries at a code.
-- **Terms:** they set the minimum age by Discord's rules and rely on Discord's guidelines. Link players need an age and conduct rule that stand on their own.
+- **Privacy policy:** the typed name, the random ID kept on the device and how to clear it, the count of addresses, and who can see a table with its link or code.
+- **Terms:** an age and conduct rule that stand on their own, without Discord's.
+
+Change them in the same commit as anything that changes what they say, such as how long an empty table lasts.
 
 Nobody with legal training has reviewed either page.
 
@@ -106,7 +107,7 @@ Each step is its own pull request, and nothing is public until the last one.
 
 ### Release steps
 
-1. Finish the two pages, as under Pages above. The opening screen already links to them.
+1. In `privacy.html` and `terms.html`, take out the line saying that playing in a browser is not open yet, and change the date. The opening screen already links to both.
 2. In `deploy.yml`, set `VITE_LINKS` to `on` and add `SITE_ADDRESS` (the live address, which turns link previews on). Both belong to the `npm run release` step only.
 3. In `packages/server/wrangler.jsonc`, set `LINKS` to `on`, in the same commit.
 4. Update the READMEs, which say that links are off.
