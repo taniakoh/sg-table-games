@@ -10,7 +10,13 @@ describe('connections that died without a word', () => {
   let at: Server;
   beforeAll(async () => { at = await startServer({ silent: SILENT }, { GUESTS: '', LINKS: 'on' }); }, 60_000);
   afterAll(() => at?.close());
-  const crowd = (id: string, count: number) => Promise.all(Array.from({ length: count }, (_, i) => guest(at, id, `Guest ${i}`).join()));
+  /** The first is the host. The rest arrive together, in any order. */
+  const crowd = async (id: string, count: number) => {
+    const [host, ...rest] = Array.from({ length: count }, (_, i) => guest(at, id, `Guest ${i}`));
+    await host.join();
+    await Promise.all(rest.map((p) => p.join()));
+    return [host, ...rest];
+  };
   const keepAlive = (players: Player[]) => {
     const pings = setInterval(() => { for (const p of players) if (!p.dropped) p.sendRaw('ping'); }, 200);
     return () => clearInterval(pings);
