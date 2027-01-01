@@ -54,14 +54,21 @@ describe('words close together', () => {
   const box = (left: number, top: number) => ({ left, right: left + 100, top, bottom: top + 40 });
 
   it('stay where they are if nothing is in the way', () => {
-    expect(clearOf(box(0, 300), [], 400)).toBe(0);
-    expect(clearOf(box(0, 300), [box(120, 300), box(0, 200)], 400)).toBe(0);
+    expect(clearOf(box(0, 300), [], 400, 330)).toBe(0);
+    expect(clearOf(box(0, 300), [box(120, 300), box(0, 200)], 400, 330)).toBe(0);
   });
 
   it('stack upwards on your side and downwards on the far side', () => {
-    expect(clearOf(box(0, 300), [box(50, 290)], 400)).toBe(-50);
-    expect(clearOf(box(0, 300), [box(50, 250), box(50, 290)], 400)).toBe(-90);
-    expect(clearOf(box(0, 80), [box(50, 80), box(20, 120)], 400)).toBe(80);
+    expect(clearOf(box(0, 300), [box(50, 290)], 400, 330)).toBe(-50);
+    expect(clearOf(box(0, 300), [box(50, 250), box(50, 290)], 400, 330)).toBe(-90);
+    expect(clearOf(box(0, 80), [box(50, 80), box(20, 120)], 400, 330)).toBe(80);
+  });
+
+  it('go up instead of down onto your hand, even on a screen so low that they start above the middle', () => {
+    const words = { left: 60, right: 160, top: 112, bottom: 162 };
+    expect(clearOf(words, [{ left: 10, right: 200, top: 77, bottom: 182 }], 280, 210)).toBe(-85);
+    // Somebody else's payout further up leaves room below it.
+    expect(clearOf(words, [{ left: 10, right: 200, top: 50, bottom: 120 }], 280, 210)).toBe(8);
   });
 });
 
