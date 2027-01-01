@@ -23,7 +23,7 @@ Start this only after milestone 6 has had its group game. It does not depend on 
 ## How it works for players
 
 1. Opening the site without a link shows the game's name, a box for your name, and **New table** and **Join table** buttons.
-2. New table opens the lobby, which shows the table's code, such as `K7M-4PX`. Beside it, one icon copies the link and another opens the share menu with the link and the code. "Link copied!" floats up at the icon. Browsers without a share menu show only the first.
+2. New table opens the lobby, which shows the table's code, such as `K7M-4PX`. Beside it, one icon copies the link and another opens the share menu with an invite: a message, the code and the link. If the menu is missing, or a computer refuses to open it, the invite is copied instead. "Link copied!" or "Invite copied!" floats up at the icon.
 3. A friend opens the link, or taps Join table and types the code. They type a name and are in the lobby. Next time their name is already filled in.
 4. From there it is the same game: take a seat, press Start, and bots fill the rest.
 

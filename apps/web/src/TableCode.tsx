@@ -1,8 +1,8 @@
 import { useEffect, useState, type ComponentProps } from 'react';
 import { IconButton } from './Icon.js';
-import { canShare, copyLink, shareLink, showCode } from './link.js';
+import { copyLink, shareLink, showCode } from './link.js';
 
-/** What friends type to join, and buttons that copy the link or send it */
+/** What friends type to join, and buttons that copy the link or share the whole invite */
 export function TableCode({ code }: { code: string }) {
   return (
     <span className="table-code">
@@ -11,8 +11,8 @@ export function TableCode({ code }: { code: string }) {
       {/* One character at a time, or it is read as a word */}
       <span className="announcement">{[...code].join(' ')}</span>
       <span className="ways">
-        <LinkButton icon="link" label="Copy link" send={copyLink} />
-        {canShare() && <LinkButton icon="share" label="Share link" send={() => shareLink(code)} />}
+        <LinkButton icon="copy" label="Copy link" send={copyLink} />
+        <LinkButton icon="share" label="Share invite" send={() => shareLink(code)} />
       </span>
     </span>
   );

@@ -25,7 +25,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/phone.ts` | Filling a phone's screen, and staying above its keyboard |
 | `preview.ts` | What a link shows in a chat app |
 | `src/CodeTiles.tsx` | The box for typing a code: six tiles that turn face up |
-| `src/TableCode.tsx` | The table's code and the share button, in the lobby and the menu |
+| `src/TableCode.tsx` | The table's code and the copy and share buttons, in the lobby and the menu |
 | `src/presence.ts` | What a player's Discord profile shows: lobby, playing or hu |
 | `src/connection.ts` | The WebSocket: joining, noticing drops and reconnecting |
 | `src/useTable.ts` | The latest view and sending moves |
@@ -126,7 +126,7 @@ The tests have no layout, so they cannot say whether a tile starts and lands in 
 
 - The address is the table's link, so a reload goes straight back in. A link opened in a new tab asks for a name first, filled in with the last one.
 - The token is a secret. It stays in the browser's storage and goes only to the server: never into a link, a code or a shared message.
-- The code stands where the table's name would be in the lobby, and is in the menu during a game. Share opens a phone's share menu, or copies on a computer.
+- The code stands where the table's name would be in the lobby, and is in the menu during a game. One button copies the link. Another shares the whole invite: a message, the code and the link. It opens the share menu, or copies the invite if the browser has none. On computers it also copies the invite first, because Chrome there can refuse to open the menu.
 - The opening screen stays in whatever height a phone's keyboard leaves (`src/phone.ts`). Below 160 px the code and its button share a line. The keyboard's own Go key also joins.
 - Making or joining a table on an Android phone fills the screen and turns the game sideways. An iPhone allows neither in a browser, so there the table fits between the browser's bars, down to 280 px high. After a reload, the first tap fills the screen again.
 - A link shows the title, a line about the game and `public/preview.jpg`, a small copy of `docs/listing/cover.png`. All three need `SITE_ADDRESS`, the site's `https://` address, when building, and are left out without it.

@@ -68,26 +68,33 @@ export const showCode = (code: string): string => `${code.slice(0, 3)}-${code.sl
 
 const wholeLink = () => `${location.origin}${linkTo(linkedTable()!)}`;
 
-/** Copies the link alone, so that it can be pasted anywhere. Answers what to say about it. */
-export async function copyLink(): Promise<string> {
+async function copy(text: string, done: string): Promise<string> {
   try {
-    await navigator.clipboard.writeText(wholeLink());
-    return 'Link copied!';
+    await navigator.clipboard.writeText(text);
+    return done;
   } catch {
     return 'Could not copy';
   }
 }
 
-/** Some computers' browsers have no share menu. */
-export const canShare = (): boolean => 'share' in navigator;
+/** Copies the link alone, so that it can be pasted anywhere. Answers what to say about it. */
+export const copyLink = (): Promise<string> => copy(wholeLink(), 'Link copied!');
 
-/** Opens the share menu with the link and the code. Answers what to say about it, if anything. */
+/** What friends read in the chat, above the link. The code is for anyone who would rather type it. */
+const invite = (code: string) => `Come play mahjong lah! 🀄\nTable code: ${showCode(code)}\n`;
+
+/** Opens the share menu with the whole invite, or copies it where there is no menu. Answers what to say about it, if anything. */
 export async function shareLink(code: string): Promise<string | null> {
+  const text = invite(code), url = wholeLink();
+  const copyInvite = () => copy(text + url, 'Invite copied!');
+  if (!('share' in navigator)) return copyInvite();
+  // Chrome on a computer can refuse to open its menu. That uses up the press, and copying afterwards hangs, so copy first.
+  const copied = matchMedia('(pointer: coarse)').matches ? 'Could not share' : copyInvite();
   try {
-    await navigator.share({ text: `Play mahjong with me! Table code: ${showCode(code)}`, url: wholeLink() });
+    await navigator.share({ text, url });
     return null;
   } catch (error) {
-    // They closed the menu. If it would not open at all, they can still paste the link.
-    return (error as Error).name === 'AbortError' ? null : copyLink();
+    // They closed the menu.
+    return (error as Error).name === 'AbortError' ? null : copied;
   }
 }

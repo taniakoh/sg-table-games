@@ -588,12 +588,17 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .lobby h1 { padding: 0 108px; font: 30px/1 var(--loud); text-shadow: 1px 2px 0 #06201bb3; }
 .corner { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: 8px; }
 .to-games { right: auto; left: 0; }
-/* What friends type to join. In the lobby it stands where the table's name would. */
-.table-code { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
-.table-code small { font-size: 14px; }
-.overlay .table-code { font-family: var(--loud); font-size: 18px; }
-.ways { display: flex; gap: 8px; }
+/* What friends type to join, on one sign with its buttons. In the lobby it stands where the table's name would. */
+.table-code { display: grid; width: fit-content; grid-template: 14px 24px / auto auto; align-content: center; justify-items: center; gap: 2px 8px; height: 60px; padding: 0 8px 0 22px; border-radius: 30px; background: var(--pill); box-shadow: var(--rim), var(--edge); color: var(--light); text-shadow: none; font: 24px/24px var(--loud); white-space: nowrap; }
+.table-code small { font-size: 12px; line-height: 14px; }
+/* The letters sit low in their line. */
+.table-code > :not(.ways) { translate: 0 -1.5px; }
+.lobby .table-code { margin: 0 auto; }
+.ways { grid-area: 1 / 2 / span 2; align-self: center; display: flex; }
 .way { position: relative; }
+/* The sign is their background, so they need none of their own. */
+.way button.icon { width: 42px; background: none; box-shadow: none; }
+.way .icon svg { width: 22px; height: 22px; }
 /* "Link copied!" pops up at the button, floats away and fades. */
 .way .said { all: unset; position: absolute; z-index: 4; top: 100%; left: 50%; width: 0; display: flex; justify-content: center; pointer-events: none; }
 .said span { flex: none; color: #fff; font: 18px/1.2 var(--loud); text-shadow: none; -webkit-text-stroke: 5px var(--pill); paint-order: stroke fill; animation: float-off 1.6s both; }
@@ -1074,9 +1079,12 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
 @media (max-width: 740px) and (orientation: landscape) {
   .lobby:has(.table-code) { padding-top: 52px; }
   .lobby h1:has(.table-code):nth-child(n) { position: absolute; top: 0; left: 64px; margin: 0; padding: 0; }
-  .lobby .table-code { display: grid; grid-template: 16px 28px / auto auto; gap: 0 12px; justify-items: start; font-size: 24px; }
-  .lobby .table-code small { font-size: 13px; }
-  .lobby .ways { grid-area: 1 / 2 / span 2; }
+}
+/* On any phone held sideways it is in line with the buttons in the corners. */
+@media (max-height: 430px) and (orientation: landscape) {
+  .lobby .table-code { grid-template-rows: 12px 20px; height: 50px; margin-top: -3px; padding-left: 18px; font-size: 20px; line-height: 20px; }
+  .lobby .table-code > :not(.ways) { translate: 0 -0.75px; }
+  .lobby .table-code small { font-size: 11px; line-height: 12px; }
 }
 @media (max-height: 260px) {
   .lobby .actions, .corner, .avatar, .seating .table-top, .stool, .order, button.get-up, .seats .free { display: none; }

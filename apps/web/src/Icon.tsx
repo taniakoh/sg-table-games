@@ -1,9 +1,9 @@
 import type { Ref } from 'react';
 import IconAdjustmentsHorizontal from '@tabler/icons-react/icons/IconAdjustmentsHorizontal';
 import IconArrowLeft from '@tabler/icons-react/icons/IconArrowLeft';
+import IconCopy from '@tabler/icons-react/icons/IconCopy';
 import IconDeviceMobileOff from '@tabler/icons-react/icons/IconDeviceMobileOff';
 import IconDeviceMobileVibration from '@tabler/icons-react/icons/IconDeviceMobileVibration';
-import IconLink from '@tabler/icons-react/icons/IconLink';
 import IconLogout from '@tabler/icons-react/icons/IconLogout';
 import IconMenu2 from '@tabler/icons-react/icons/IconMenu2';
 import IconMusic from '@tabler/icons-react/icons/IconMusic';
@@ -24,7 +24,7 @@ const ICONS = {
   rules: IconAdjustmentsHorizontal,
   back: IconArrowLeft,
   leave: IconLogout,
-  link: IconLink,
+  copy: IconCopy,
   share: IconShare,
   sit: IconPlus,
   settings: IconSettings,
