@@ -37,12 +37,12 @@ export function Lobby({ title, table, lobby, toGames }: Props) {
   useEffect(() => { standing.current = !youStart; }, [youStart]);
   const anyFree = seats.some((_, i) => canSit(i));
 
-  /** Nothing before a game while you can sit or start: the painted sign and the START tiles say enough. */
+  /** Nothing before a game while you can sit or start: the carved sign and the START tiles say enough. */
   let hint: string | null = null;
-  if (waitingFor !== null) hint = 'You play from the next hand.';
-  else if (playing) hint = anyFree ? 'A game is on. Take over from a bot and play from the next hand.' : 'A game is on and every seat is taken.';
-  else if (you === null && !anyFree) hint = 'This table is full.';
-  else if (you !== null && !youStart) hint = `Waiting for ${host} to start.`;
+  if (waitingFor !== null) hint = 'You play from the next hand';
+  else if (playing) hint = anyFree ? 'Play from the next hand' : 'Every seat is taken';
+  else if (you === null && !anyFree) hint = 'This table is full';
+  else if (you !== null && !youStart) hint = `Waiting for ${host} to start`;
 
   return (
     <section className={playing ? 'lobby playing' : 'lobby'}>
@@ -82,9 +82,8 @@ export function Lobby({ title, table, lobby, toGames }: Props) {
               <div className="actions">
                 {youStart && !playing && <StartButton fresh={standing.current} onClick={() => lobby({ type: 'lobby', op: 'start' })} />}
               </div>
-              {playing && progress && <p className="progress">{roundName(progress)}</p>}
-              {you === null && !playing && anyFree && <SeatSign />}
-              {hint && <p>{hint}</p>}
+              {you === null && waitingFor === null && anyFree && <SeatSign />}
+              {(progress || hint) && <p>{playing && progress && <b>{roundName(progress)}</b>}{hint && <span>{hint}</span>}</p>}
             </div>
           </div>
         </>
