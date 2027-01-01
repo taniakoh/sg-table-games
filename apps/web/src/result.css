@@ -156,8 +156,8 @@
   .painted svg { width: 60px; }
   .bill { padding: 5px 14px 7px; border-top-width: 9px; font-size: 14px; }
   .result { grid-template-columns: minmax(0, 1fr) clamp(262px, 85% - 375px, 316px); gap: 14px; }
-  /* Two columns where the bill has room for them */
-  .points { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+  /* Two columns only when four tai leave no height for one, because they cut the names short */
+  .bill:has(.lines > :nth-child(4):last-child) .points { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
   .pays .yours b { font-size: 23px; }
 }
 @media (min-height: 261px) and (max-height: 305px) and (min-width: 664px) {
