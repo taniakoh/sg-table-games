@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { secure } from '../src/chance.js';
-import { addressOf, freeName, isLinkTable, newCode, newTableId, readCode, readName } from '../src/links.js';
+import { addressOf, freeCode, freeName, isLinkTable, newCode, newTableId, readCode, readName } from '../src/links.js';
 
 describe('links and codes', () => {
   it('makes IDs nobody can guess, in the form the server accepts', () => {
@@ -19,6 +19,14 @@ describe('links and codes', () => {
     // Every letter it may use turns up.
     expect(new Set(codes.join('')).size).toBe(24);
     for (const code of codes) expect(readCode(code)).toBe(code);
+  });
+
+  it('draws another code when one is taken, but not for ever', async () => {
+    const taken = ['BBBBBB', 'CCCCCC'];
+    const drawn = [...taken, 'DDDDDD', 'FFFFFF'];
+    expect(await freeCode(async (code) => !taken.includes(code), () => drawn.shift()!)).toBe('DDDDDD');
+    expect(drawn).toEqual(['FFFFFF']);
+    expect(await freeCode(async () => false, () => 'BBBBBB')).toBeNull();
   });
 
   it('reads a code however it is typed', () => {

@@ -31,5 +31,7 @@ jobs:
       # Only this step sees the Cloudflare token. The Discord secrets stay in Cloudflare.
       - run: npm run release
         env:
+          # "on" puts the opening screen for playing by link into the app. Change it together with LINKS in wrangler.jsonc.
+          VITE_LINKS: 'off'
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

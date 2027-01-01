@@ -54,11 +54,12 @@ export class Player {
     return this;
   }
 
-  close() {
+  /** Without a code this looks like a lost connection. The app sends 1000 when somebody leaves the table. */
+  close(code?: number) {
     const ws = this.ws;
     this.ws = null;
     clearInterval(this.pings);
-    ws?.close();
+    ws?.close(code);
   }
 
   get dropped() { return this.ws?.readyState !== WebSocket.OPEN; }

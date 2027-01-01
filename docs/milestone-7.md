@@ -27,7 +27,7 @@ Start this only after milestone 6 has had its group game. It does not depend on 
 3. A friend opens the link, or taps Join table and types the code. They type a name and are in the lobby. Next time their name is already filled in.
 4. From there it is the same game: take a seat, press Start, and bots fill the rest.
 
-If the table has closed, the link says so and offers New table. If it is full of people, it says that too. A code that finds no table says to check it and try again, because a closed table's code and a mistyped one look the same.
+If the table has closed, the link says so and offers New table. If part of the link is missing, it says to ask for the code. A full stop or bracket that a chat app added to the end makes no difference. If it is full of people, it says that too. A code that finds no table says to check it and try again, because a closed table's code and a mistyped one look the same.
 
 The link and the code are the only keys: whoever has either can come in. There is no list of tables, and no way to remove someone. If one gets out, make a new table.
 
@@ -63,13 +63,14 @@ Decide this from the table's ID on the server, before anything else in `join`. A
 
 - `join` carries a `name`, which the server uses only on link tables. Discord names still come only from Discord.
 - The server trims it, removes control and invisible formatting characters, then refuses it unless 1 to 16 characters are left.
+- Someone may come back to a lobby under another name, to put a mistake right. During a game, whoever has a seat keeps the name that everyone knows.
 - If someone at the table has that name, the newcomer becomes "Mei 2", so claims and results are never unclear.
 
 ### Limits
 
 - About 10 new tables a minute from one address, using Cloudflare's rate limiter, which counts separately in each Cloudflare location unless told otherwise. Friends on one Wi-Fi or mobile network can share an address, so do not go much lower.
 - About 10 tries at a code a minute from one address, with the same limiter. Codes are far easier to guess than links, so do not release them without this.
-- At most 12 connections to one link table. Others get a new `table-full` error.
+- At most 12 connections to one link table. Others get a new `table-full` error. Connections that died without a word make way, and a player with a seat can always come back to it.
 - Link and Discord tables share one Worker, so a flood on one could slow or stop both. Watch usage in Cloudflare after release.
 
 ## Client: `apps/web`
@@ -88,6 +89,7 @@ Decide this from the table's ID on the server, before anything else in `join`. A
 Change these in the same commit as the feature they describe:
 
 - **Privacy policy:** it says the game is played inside Discord and identifies you by your Discord ID. Add the typed name, the random ID kept on the device, and that anyone with the link or code can see the table. Say how to clear the ID.
+- **Done already:** the privacy policy says that addresses are counted to limit new tables and tries at a code.
 - **Terms:** they set the minimum age by Discord's rules and rely on Discord's guidelines. Link players need an age and conduct rule that stand on their own.
 
 Nobody with legal training has reviewed either page.
@@ -99,7 +101,19 @@ Each step is its own pull request, and nothing is public until the last one.
 1. **Server:** making tables, codes, who may join, names and limits, with `LINKS` off.
 2. **Client:** the opening screen, joining by code, names, sharing and the closed-table message.
 3. **Phones:** turning the phone, browser bars and link previews.
-4. **Release:** the two pages, READMEs, `LINKS` on, and `VITE_LINKS=on` and `SITE_ADDRESS` (the live address, which turns link previews on) in the deploy workflow. Then play the group game.
+4. **Fixes from the review:** dropped connections, damaged links, leaving, names, pasting a code, and links being switched off again.
+5. **Release:** see below.
+
+### Release steps
+
+1. Finish the two pages, as under Pages above. The opening screen already links to them.
+2. In `deploy.yml`, set `VITE_LINKS` to `on` and add `SITE_ADDRESS` (the live address, which turns link previews on). Both belong to the `npm run release` step only.
+3. In `packages/server/wrangler.jsonc`, set `LINKS` to `on`, in the same commit.
+4. Update the READMEs, which say that links are off.
+5. Merge when nobody is playing, because a deploy restarts live tables.
+6. Do the checks by hand under Tests, then play the group game.
+
+To switch links off again, set both back to `off`. Anyone who then opens an old link is told that the table has closed.
 
 ## Tests
 

@@ -12,7 +12,7 @@ import { Games } from './Games.js';
 import { HandResult } from './HandResult.js';
 import { Leaving, wayBetween, type Screen } from './Leaving.js';
 import { Loading } from './Loading.js';
-import { joinedTable, keepJoined, linkTo, linkedTable, linksOn, myName, myToken } from './link.js';
+import { DAMAGED, joinedTable, keepJoined, linkDamaged, linkTo, linkedTable, linksOn, myName, myToken } from './link.js';
 import { fillOnTap, fillScreen, giveScreenBack } from './phone.js';
 import { tableName } from './tableName.js';
 import { Lobby } from './Lobby.js';
@@ -29,7 +29,7 @@ export function App() {
   return linksOn && !atNamedTable ? <ByLink /> : <InBrowser />;
 }
 
-/** For development */
+/** For development. It is also what a published build without links shows to anyone who opens it outside Discord. */
 function InBrowser() {
   const [session] = useState(browserSession);
   return <Game session={session} />;
@@ -40,7 +40,7 @@ function ByLink() {
   /** Straight back in after a reload. Anyone else says who they are first. */
   const here = () => {
     const linked = linkedTable();
-    return { linked, session: linked && linked === joinedTable() ? sessionAt(linked, myName()) : null, refused: null as string | null };
+    return { linked, session: linked && linked === joinedTable() ? sessionAt(linked, myName()) : null, refused: linkDamaged() ? DAMAGED : null };
   };
   const [{ linked, session, refused }, setPlace] = useState(here);
   useEffect(() => {
@@ -127,6 +127,8 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function Game({ session, exit, turnedAway }: { session: Session; exit?: () => void; turnedAway?: (code: ErrorCode) => void }) {
   const { current, status, error, refused, waiting, playedForYou, act, lobby } = useTable(session);
 
+  /** Without `turnedAway` they stay here, so this is where they are told. */
+  const problem = error ?? (turnedAway ? null : refused);
   const game = current?.game ?? null;
   const changes = useChanges(current, status === 'live');
   const [places] = useState(tablePlaces);
@@ -205,14 +207,14 @@ function Game({ session, exit, turnedAway }: { session: Session; exit?: () => vo
   return (
     <main>
       <p role="status" className={status === 'lost' ? 'lost' : undefined}>
-        {status === 'lost' ? <Loading>Connection lost. Reconnecting</Loading> : error ? ERRORS[error] : playedForYou && 'A bot played for you while you were away'}
+        {status === 'lost' ? <Loading>Connection lost. Reconnecting</Loading> : problem ? ERRORS[problem] : playedForYou && 'A bot played for you while you were away'}
       </p>
       {/* Always on the page, because screen readers only announce changes to something already there. */}
       <p className="announcement" aria-live="polite">
         {status === 'live' && current?.game && `${opening === 'dice' ? `${rollText(current.table, current.game)} ` : ''}${announcement(current.table, current.game)}`}
       </p>
       <p className="announcement" aria-live="polite">{news}</p>
-      {!current && status === 'joining' && !error && <Loading>Joining the table</Loading>}
+      {!current && status === 'joining' && !problem && <Loading>Joining the table</Loading>}
       {/* Shows the last known table while reconnecting, with every button off. */}
       <fieldset ref={screens} disabled={status !== 'live'}>
         {screen === 'games' && <Games openMahjong={() => setRoom('lobby')} />}

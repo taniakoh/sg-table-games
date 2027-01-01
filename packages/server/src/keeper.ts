@@ -111,9 +111,9 @@ export const namesBesides = (table: Saved, playerId: string): string[] =>
   [...table.people.map((p) => p.player), ...table.seats.flatMap((s) => s?.player ?? [])]
     .filter((p) => p.playerId !== playerId).map((p) => p.name);
 
-/** The name somebody already goes by at this table */
+/** The name somebody with a seat, or waiting for one, goes by in the game under way. In the lobby a name can still change. */
 export const nameOf = (table: Saved, playerId: string): string | null =>
-  [...table.seats.flatMap((s) => s?.player ?? []), ...table.people.map((p) => p.player)].find((p) => p.playerId === playerId)?.name ?? null;
+  (table.state && table.seats.flatMap((s) => [s?.player ?? [], s?.next ?? []].flat()).find((p) => p.playerId === playerId)?.name) ?? null;
 
 export function seatOf(table: Saved, player: Identity): Seat | null {
   const i = table.seats.findIndex((s) => s?.player?.playerId === player.playerId);
@@ -283,6 +283,9 @@ class Keeper {
     const known = t.people.find((p) => p.player.playerId === player.playerId);
     if (known) Object.assign(known, { player, leftAt: null, exited: false });
     else t.people.push({ player, leftAt: null });
+    // They may have put their name right. During a game it stays as it was.
+    const seat = t.state ? null : this.seatOf(player);
+    if (seat !== null) t.seats[seat]!.player = player;
     if (t.emptySince === null) return;
     // Start the clock again where it stopped.
     const stopped = this.now - t.emptySince;

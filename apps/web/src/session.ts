@@ -17,7 +17,7 @@ const params = new URLSearchParams(location.search);
 export const inDiscord = params.has('frame_id') && params.has('instance_id');
 
 /** Development only: a named table that needs no code, such as ?table=main */
-export const atNamedTable = params.has('table') && !isLinkTable(params.get('table')!);
+export const atNamedTable = import.meta.env.DEV && !!params.get('table') && !isLinkTable(params.get('table')!);
 
 /** In a browser, for development: tabs with the same ?table= share a table, and sessionStorage keeps each tab a separate player. */
 export function browserSession(): Session {

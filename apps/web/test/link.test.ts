@@ -21,6 +21,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 it('is off in a published build unless it is switched on', async () => {
   vi.stubEnv('DEV', false);
+  vi.stubEnv('VITE_LINKS', '');
   await open();
   expect(link.linksOn).toBe(false);
   vi.stubEnv('VITE_LINKS', 'on');
@@ -33,6 +34,23 @@ it('knows a link to a table from any other address', () => {
   for (const search of ['', '?table=', '?table=main', '?web-x']) {
     at(search);
     expect(link.linkedTable()).toBeNull();
+  }
+});
+
+it('opens a link that a chat app added something to, and knows when part of one is missing', () => {
+  for (const extra of ['', '.', ')', ').', '%0A', '%20see%20you', '*', '_']) {
+    at(`?table=${ID}${extra}`);
+    expect(link.linkedTable(), extra).toBe(ID);
+    expect(link.linkDamaged(), extra).toBe(false);
+  }
+  for (const id of ['w', 'we', 'web-', ID.slice(0, -1), `${ID.slice(0, 9)}.${ID.slice(10)}`, 'x' + ID]) {
+    at(`?table=${id}`);
+    expect(link.linkedTable(), id).toBeNull();
+    expect(link.linkDamaged(), id).toBe(true);
+  }
+  for (const search of ['', '?table=', '?fbclid=x']) {
+    at(search);
+    expect(link.linkDamaged(), search).toBe(false);
   }
 });
 

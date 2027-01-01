@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { DEFAULT_RULES } from '@sg-table-games/mahjong';
-import { CodeTiles, codeIn } from '../src/CodeTiles.js';
+import { CodeTiles, codeAfter, codeIn } from '../src/CodeTiles.js';
 import { Door } from '../src/Door.js';
 import { Lobby } from '../src/Lobby.js';
 
@@ -21,6 +21,9 @@ describe('the opening screen', () => {
     expect(door('web-x')).toContain('Join Table');
     expect(door('web-x')).not.toContain('New Table');
   });
+  it('leads to the privacy policy and the terms', () => {
+    for (const linked of ['web-x', null]) for (const page of ['/privacy', '/terms']) expect(door(linked)).toContain(`href="${page}"`);
+  });
   it('says why you were turned away, and offers a new table', () => {
     for (const linked of ['web-x', null]) {
       expect(door(linked, 'This table is full.')).toContain('This table is full.');
@@ -35,6 +38,17 @@ describe('typing a code', () => {
     expect(codeIn('k7')).toBe('k7');
     expect(codeIn('k7m-')).toBe('k7m');
     expect(codeIn('--')).toBe('');
+  });
+  it('puts a pasted code in place of a wrong one', () => {
+    for (const pasted of ['k7m4px', 'K7M-4PX', ' k7m 4px\n', 'Play mahjong with me! Table code: K7M-4PX\nhttps://x/?table=web-abc-def']) {
+      for (const before of ['', 'b', 'bcdfgh']) expect(codeAfter(before, before + pasted).toUpperCase(), before + pasted).toBe('K7M4PX');
+    }
+  });
+  it('still takes one letter at a time, and half a code', () => {
+    expect(codeAfter('k7', 'k7m')).toBe('k7m');
+    expect(codeAfter('k7m', 'k7m4px')).toBe('k7m4px');
+    expect(codeAfter('k7m', 'k7')).toBe('k7');
+    expect(codeAfter('k7m4px', 'k7m4pxb')).toBe('k7m4px');
   });
   it('turns up a tile for each letter and points at the next', () => {
     const tiles = (code: string) => renderToStaticMarkup(createElement(CodeTiles, { ref: null, code, wrong: false, change: () => {} }));
