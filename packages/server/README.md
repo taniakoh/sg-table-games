@@ -98,8 +98,8 @@ Both answer 404 if there is no such table or `LINKS` is off, and 429 after 10 re
 
 - After a game, anyone with a seat can play again, not only the host.
 - Nobody waits for a player to press Ready while a bot is playing for them.
-- The next hand starts when every person is ready, or after 30 seconds.
-- `show` works after every hand. Once every person playing has agreed, all four hands are sent, `ready` is cleared and at least `look` is left on the clock, which never gets shorter. This comes before starting the next hand when both become due, such as when the last person to agree drops out. `agreed` in the seat's details is cleared by the next hand.
+- The next hand starts when every person is ready, or 30 seconds after the first of them is. Until somebody presses Ready there is no clock, and it stops if nobody is ready any more, such as when that player leaves.
+- `show` works after every hand. Once every person playing has agreed, all four hands are sent, and `ready` is cleared, which stops the clock until somebody presses Ready again. This comes before starting the next hand when both become due, such as when the last person to agree drops out. `agreed` in the seat's details is cleared by the next hand.
 - The first move of a game gets `opening` extra time, so the dice and the deal cost the dealer nothing. The first move of a later hand gets `deal`, which is shorter. A person may still move at once, and a hand that ends while it is dealt gets neither.
 - Kongs on your own turn get the same pause as discards, since a delay there would also reveal that somebody can claim.
 - While a claim is open, only the player who answered is sent an update.

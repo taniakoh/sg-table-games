@@ -21,7 +21,6 @@ describe('the opening of a hand', () => {
 
   it('gives the first move of a later hand its own, shorter time', () => {
     const people = played(new MadeUpTable(), 4);
-    expect(left(people[0])).toBe(TIMINGS.ready);
     for (const g of people) g.lobby('ready');
     expect(people[0].game).toMatchObject({ handNumber: 1, phase: 'turn' });
     expect(left(people[0])).toBe(TIMINGS.deal + TIMINGS.turn);
@@ -37,6 +36,51 @@ describe('the opening of a hand', () => {
     expect(me.game.version).toBe(version);
     at.pass(1);
     expect(me.game.version).toBeGreaterThan(version);
+  });
+});
+
+describe('the clock between hands', () => {
+  it('starts when the first person is ready, and not again for the next', () => {
+    const at = new MadeUpTable();
+    const people = played(at, 3);
+    const [a, b, c] = people;
+    at.pass(10 * TIMINGS.ready);
+    for (const g of people) {
+      expect(g.latest!.deadline).toBeNull();
+      expect(g.game).toMatchObject({ handNumber: 0, phase: 'hand-over' });
+    }
+    a.lobby('ready');
+    expect(left(c)).toBe(TIMINGS.ready);
+    at.pass(10_000);
+    b.lobby('ready');
+    a.lobby('ready');
+    expect(left(c)).toBe(TIMINGS.ready - 10_000);
+    at.pass(TIMINGS.ready - 10_001);
+    expect(c.game.handNumber).toBe(0);
+    at.pass(1);
+    expect(c.game.handNumber).toBe(1);
+  });
+
+  it('stops if the only one who was ready leaves', () => {
+    const at = new MadeUpTable();
+    const [a, b, c] = played(at, 3);
+    a.lobby('ready');
+    a.lobby('leave');
+    expect(b.latest!.deadline).toBeNull();
+    at.pass(2 * TIMINGS.ready);
+    expect(b.game.handNumber).toBe(0);
+    b.lobby('ready');
+    expect(left(c)).toBe(TIMINGS.ready);
+  });
+
+  it('still waits after a restart', () => {
+    const at = new MadeUpTable();
+    const people = played(at, 2);
+    at.restart();
+    for (const g of people) g.join();
+    at.pass(2 * TIMINGS.ready);
+    expect(people[0].latest!.deadline).toBeNull();
+    expect(people[0].game.handNumber).toBe(0);
   });
 });
 
@@ -70,7 +114,7 @@ describe('claims', () => {
 });
 
 describe('timers', () => {
-  it('play on for people who do nothing, and start the next hand without them', () => {
+  it('play on for people who do nothing, and start the next hand without them once somebody is ready', () => {
     const at = new MadeUpTable();
     const { guests: [me], mover } = four(at);
     const { version } = mover.game;
@@ -78,7 +122,10 @@ describe('timers', () => {
     expect(mover.game.version).toBe(version);
     at.pass(1);
     expect(mover.game.version).toBeGreaterThan(version);
-    at.until(() => me.game.handNumber > 0, 'the second hand');
+    at.until(() => me.game.phase === 'hand-over', 'the end of the hand');
+    me.lobby('ready');
+    at.pass(TIMINGS.ready);
+    expect(me.game.handNumber).toBe(1);
     expect(me.log.filter((m) => m.type === 'error')).toEqual([]);
   });
 

@@ -35,7 +35,7 @@ describe('showing everyone\'s hands', () => {
 
     b.lobby('ready');
     expect(a.table.seats[1].ready).toBe(true);
-    const { deadline } = a.latest!;
+    expect(a.latest!.deadline).not.toBeNull();
     a.show();
     for (const g of people) {
       expect(g.game.seats.map((s) => s.hand)).toEqual(people.map((q, i) => q.game.seats[i].hand));
@@ -43,8 +43,8 @@ describe('showing everyone\'s hands', () => {
       expect(g.game.seats.flatMap((s) => s.melds).every((m) => m.tiles.length > 2)).toBe(true);
       expect(agreed(g)).toEqual(ALL);
       expect(g.table.seats.some((s) => s.ready)).toBe(false);
-      // There was more time left than anyone needs to look.
-      expect(g.latest!.deadline).toBe(deadline);
+      // Nobody is ready any more, so there is all the time they want to look.
+      expect(g.latest!.deadline).toBeNull();
     }
     expect(visitor.latest!.game).toBeNull();
 
@@ -109,24 +109,25 @@ describe('showing everyone\'s hands', () => {
   });
 });
 
-describe('when time is short', () => {
-  it('leaves time to look once all agree, and shows nothing if they never do', () => {
-    const LOOK = 40_000;
-    const at = new MadeUpTable({ look: LOOK });
+describe('the clock', () => {
+  it('starts afresh once hands are shown and somebody is ready, and shows nothing if it runs out first', () => {
+    const at = new MadeUpTable();
     const [a, b] = played(at, 2);
+    a.lobby('ready');
     at.pass(10_000);
     a.show();
     b.show();
     expect(a.open).toEqual(ALL);
-    expect(left(b)).toBe(LOOK);
-    at.pass(LOOK - 1);
+    at.pass(2 * TIMINGS.ready);
     expect(a.game.handNumber).toBe(0);
-    at.pass(1);
+    b.lobby('ready');
+    expect(left(a)).toBe(TIMINGS.ready);
+    at.pass(TIMINGS.ready);
     expect(a.game.handNumber).toBe(1);
 
     playHand(at, [a, b]);
     a.show();
-    expect(left(a)).toBeLessThanOrEqual(TIMINGS.ready);
+    a.lobby('ready');
     at.pass(TIMINGS.ready);
     expect(b.game.handNumber).toBe(2);
     expect(agreed(b)).toEqual(NONE);

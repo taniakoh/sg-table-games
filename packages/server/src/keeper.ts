@@ -344,6 +344,7 @@ class Keeper {
       if (stage !== 'round-over') return this.reject('not-now');
       t.seats[seat]!.ready = true;
       if (this.allReady()) return this.nextRound();
+      this.timeNextRound();
       return this.sendViews();
     }
 
@@ -442,6 +443,7 @@ class Keeper {
 
   private giveToBot(player: Identity, seat: Seat) {
     this.t.seats[seat] = { player: null, ready: false, recent: [], left: player.name };
+    this.timeNextRound();
   }
 
   /** Ends a game that nobody has a seat in or is waiting to join. Someone who dropped still has theirs. */
@@ -470,7 +472,7 @@ class Keeper {
 
   /**
    * Shows everyone's hands once every person has agreed. A bot agrees, also for someone it is playing for. This clears
-   * Ready and leaves enough time to look, and can happen only once a round.
+   * Ready, which stops the clock so that there is time to look, and can happen only once a round.
    */
   private showIfAgreed() {
     const { t } = this;
@@ -480,7 +482,14 @@ class Keeper {
     if (!people.length || !people.every((s) => s!.agreed)) return;
     t.shown = true;
     for (const s of t.seats) Object.assign(s!, { ready: false, agreed: true });
-    if (t.deadline !== null) t.deadline = Math.max(t.deadline, this.now + this.timings.look);
+    this.timeNextRound();
+  }
+
+  /** Between rounds the clock runs only while somebody is ready. More people getting ready does not start it again. */
+  private timeNextRound() {
+    const { t } = this;
+    if (!t.state || game.stage(t.state) !== 'round-over') return;
+    t.deadline = t.seats.some((s) => s!.ready) ? t.deadline ?? this.now + this.timings.ready : null;
   }
 
   private nextRound() {
@@ -533,7 +542,8 @@ class Keeper {
     const from = shownAt + (opening ? timings[opening] : 0);
     t.opensAt = from;
     t.oldestVersion = game.versionOf(step.state);
-    t.deadline = limit === null ? null : from + limit;
+    // After a round the clock waits for the first person to be ready.
+    t.deadline = limit === null || game.stage(step.state) === 'round-over' ? null : from + limit;
     t.botAt = this.waiting('bot').length ? from + this.chance.between(timings.bot) : null;
     t.held = pause ? { at: shownAt, events: step.events } : null;
     t.shown = false;

@@ -163,13 +163,17 @@ The game needs four screens, and nobody should have to type anything to start pl
 - **Tai so far:** a set, flower or animal on the table that is worth tai by itself says so when it lands, for everyone to see. Your own total stays beside your points. A concealed gang tells the others nothing.
 - **Instant payouts:** the points float up at whoever gets them and whoever pays.
 
+### Between hands
+
+The result stays up until somebody presses Ready. The others then have 30 seconds, and the next hand starts when everyone is ready or the time runs out. If nobody is ready any more, the clock stops.
+
 ### Showing hands
 
 After every hand, players may agree to show their tiles. Once everyone has, all four hands are shown, including concealed gangs.
 
 - **Agreeing:** it is separate from Ready, and can be taken back until everyone has agreed. Everyone sees who has. Bots always agree, also for someone whose seat they are playing.
 - **Not agreeing:** nobody has to say no. If everyone is ready, or time runs out, the next hand starts and nothing is shown.
-- **Time to look:** once the hands are shown, Ready is cleared and at least 20 seconds are left. After the last hand there is no clock.
+- **Time to look:** once the hands are shown, Ready is cleared and the clock stops until somebody presses Ready again. After the last hand there is no clock.
 - **What is shown:** the winner first, or the dealer after a drawn hand, then playing order. Points do not change, and the wall is never shown.
 
 ### Phone layout
