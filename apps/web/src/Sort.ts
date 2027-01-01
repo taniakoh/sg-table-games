@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { PlayerView, Tile } from '@sg-table-games/mahjong';
 import type { Changes } from './changes.js';
 import { SLIDE } from './fly.js';
+import type { TablePlaces } from './places.js';
 
 /** Milliseconds */
 const SORT_TIME = 300;
@@ -29,34 +30,25 @@ export function newSort(was: PlayerView, now: PlayerView): { stay: Tile[]; cross
   return { stay, crosses };
 }
 
-interface Place { x: number; y: number }
-
 /** Slides the tiles in your hand to their new places whenever it changes: apart for a new tile, and closed up once some have left. */
-export function useSorting(board: RefObject<HTMLElement | null>, game: PlayerView, changes: Changes) {
-  /** Where each of your tiles lay before this change, in a hand this wide */
-  const known = useRef<{ places: Map<Tile, Place>; width: number } | null>(null);
+export function useSorting(places: TablePlaces, game: PlayerView, changes: Changes) {
   const sliding = useRef<Animation[]>([]);
 
   useLayoutEffect(() => {
-    const was = known.current;
-    const row = board.current!.querySelector<HTMLElement>('.hand')!;
-    const buttons = [...row.querySelectorAll<HTMLElement>(':scope > button')];
-    // Where they lie in the layout, which a tile that is still sliding does not change
-    const places = new Map(yours(game).map((t, i) => [t, { x: buttons[i].offsetLeft, y: buttons[i].offsetTop }]));
-    const width = row.offsetWidth;
-    known.current = { places, width };
-
+    const was = places.before(changes);
+    const { hand, handWidth } = places.measure(game, changes);
     const sort = changes.before && newSort(changes.before, game);
     if (!was || !sort) return;
     // Your hand has changed again, so the last slide is over at once.
     sliding.current.forEach((a) => a.cancel());
     sliding.current = [];
     // The floating window shows no tiles, and a screen that was turned has moved them all.
-    if (!width || width !== was.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!handWidth || handWidth !== was.handWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const buttons = places.held('near');
     yours(game).forEach((tile, i) => {
-      const from = was.places.get(tile);
+      const from = was.hand.get(tile);
       if (!from) return;
-      const to = places.get(tile)!;
+      const to = hand.get(tile)!;
       const el = buttons[i];
       const x = from.x - to.x, y = from.y - to.y;
       // Added to the lift of a picked tile, so that neither stops the other
@@ -69,7 +61,7 @@ export function useSorting(board: RefObject<HTMLElement | null>, game: PlayerVie
         { transform: 'translateY(0)', zIndex: 2 },
       ], 'linear');
     });
-  }, [board, game, changes]);
+  }, [places, game, changes]);
 
   useEffect(() => () => sliding.current.forEach((a) => a.cancel()), []);
 }

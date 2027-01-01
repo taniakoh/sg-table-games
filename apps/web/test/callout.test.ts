@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { SEATS, apply, botAction, createGame, kindOf, viewFor, type PlayerView } from '@sg-table-games/mahjong';
-import { startOf, type Spots } from '../src/Callout.js';
+import { startOf } from '../src/Callout.js';
 import { found } from '../src/changes.js';
+import type { Spots } from '../src/places.js';
 import { between, screen } from './watch.js';
 
 /** What someone who was there for both views is shown */
@@ -67,16 +68,13 @@ it('calls out a hu once, with the tile that won', () => {
 
 it('starts from the discard, or from the hand that held the tile', () => {
   const spot = (name: string) => name as unknown as DOMRect;
-  const spots: Spots = { discard: spot('discard'), hand: ['a', 'b', 'c', 'd'].map(spot), right: spot('right'), far: spot('far'), left: spot('left') };
-  const was = view([], { drawn: 8 });
-  was.seats[0].hand = [30, 8, 126, 9];
+  const spots: Spots = { discard: spot('discard'), hand: new Map([9, 30, 126, 8].map((t) => [t, { at: spot(`your ${t}`), x: 0, y: 0 }])), handWidth: 100, right: spot('right'), far: spot('far'), left: spot('left') };
   const call = { type: 'gang', tiles: [124, 125, 127, 126], last: 3, claimed: false } as const;
-  expect(startOf({ ...call, tiles: [...call.tiles], seat: 1, claimed: true }, was, spots)).toBe('discard');
-  expect([1, 2, 3].map((seat) => startOf({ ...call, tiles: [null, null, null, null], seat: seat as 1 }, was, spots))).toEqual(['right', 'far', 'left']);
-  expect(startOf({ seat: 0, type: 'hu', tiles: [40], last: 0, claimed: true, robbed: 2 }, was, spots)).toBe('far');
-  // Your hand shows 9, 30, 126 and then 8, which you just drew.
-  expect(startOf({ ...call, tiles: [...call.tiles], seat: 0 }, was, spots)).toBe('c');
-  expect(startOf({ ...call, tiles: [9, 10, 11, 8], seat: 0 }, was, spots)).toBe('d');
+  expect(startOf({ ...call, tiles: [...call.tiles], seat: 1, claimed: true }, 0, spots)).toBe('discard');
+  expect([1, 2, 3].map((seat) => startOf({ ...call, tiles: [null, null, null, null], seat: seat as 1 }, 0, spots))).toEqual(['right', 'far', 'left']);
+  expect(startOf({ seat: 0, type: 'hu', tiles: [40], last: 0, claimed: true, robbed: 2 }, 0, spots)).toBe('far');
+  expect(startOf({ ...call, tiles: [...call.tiles], seat: 0 }, 0, spots)).toBe('your 126');
+  expect(startOf({ ...call, tiles: [9, 10, 11, 8], seat: 0 }, 0, spots)).toBe('your 8');
 });
 
 it('fits every set made in real games, from all four seats', () => {

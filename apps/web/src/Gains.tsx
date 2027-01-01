@@ -4,6 +4,7 @@ import { PLACE } from './Bonus.js';
 import { found, type Changes } from './changes.js';
 import { sparkle } from './land.js';
 import { shortLine } from './names.js';
+import { sideOf, type TablePlaces } from './places.js';
 import { play } from './sound.js';
 import './gains.css';
 
@@ -33,14 +34,10 @@ export const gainNames = (names: string[]) =>
 export const gainNews = (changes: Changes, you: Seat): string => gainsOf(changes).filter((g) => g.seat === you).map((g) =>
   g.type === 'tai' ? `${gainNames(g.names)}, ${g.tai} tai.` : `You ${g.change > 0 ? 'get' : 'pay'} ${Math.abs(g.change)} points.`).join(' ');
 
-/** Where each player sits, in the order they play from you */
-const PLACES = ['near', 'right', 'far', 'left'] as const;
-
-function spotOf(gain: Gain, you: Seat): Element | null {
-  const place = PLACES[(gain.seat - you + 4) % 4];
-  if (gain.type === 'points') return document.querySelector(`.player.${place} .portrait`);
-  if ('tile' in gain.at) return document.querySelector(`[data-bonus='${gain.at.tile}']`);
-  return document.querySelector(place === 'near' ? '.mine > .shown' : `.player.${place} .shown`)?.children[gain.at.meld] ?? null;
+function spotOf(gain: Gain, you: Seat, places: TablePlaces): HTMLElement | null {
+  const side = sideOf(gain.seat, you);
+  if (gain.type === 'points') return places.portrait(side);
+  return 'tile' in gain.at ? places.bonus(gain.at.tile) : places.set(side, gain.at.meld);
 }
 
 export interface Box { left: number; right: number; top: number; bottom: number }
@@ -64,10 +61,10 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const waitOf = (gain: Gain) =>
   gain.type === 'points' ? (gain.change < 0 ? PAY_AT : GAIN_AT) : 'tile' in gain.at && !still() ? PLACE.time * PLACE.lands : 0;
 
-interface Props { game: PlayerView; /** What has not been shown yet */ queued: Gain[]; /** A call or the deal is still over the table */ hold: boolean; /** They are on the screen now */ taken: () => void }
+interface Props { game: PlayerView; places: TablePlaces; /** What has not been shown yet */ queued: Gain[]; /** A call or the deal is still over the table */ hold: boolean; /** They are on the screen now */ taken: () => void }
 
 /** Shows what is queued as soon as nothing covers the table. The words let every tap through, so nobody has to wait for them. */
-export function Gains({ game, queued, hold, taken }: Props) {
+export function Gains({ game, places, queued, hold, taken }: Props) {
   const [showing, setShowing] = useState<{ key: number; gain: Gain }[]>([]);
   const next = useRef(0);
   useLayoutEffect(() => {
@@ -79,13 +76,13 @@ export function Gains({ game, queued, hold, taken }: Props) {
   return (
     <div className="gains" aria-hidden="true">
       {showing.map(({ key, gain }) => (
-        <Words key={key} gain={gain} you={game.you} done={() => setShowing((old) => old.filter((g) => g.key !== key))} />
+        <Words key={key} gain={gain} you={game.you} places={places} done={() => setShowing((old) => old.filter((g) => g.key !== key))} />
       ))}
     </div>
   );
 }
 
-function Words({ gain, you, done }: { gain: Gain; you: Seat; done: () => void }) {
+function Words({ gain, you, places, done }: { gain: Gain; you: Seat; places: TablePlaces; done: () => void }) {
   const finish = useRef(done);
   finish.current = done;
   const el = useRef<HTMLParagraphElement>(null);
@@ -94,7 +91,7 @@ function Words({ gain, you, done }: { gain: Gain; you: Seat; done: () => void })
   useEffect(() => {
     let end = 0;
     const start = setTimeout(() => {
-      const spot = spotOf(gain, you);
+      const spot = spotOf(gain, you, places);
       const box = spot?.getBoundingClientRect();
       // The floating window shows neither tiles nor players.
       if (!spot || !box?.width) return finish.current();
