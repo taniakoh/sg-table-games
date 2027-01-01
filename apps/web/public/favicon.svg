@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The Hong Zhong tile from the opening screen, with thicker lines. Every edge is on a multiple of 4, so that it stays sharp at 16 px. -->
+  <rect x="4" width="56" height="64" rx="11" fill="#17231f"/>
+  <rect x="8" y="4" width="48" height="56" rx="7" fill="#1f6350"/>
+  <rect x="8" y="4" width="48" height="48" rx="7" fill="#eef6f1"/>
+  <path d="M16 20h32v16H16zM32 12v32" fill="none" stroke="#cf3a22" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
