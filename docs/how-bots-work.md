@@ -16,7 +16,52 @@ The examples leave out tai, flowers, chi and pong. Our real bots handle all of t
 
 ## 1. Count how far you are from winning
 
-You can look at your tiles and tell that you are close. A computer needs a number.
+You can look at your tiles and tell that you are close. A computer needs a number. Programmers call that number **shanten**.
+
+Shanten is how many more good tiles you need before you are waiting to hu. It works like a countdown, so a smaller number is better.
+
+| Shanten | Meaning |
+| --- | --- |
+| 2 | You need two good tiles before you are waiting to hu |
+| 1 | You need one good tile before you are waiting to hu |
+| 0 | You are waiting to hu. The next right tile wins |
+| -1 | You have won |
+
+### Count it by hand
+
+To hu you need 4 sets and a pair. Take this hand:
+
+🀇🀈🀉 🀑🀒 🀕🀖🀗 🀞🀞🀞 🀡🀡
+
+1. Find the sets. 🀇🀈🀉, 🀕🀖🀗 and 🀞🀞🀞 make 3 sets.
+2. Find the pair. 🀡🀡 is a pair.
+3. Look at what is left. 🀑🀒 is almost a set. It needs 🀐 or 🀓.
+4. Ask whether you are already waiting. Drawing 🀐 or 🀓 gives you 4 sets and a pair, so you are.
+
+You need no more good tiles to get to waiting, so this hand is 0 shanten.
+
+Now change one 🀡 to 🀃:
+
+🀇🀈🀉 🀑🀒 🀕🀖🀗 🀞🀞🀞 🀡 🀃
+
+Drawing 🀐 gives you a 4th set, but you still can't hu without a pair. You need one good tile first, such as another 🀡. Then you throw 🀃 and you are waiting. This hand is 1 shanten.
+
+### Try it yourself
+
+What is the shanten of this hand?
+
+🀌🀍🀎 🀐🀐🀐 🀙🀚🀛 🀝🀞 🀁 🀆
+
+<details>
+<summary>Answer</summary>
+
+It is 1 shanten. You have 3 sets, and 🀝🀞 is almost a set, but you have no pair. Draw another 🀁 and you have a pair. Throw 🀆, and you are waiting for 🀜 or 🀟.
+
+</details>
+
+### How the code counts
+
+The code gets the same number by subtracting.
 
 ![A hand of 13 tiles is sorted into three sets, half a set and a pair while the number drops from 8 to 0](bots/count.gif)
 
@@ -26,16 +71,7 @@ Start at 8, then take off:
 - 1 for each half-made set, which is two tiles that need a third
 - 1 for a pair
 
-The hand in the GIF gives 8 − 2 − 2 − 2 − 1 − 1 = 0.
-
-| Number | Meaning |
-| --- | --- |
-| 2 | You need two good tiles before you are waiting to hu |
-| 1 | You need one good tile before you are waiting to hu |
-| 0 | You are waiting to hu. The next right tile wins |
-| -1 | You have won |
-
-A smaller number is better. Programmers call it **shanten**.
+The hand in the GIF gives 8 − 2 − 2 − 2 − 1 − 1 = 0. The practice hand gives 8 − 2 − 2 − 2 − 1 = 1.
 
 You can often split the same tiles in more than one way. 2-3-4-4 can be a set (2-3-4) and a loose 4. It can also be half a set (2-3) and a pair (4-4). The code tries every split and keeps the smallest number.
 
@@ -69,6 +105,30 @@ function chooseThrow(hand) {
 Step 3 has no line of its own. `without` makes a copy, so the real hand never changes.
 
 If two throws give the same number, the bot throws the tile with the least around it. A lone wind goes before a 5 that sits next to a 6.
+
+### Try it yourself
+
+You have 14 tiles. Which one do you throw, and what is the shanten after that?
+
+🀇🀈🀉 🀑🀒 🀖🀗🀘 🀜🀝🀞 🀀🀀 🀂
+
+<details>
+<summary>Answer</summary>
+
+Throw 🀂. Then you have 3 sets, a pair and 🀑🀒. You are waiting for 🀐 or 🀓, so the hand is 0 shanten.
+
+| Throw | What happens | Shanten after |
+| --- | --- | --- |
+| 🀂 | Nothing breaks | 0 |
+| 🀒 | You no longer have a start on the 4th set | 1 |
+| 🀀 | The pair breaks | 1 |
+| 🀈 | A full set breaks | 1 |
+
+</details>
+
+### What this method is called
+
+Shanten and **greedy** are two different things. Shanten is the number. Greedy is how the bot uses it. A greedy bot takes the throw that looks best now and does not plan further ahead.
 
 This is a **rule-based** bot, also called a **heuristic** bot. A heuristic is a rule of thumb. Here the rule is "throw the tile that hurts the hand least". A person wrote that rule and the computer follows it.
 
