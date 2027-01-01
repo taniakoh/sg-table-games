@@ -36,6 +36,10 @@ export interface TablePlaces {
   /** The sign in the middle */
   sign: () => HTMLElement | null;
   portrait: (side: Side) => HTMLElement | null;
+  /** The label with someone's points */
+  points: (side: Side) => HTMLElement | null;
+  /** Your tai so far, once you have some */
+  tai: () => HTMLElement | null;
   /** The tiles someone holds, from left to right as they are drawn. Yours are your hand. */
   held: (side: Side) => HTMLElement[];
   /** The last of the tiles that somebody else holds */
@@ -73,6 +77,8 @@ export function tablePlaces(): TablePlaces {
     marble: () => find('.slab'),
     sign: () => find('.top > .plate'),
     portrait: (side) => find(`.player.${side} .portrait`),
+    points: (side) => find(`.player.${side} .under b`),
+    tai: () => find('.player.near .so-far'),
     // While your new tile flies in, its copy is in a .hand of its own.
     held: (side) => all(side === 'near' ? '.hand:not(.drawing) > button' : `.player.${side} .rack .tile`),
     lastHeld: (side) => find(`.player.${side} .rack .tile:last-child`),

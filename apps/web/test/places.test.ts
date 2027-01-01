@@ -66,10 +66,11 @@ it('finds every place in real hands, from all four seats', () => {
       if (newest !== null) seen.add(now.claimable ? 'tile to claim' : 'discard');
       expect(label(places.drawn())).toBe(now.drawn === null ? null : `${tileName(now.drawn)}, just drawn`);
 
-      for (const { seat, handCount, melds, bonus } of now.seats) {
+      for (const { seat, handCount, melds, bonus, points, tai } of now.seats) {
         const side = sideOf(seat, now.you);
         const name = playerName(table(now.you), seat);
         expect(label(places.playerAround(places.portrait(side)!))).toBe(name);
+        expect(label(places.points(side))).toBe(`${points} points`);
         expect(places.held(side)).toHaveLength(handCount);
         if (side !== 'near') {
           expect(label(places.playerAround(places.lastHeld(side)!))).toBe(name);
@@ -83,6 +84,7 @@ it('finds every place in real hands, from all four seats', () => {
           seen.add(`${side} set`);
         });
         expect(places.set(side, melds.length)).toBeNull();
+        if (side === 'near') expect(places.tai()?.textContent ?? '0 tai').toBe(`${tai.reduce((n, l) => n + l.tai, 0)} tai`);
         for (const t of bonus) {
           expect(label(places.bonus(t)!.firstElementChild)).toBe(tileName(t));
           expect(label(places.playerAround(places.bonus(t)!))).toBe(side === 'near' ? null : name);
@@ -103,8 +105,8 @@ it('ignores the fading picture of a table that has gone', () => {
   see(now);
   const bonus = now.seats[now.you].bonus[0];
   const everything = () => [
-    places.table.current, places.middle(), places.marble(), places.sign(), places.discard(), places.drawn(), places.bonus(bonus),
-    ...SIDES.flatMap((s) => [places.portrait(s), places.set(s, 0), ...places.held(s)]),
+    places.table.current, places.middle(), places.marble(), places.sign(), places.discard(), places.drawn(), places.bonus(bonus), places.tai(),
+    ...SIDES.flatMap((s) => [places.portrait(s), places.points(s), places.set(s, 0), ...places.held(s)]),
     ...(['right', 'far', 'left'] as const).map((s) => places.lastHeld(s)),
   ].filter((el) => el !== null);
   const before = everything();

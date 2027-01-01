@@ -45,6 +45,12 @@ describe('the discard tip', () => {
   });
 });
 
+it("shows everyone's points by their name", () => {
+  const points = [1240, 980, -60, 1840];
+  const page = show({ ...yours, seats: yours.seats.map((s, i) => ({ ...s, points: points[i] })) as PlayerView['seats'] }, 20_000);
+  for (const p of points) expect(page).toContain(`aria-label="${p} points"`);
+});
+
 it('says nothing new when your move has only just left', () => {
   const page = show(later, 10_000, true);
   expect(page).toContain('Your turn');
