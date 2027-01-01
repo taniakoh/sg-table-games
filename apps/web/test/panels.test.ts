@@ -12,7 +12,7 @@ import { setSound } from '../src/sound.js';
 // It starts the music, which needs a real browser.
 vi.mock('../src/Settings.js', () => ({ Settings: () => null }));
 
-const empty: SeatInfo = { name: null, avatar: null, bot: false, connected: false, ready: false, agreed: false, away: false, next: null, left: null, host: false };
+const empty: SeatInfo = { name: null, avatar: null, bot: false, connected: false, ready: false, agreed: false, choice: null, away: false, next: null, left: null, host: false };
 const table = (): Snapshot['table'] => ({
   you: null, me: { name: 'Ann', avatar: null }, seats: [empty, empty, empty, empty], host: 'Ann', youHost: true, youStart: false, waitingFor: null, playing: false,
   progress: null, playedForYou: false, settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000, bots: 'normal' }, code: null,

@@ -47,6 +47,10 @@ export function waitingFor(seats: SeatInfo[]): string {
 
 export const roundName = ({ prevailingWind, handNumber }: Progress) => `${WINDS[prevailingWind]} round, hand ${handNumber + 1}`;
 
+/** A warning that the game is about to end, or null */
+export const endingSoon = (table: Snapshot['table'], { lastDealer }: PlayerView): string | null =>
+  lastDealer === null ? null : `${lastDealer === table.you ? 'You deal' : `${playerName(table, lastDealer)} deals`} last. The game ends when somebody else wins.`;
+
 /** What a screen reader says when people come and go. Everyone else sees it by their names. */
 export const peopleNews = ({ facts }: Changes): string => facts.map((f) => {
   if (f.type === 'host') return 'You are the host now.';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  IllegalAction, apply, botAction, createGame, eventFor, firstDealer, kindOf, legalActions, nextHand, timeoutAction, viewFor,
+  DEFAULT_RULES, IllegalAction, apply, botAction, createGame, eventFor, firstDealer, kindOf, lastDealer, legalActions, nextHand, playOn, timeoutAction, viewFor,
   type Action, type GameState, type Seat,
 } from '../src/index.js';
 import { shuffledWall } from '../src/random.js';
@@ -239,6 +239,47 @@ describe('dealer and rounds', () => {
   });
   it('the wind changes after four passes', () => {
     expect(nextHand(ended(0, { dealer: 3, dealPasses: 3 })).state).toMatchObject({ dealer: 0, dealPasses: 0, prevailingWind: 1 });
+  });
+  it('plays on for one wind at a time, keeping the points, and goes from North back to East', () => {
+    let s = createGame({}, testSeed(3)).state;
+    const first = s.dealer;
+    const finish = () => {
+      for (;;) {
+        while (s.phase === 'turn' || s.phase === 'claim') {
+          const seat = ([0, 1, 2, 3] as Seat[]).find((x) => legalActions(s, x).length)!;
+          s = act(s, seat, botAction(viewFor(s, seat))!);
+        }
+        if (s.phase === 'game-over') return;
+        s = nextHand(s).state;
+      }
+    };
+    expect(() => playOn(s)).toThrow(IllegalAction);
+    finish();
+    for (const wind of [1, 2, 3, 0]) {
+      const before = JSON.stringify(s);
+      const next = playOn(s);
+      expect(JSON.stringify(s)).toBe(before);
+      expect(next.events.some((e) => e.type === 'rolled')).toBe(false);
+      expect(next.state).toMatchObject({ prevailingWind: wind, dealer: first, dealPasses: 0, handNumber: s.handNumber + 1 });
+      expect(next.state.version).toBeGreaterThan(s.version);
+      const total = (x: GameState) => x.players.reduce((n, p) => n + p.points, 0);
+      expect(total(next.state)).toBe(total(s));
+      s = next.state;
+      finish();
+      expect(s).toMatchObject({ phase: 'game-over', prevailingWind: wind });
+    }
+  });
+  it('says who deals last, from the result before it until the game ends', () => {
+    const last = (winner: Seat | null, extra: Partial<GameState>) => lastDealer(ended(winner, { dealer: 2, ...extra }));
+    expect(last(0, { dealPasses: 2 })).toBe(3);
+    expect(last(2, { dealPasses: 2 })).toBeNull();
+    expect(last(null, { dealPasses: 3 })).toBe(2);
+    expect(last(2, { dealPasses: 3 })).toBe(2);
+    expect(last(0, { dealPasses: 1 })).toBeNull();
+    expect(last(0, { dealPasses: 2, rules: { ...DEFAULT_RULES, winds: 4 } })).toBeNull();
+    expect(last(0, { dealPasses: 2, prevailingWind: 1, finalWind: 1 })).toBe(3);
+    expect(last(0, { dealPasses: 3, phase: 'game-over' })).toBeNull();
+    expect(lastDealer(nextHand(ended(0, { dealer: 2, dealPasses: 2 })).state)).toBe(3);
   });
 });
 

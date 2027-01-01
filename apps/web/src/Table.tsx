@@ -27,7 +27,7 @@ import { TableCode } from './TableCode.js';
 import { useThrows } from './Throw.js';
 import { HiddenTile, SmallTile, TileFace } from './Tile.js';
 import { Zoom } from './Zoom.js';
-import { WINDS, actionName, playerName, roundName, seatNote, setTiles, shortLine, tileName } from './names.js';
+import { WINDS, actionName, endingSoon, playerName, roundName, seatNote, setTiles, shortLine, tileName } from './names.js';
 
 interface Props {
   table: Snapshot['table'];
@@ -173,6 +173,7 @@ export function Table({ table, game, changes, places, endsAt, waiting, act, leav
               <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><Settings />
               <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
             </header>
+            {endingSoon(table, game) && <p>{endingSoon(table, game)}</p>}
             <ul className="tally">{order.map((s) => <li key={s}>{playerName(table, s)} <b>{game.seats[s].points}</b></li>)}</ul>
             {table.code && <TableCode code={table.code} />}
             <Rules settings={table.settings} />

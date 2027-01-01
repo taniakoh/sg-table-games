@@ -18,7 +18,7 @@ vi.mock('../src/Art.js', async (original) => {
 const table = {
   you: 0,
   settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000, bots: 'normal' },
-  seats: ['Ann', 'Ben', 'Cat', 'Dan'].map((name) => ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, host: false })),
+  seats: ['Ann', 'Ben', 'Cat', 'Dan'].map((name) => ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, choice: null, away: false, next: null, left: null, host: false })),
 } as unknown as Snapshot['table'];
 const start = viewFor(createGame({}, '1'.padStart(64, '0')).state, 0);
 const withSeat = (game: PlayerView, seat: number, change: object) =>

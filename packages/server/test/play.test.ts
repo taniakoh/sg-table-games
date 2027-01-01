@@ -94,7 +94,7 @@ describe('claims', () => {
       const [one] = claiming();
       if (one) one.act({ type: 'pass' });
       else if (guests[0].game.phase === 'hand-over') for (const g of guests) g.lobby('ready');
-      else if (guests[0].game.phase === 'game-over') guests[0].lobby('start');
+      else if (guests[0].game.phase === 'game-over') for (const g of guests) g.lobby('start');
       else { guests[guests[0].game.turn].discard(); at.pass(TIMINGS.pause[0]); }
     }
     const { version } = guests[0].game;

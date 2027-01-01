@@ -52,7 +52,7 @@ export class Guest {
   }
   send(message: Exclude<ClientMessage, { type: 'join' }>) { this.at.tell({ type: 'sent', player: this.player, message }, this); }
   sit(seat: Seat) { this.send({ type: 'lobby', op: 'sit', seat }); }
-  lobby(op: 'leave' | 'start' | 'ready' | 'back') { this.send({ type: 'lobby', op }); }
+  lobby(op: 'leave' | 'start' | 'continue' | 'ready' | 'back') { this.send({ type: 'lobby', op }); }
   show(on = true) { this.send({ type: 'lobby', op: 'show', on }); }
   act(action: Action, version = this.game.version, id: string = crypto.randomUUID()) { this.send({ type: 'action', id, version, action }); }
   discard() { this.act(this.game.legal.find((a) => a.type === 'discard')!); }

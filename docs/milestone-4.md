@@ -15,7 +15,7 @@ All of these need real people. Automated tests cover the same behaviour first.
 - The host is whoever has been at the table longest, seated or not. If the host is gone for 30 seconds, the next person takes over.
 - Only the host changes the rules, and only before the first hand. Everyone sees them in the lobby and can open them during the game.
 - The options are the ones in the spec. The engine lists its own in `RULE_OPTIONS`; timers belong to the server.
-- Only the host can press Start, or anyone with a seat while the host has none. After a game, anyone with a seat can play again.
+- Only the host can press Start, or anyone with a seat while the host has none. After a game, a new one needs everyone with a seat (see the spec, "After the game").
 
 ## Leaving and returning
 

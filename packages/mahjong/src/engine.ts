@@ -42,19 +42,40 @@ function checkRules(r: HouseRules) {
   }
 }
 
+/** The wind that ends the game: the last one in the house rules, or the one that was added by playing on. */
+const finalWind = (state: GameState) => state.finalWind ?? state.rules.winds - 1;
+
+const dealPassed = ({ result, dealer }: GameState) => result?.type === 'win' && result.winner !== dealer;
+
+/** Who deals last, once it is their turn to deal or they deal next. The game ends when somebody else wins. Otherwise null. */
+export function lastDealer(state: GameState): Seat | null {
+  if (state.phase === 'game-over' || state.prevailingWind !== finalWind(state)) return null;
+  const passed = state.phase === 'hand-over' && dealPassed(state);
+  return state.dealPasses + (passed ? 1 : 0) === 3 ? (passed ? nextSeat(state.dealer) : state.dealer) : null;
+}
+
 /** Call after a hand ends, once everyone is ready. */
 export function nextHand(prev: GameState): Step {
   if (prev.phase !== 'hand-over') throw new IllegalAction('The hand is not over');
-  const state = clone(prev);
+  return dealNext(clone(prev));
+}
+
+/** Plays one more wind after the game has ended, with everyone's points as they are. North is followed by East. */
+export function playOn(prev: GameState): Step {
+  if (prev.phase !== 'game-over') throw new IllegalAction('The game is not over');
+  return dealNext({ ...clone(prev), finalWind: (prev.prevailingWind + 1) % 4 });
+}
+
+/** Changes the state it is given. */
+function dealNext(state: GameState): Step {
   const events: GameEvent[] = [];
   state.version++;
   state.handNumber++;
-  const keepsDeal = state.result!.type === 'draw' || state.result!.winner === state.dealer;
-  if (!keepsDeal) {
+  if (dealPassed(state)) {
     state.dealer = nextSeat(state.dealer);
     if (++state.dealPasses === 4) {
       state.dealPasses = 0;
-      state.prevailingWind++;
+      state.prevailingWind = (state.prevailingWind + 1) % 4;
     }
   }
   deal(state, events);
@@ -422,8 +443,7 @@ function endHand(state: GameState, result: HandResult, events: GameEvent[]) {
   if (result.type === 'win' && result.tai > (state.best?.tai ?? -1)) {
     state.best = { seat: result.winner, handNumber: state.handNumber, tai: result.tai, lines: result.lines };
   }
-  const dealPasses = result.type === 'win' && result.winner !== state.dealer;
-  const last = dealPasses && state.dealPasses === 3 && state.prevailingWind === state.rules.winds - 1;
+  const last = dealPassed(state) && state.dealPasses === 3 && state.prevailingWind === finalWind(state);
   state.phase = last ? 'game-over' : 'hand-over';
   if (last) events.push({ type: 'game-ended', points: state.players.map((p) => p.points) });
 }

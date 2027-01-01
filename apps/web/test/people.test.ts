@@ -6,7 +6,7 @@ import type { SeatInfo, Snapshot } from '@sg-table-games/server/messages';
 import { QUIET } from '../src/changes.js';
 import { HandResult } from '../src/HandResult.js';
 import { Lobby } from '../src/Lobby.js';
-import { peopleNews as say, seatNote, waitingFor } from '../src/names.js';
+import { endingSoon, peopleNews as say, seatNote, waitingFor } from '../src/names.js';
 import { screen } from './watch.js';
 
 /** What is said to someone who was there for both */
@@ -20,7 +20,7 @@ const peopleNews = (was: Snapshot['table'], now: Snapshot['table']) => {
 vi.mock('../src/Settings.js', () => ({ Settings: () => null }));
 
 const person = (name: string, more: Partial<SeatInfo> = {}): SeatInfo =>
-  ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, host: false, ...more });
+  ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, choice: null, away: false, next: null, left: null, host: false, ...more });
 const bot = (more: Partial<SeatInfo> = {}) => person('', { name: null, bot: true, connected: false, ...more });
 const empty = person('', { name: null, connected: false });
 const tableOf = (seats: SeatInfo[], more: Partial<Snapshot['table']> = {}): Snapshot['table'] => ({
@@ -36,6 +36,38 @@ it('has one note for each thing that can happen to a seat', () => {
   expect(seatNote(person('Ben', { connected: false, away: true }))).toBe('Away, bot playing');
   expect(seatNote(bot({ left: 'Ben' }))).toBe('Ben left');
   expect(seatNote(bot({ left: 'Ben', next: 'Cat' }))).toBe('Cat is next');
+});
+
+describe('after the game', () => {
+  const view = viewFor(createGame({}, '1'.padStart(64, '0')).state, 0);
+  const show = (...choices: SeatInfo['choice'][]) => renderToStaticMarkup(createElement(HandResult, {
+    changes: QUIET, table: tableOf(['Ann', 'Ben', 'Cat'].map((name, i) => person(name, { choice: choices[i] ?? null })).concat(bot())),
+    game: { ...view, phase: 'game-over', result: { type: 'draw' } } as unknown as PlayerView, endsAt: null, hold: false, lobby: () => {},
+  }));
+
+  it('offers to continue or play again, and shows who wants which', () => {
+    expect(show()).toContain('Game over');
+    expect(show()).toMatch(/Continue<\/strong>Keep points.*Play again<\/strong>Start over/);
+    expect(show()).not.toContain('next-step asked');
+    expect(show(null, 'again', 'continue')).toMatch(/aria-label="Continue: Cat".*aria-label="Play again: Ben"/);
+    expect(show(null, 'again')).toContain('next-step asked');
+    expect(show('continue', 'again')).not.toContain('next-step asked');
+  });
+
+  it('lets you press only the one you have not chosen', () => {
+    const off = (html: string) => [...html.matchAll(/<button[^>]*aria-label="(Continue|Play again)"[^>]*>/g)].filter(([tag]) => tag.includes('disabled')).map(([, label]) => label);
+    expect(off(show())).toEqual([]);
+    expect(off(show('continue'))).toEqual(['Continue']);
+    expect(off(show('again'))).toEqual(['Play again']);
+  });
+});
+
+it('warns when the last dealer is next, and says nothing before', () => {
+  const view = viewFor(createGame({}, '1'.padStart(64, '0')).state, 0);
+  const table = tableOf([person('Ann'), person('Ben'), person('Cat'), bot()]);
+  expect(endingSoon(table, view)).toBeNull();
+  expect(endingSoon(table, { ...view, lastDealer: 0 })).toBe('You deal last. The game ends when somebody else wins.');
+  expect(endingSoon(table, { ...view, lastDealer: 1 })).toBe('Ben deals last. The game ends when somebody else wins.');
 });
 
 describe('between hands', () => {

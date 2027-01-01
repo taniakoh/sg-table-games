@@ -6,8 +6,8 @@ const TILES = new Set(['tile', 'tiles', 'hand', 'drawn', 'bonus', 'discards', 's
 /** Every other field a message may contain. A new field fails the test until somebody has checked it is safe. */
 const OTHER = new Set([
   'type', 'events', 'table', 'game', 'deadline', 'now', 'code', 'id', 'at',
-  'you', 'me', 'seats', 'name', 'avatar', 'bot', 'connected', 'ready', 'agreed', 'away', 'next', 'left', 'progress', 'playedForYou', 'host', 'youHost', 'youStart', 'waitingFor', 'playing', 'settings', 'claim', 'bots', 'best',
-  'version', 'rules', 'handNumber', 'prevailingWind', 'dealer', 'dice', 'phase', 'turn', 'tilesLeft', 'claimable', 'latestDiscard', 'legal',
+  'you', 'me', 'seats', 'name', 'avatar', 'bot', 'connected', 'ready', 'agreed', 'choice', 'away', 'next', 'left', 'progress', 'playedForYou', 'host', 'youHost', 'youStart', 'waitingFor', 'playing', 'settings', 'claim', 'bots', 'best',
+  'version', 'rules', 'handNumber', 'prevailingWind', 'dealer', 'lastDealer', 'dice', 'phase', 'turn', 'tilesLeft', 'claimable', 'latestDiscard', 'legal',
   'winning', 'result', 'seat', 'wind', 'points', 'handCount', 'melds', 'meld', 'from', 'kind', 'concealed',
   'tai', 'lines', 'kinds', 'winner', 'payments', 'replacement', 'reason', 'each',
   'minTai', 'taiLimit', 'shooterPaysAll', 'instantPayouts', 'concealedHandTai', 'winds', 'startingPoints',

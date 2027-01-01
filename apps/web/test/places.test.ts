@@ -16,7 +16,7 @@ const NAMES = ['Ann', 'Ben', 'Cat', 'Dan'];
 const table = (you: Seat) => ({
   you,
   settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000, bots: 'normal' },
-  seats: NAMES.map((name) => ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, host: false })),
+  seats: NAMES.map((name) => ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, choice: null, away: false, next: null, left: null, host: false })),
 }) as unknown as Snapshot['table'];
 
 /** A real table on the page, which is drawn again for every view */

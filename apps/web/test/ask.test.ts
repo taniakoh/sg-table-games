@@ -13,7 +13,7 @@ const NAMES = ['Ann', 'Ben', 'Cat', 'Dan'];
 const tableFor = (you: number) => ({
   you,
   settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000, bots: 'normal' },
-  seats: NAMES.map((name) => ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, away: false, next: null, left: null, host: false })),
+  seats: NAMES.map((name) => ({ name, avatar: null, bot: false, connected: true, ready: false, agreed: false, choice: null, away: false, next: null, left: null, host: false })),
 }) as unknown as Snapshot['table'];
 
 /** The words on the sign in the middle */

@@ -1,4 +1,4 @@
-import { DEAD_WALL, availableWin, legalActions, seatWind } from './engine.js';
+import { DEAD_WALL, availableWin, lastDealer, legalActions, seatWind } from './engine.js';
 import { shownLines, type Score } from './score.js';
 import { kindOf, type Tile } from './tiles.js';
 import {
@@ -27,6 +27,8 @@ export interface PlayerView {
   handNumber: number;
   prevailingWind: number;
   dealer: Seat;
+  /** Who deals last, once they are the dealer or will be next. The game ends when somebody else wins. */
+  lastDealer: Seat | null;
   /** The roll that picked the first dealer, or null in a game saved before there were dice */
   dice: Dice | null;
   phase: GameState['phase'];
@@ -65,6 +67,7 @@ export function viewFor(state: GameState, seat: Seat, showAll = false): PlayerVi
     handNumber: state.handNumber,
     prevailingWind: state.prevailingWind,
     dealer: state.dealer,
+    lastDealer: lastDealer(state),
     dice: state.dice ?? null,
     phase: state.phase,
     turn: state.turn,
