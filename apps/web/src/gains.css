@@ -1,0 +1,26 @@
+/* Tai and points as they are earned: outlined words at the tiles or the player, which pop up, float off and fade. Over the table and your moves, under a cut-in. */
+.gains { position: fixed; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
+.gain {
+  position: absolute; margin: 0; width: max-content; translate: -50% -100%; text-align: center; white-space: nowrap;
+  left: clamp(var(--left) + var(--half, 0px) + 6px, var(--x), 100% - var(--right) - var(--half, 0px) - 6px);
+  /* Room above for the words to rise */
+  top: max(var(--top) + 84px, var(--y) - 2px);
+  /* Off any others that are still there */
+  margin-top: var(--clear, 0px);
+  color: #fff; font: 16px/1.15 var(--loud); -webkit-text-stroke: 5px var(--pill); paint-order: stroke fill;
+  animation: gain-off 2s both;
+}
+.gain[hidden] { display: none; }
+.gain :is(b, small) { display: block; font: inherit; }
+.gain b { color: var(--glow); font-size: 24px; }
+.gain.got b { font-size: 32px; -webkit-text-stroke-width: 7px; }
+.gain.paid { top: max(var(--top) + 64px, var(--y) - 2px); }
+.gain.paid b { color: #ff9c86; font-size: 20px; }
+@keyframes gain-off {
+  0% { opacity: 0; transform: translateY(14px) scale(0.5); animation-timing-function: ease-out; }
+  9% { opacity: 1; transform: translateY(0) scale(1.18); animation-timing-function: ease-in-out; }
+  16% { transform: none; }
+  65% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translateY(-32px); }
+}
+@media (prefers-reduced-motion: reduce) { .gain { animation: none; } }

@@ -16,7 +16,7 @@ export function Bonus({ name, tiles }: { name: string; tiles: Tile[] }) {
 }
 
 /** Milliseconds. A tile is held up, then laid down. */
-const PLACE = { time: 850, lands: 0.82, apart: 130 };
+export const PLACE = { time: 850, lands: 0.82, apart: 130 };
 
 /** Bonus tiles that are held back until the deal is over, and the hand they belong to */
 interface Waiting { hand: number; tiles: Tile[] }

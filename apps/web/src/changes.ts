@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
+import { kindOf, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { handsShown } from './names.js';
 
@@ -27,6 +27,10 @@ export type Fact =
   | { type: 'threw'; seat: Seat; tile: Tile }
   /** Bonus tiles that were just laid down, or all of them when a hand begins */
   | { type: 'bonus'; tiles: Tile[] }
+  /** Tiles that someone just laid down are worth tai by themselves, such as their own wind. `at` is the tile, or which of their sets it is. */
+  | { type: 'tai'; seat: Seat; names: string[]; tai: number; at: { tile: Tile } | { meld: number } }
+  /** Points changed hands at once, such as for a gang. One change for each seat; a hand that ends has its own bill. */
+  | { type: 'paid'; changes: number[] }
   /** A chi, pong, gang or hu */
   | { type: 'called'; call: Call }
   /** The hand ended and nobody won */
@@ -151,6 +155,35 @@ function move(was: PlayerView | null, now: PlayerView, called: boolean): Fact | 
   return !was?.legal.length || (!yourTurn(was) && !called) ? { type: 'move', kind: 'turn' } : null;
 }
 
+/** "Animals x2" is the same line as "Animal", worth one more. */
+const lineName = (name: string) => name.replace(/s x\d$/, '');
+
+/** Tai that one player's tiles on the table did not earn before: at most one for their bonus tiles and one for each set */
+function newTai(old: SeatView | null, now: SeatView): Extract<Fact, { type: 'tai' }>[] {
+  const facts: Extract<Fact, { type: 'tai' }>[] = [];
+  const fresh = now.bonus.filter((t) => !old?.bonus.includes(t));
+  for (const line of now.tai) {
+    const name = lineName(line.name);
+    const tai = line.tai - (old?.tai.find((l) => lineName(l.name) === name)?.tai ?? 0);
+    if (tai <= 0) continue;
+    const meld = now.melds.findIndex((m) => m.type !== 'chi' && line.kinds?.includes(m.kind));
+    // At the last new tile that counts for it. All four animals name no tiles.
+    const tile = fresh.filter((t) => line.kinds?.includes(kindOf(t))).at(-1) ?? fresh.at(-1);
+    if (meld < 0 && tile === undefined) continue;
+    const same = facts.find(({ at }) => (meld < 0 ? 'tile' in at : 'meld' in at && at.meld === meld));
+    if (same) { same.names.push(name); same.tai += tai; }
+    else facts.push({ type: 'tai', seat: now.seat, names: [name], tai, at: meld < 0 ? { tile: tile! } : { meld } });
+  }
+  return facts;
+}
+
+/** Points that moved without a win. A new game starts from everyone's first points, and a new hand from where the last one ended. */
+function paid(was: PlayerView | null, now: PlayerView): Fact | null {
+  if (!was && now.version > 0) return null;
+  const changes = now.seats.map((s, i) => s.points - (now.version === 0 ? now.rules.startingPoints : was!.seats[i].points));
+  return changes.some((n) => n) ? { type: 'paid', changes } : null;
+}
+
 function changesSince(was: Latest | null, { table, game }: Latest): Changes {
   const facts: (Fact | null)[] = was ? people(was.table, table) : [];
   if (!game) return { before: null, facts: facts.filter((f) => f !== null) };
@@ -164,6 +197,10 @@ function changesSince(was: Latest | null, { table, game }: Latest): Changes {
   const old = before ? bonusTiles(before) : [];
   const bonus = before || began ? bonusTiles(game).filter((t) => !old.includes(t)) : [];
   if (bonus.length) facts.push({ type: 'bonus', tiles: bonus });
+  if (!game.result && (before || began)) {
+    for (const s of game.seats) facts.push(...newTai(before && before.seats[s.seat], s));
+    facts.push(paid(was!.game, game));
+  }
   if (before && !before.result && game.result?.type === 'draw') facts.push({ type: 'tied' });
   if (before && handsShown(game) && !handsShown(before)) facts.push({ type: 'opened' });
   facts.push(move(before, game, !!call));

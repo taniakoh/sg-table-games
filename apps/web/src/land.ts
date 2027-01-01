@@ -60,6 +60,13 @@ function burst(layer: HTMLElement, at: DOMRect, spark: Spark, { count, reach, si
   flights[0].onfinish = () => box.remove();
 }
 
+/** Stars fly out round something good that lies still. */
+export function sparkle(layer: HTMLElement, el: Element) {
+  const at = el.getBoundingClientRect();
+  const size = Math.min(at.width, at.height);
+  if (size) burst(layer, at, 'star', { count: 10, reach: size * 0.9, size: size * 0.5 });
+}
+
 /** Something heavy hits the table: it flattens and springs back. */
 export function press(el: HTMLElement, hard = 1) {
   el.animate([
