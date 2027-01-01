@@ -1,4 +1,4 @@
-// Just enough mahjong for the examples. A hand is a list of 34 counts: how many it holds of each kind of tile.
+// Just enough mahjong for the GIFs in how-bots-work.md. A hand is a list of 34 counts: how many it holds of each kind of tile.
 // Kinds: 0-8 circles, 9-17 bamboo, 18-26 characters, 27-33 East South West North Zhong Fa Ban.
 const KINDS = [...Array(34).keys()];
 const count = (tiles) => { const c = Array(34).fill(0); for (const k of tiles) c[k]++; return c; };
@@ -8,21 +8,21 @@ const tileName = (k) => (k < 27 ? `${k % 9 + 1} ${['circle', 'bamboo', 'characte
 
 /** Every useful way to split one suit: for each number of sets, with and without a pair, the most half-made sets. */
 const splits = new Map();
-function splitSuit(c, start, runs) {
+function splitSuit(c, runs) {
   const key = (runs ? 's' : 'h') + c.join('');
   if (splits.has(key)) return splits.get(key);
   const best = new Map();
-  const walk = (i, sets, pair, parts, groups) => {
+  const walk = (i, sets, pair, parts) => {
     while (i < c.length && !c[i]) i++;
     if (i === c.length || sets === 4) {
       const at = pair * 5 + sets;
-      if (!best.has(at) || best.get(at).parts < parts) best.set(at, { sets, pair, parts, groups });
+      if (!best.has(at) || best.get(at).parts < parts) best.set(at, { sets, pair, parts });
       if (i === c.length) return;
     }
     const take = (tiles, type) => {
       for (const k of tiles) c[k]--;
       if (tiles.every((k) => c[k] >= 0)) {
-        walk(i, sets + (type === 'set'), pair + (type === 'pair'), parts + (type === 'half'), [...groups, { type, tiles }]);
+        walk(i, sets + (type === 'set'), pair + (type === 'pair'), parts + (type === 'half'));
       }
       for (const k of tiles) c[k]++;
     };
@@ -35,46 +35,30 @@ function splitSuit(c, start, runs) {
     if (runs) { take([i, i + 1], 'half'); take([i, i + 2], 'half'); }
     const held = c[i];
     c[i] = 0;
-    walk(i + 1, sets, pair, parts, groups);
+    walk(i + 1, sets, pair, parts);
     c[i] = held;
   };
-  walk(0, 0, 0, 0, []);
+  walk(0, 0, 0, 0);
   if (splits.size > 60000) splits.clear();
   const found = [...best.values()];
   splits.set(key, found);
   return found;
 }
 
-/** The best way to split a hand, and `away`: how many good tiles it needs before it is waiting to hu. -1 is hu. */
-function bestSplit(counts) {
-  const suits = [0, 9, 18, 27].map((s) => splitSuit(counts.slice(s, Math.min(s + 9, 34)), s, s < 27));
-  let best = { away: 9 };
-  const add = (i, sets, pair, parts, used) => {
-    if (i === 4) {
-      const away = 8 - 2 * sets - Math.min(parts, 4 - sets) - pair;
-      if (away < best.away) best = { away, used };
-      return;
-    }
-    for (const s of suits[i]) if (sets + s.sets <= 4 && pair + s.pair <= 1) add(i + 1, sets + s.sets, pair + s.pair, parts + s.parts, [...used, s]);
+/** How many good tiles a hand needs before it is waiting to hu. -1 is hu. */
+function away(counts) {
+  const suits = [0, 9, 18, 27].map((s) => splitSuit(counts.slice(s, Math.min(s + 9, 34)), s < 27));
+  let best = 9;
+  const add = (i, sets, pair, parts) => {
+    if (i === 4) { best = Math.min(best, 8 - 2 * sets - Math.min(parts, 4 - sets) - pair); return; }
+    for (const s of suits[i]) if (sets + s.sets <= 4 && pair + s.pair <= 1) add(i + 1, sets + s.sets, pair + s.pair, parts + s.parts);
   };
-  add(0, 0, 0, 0, []);
+  add(0, 0, 0, 0);
   return best;
-}
-const away = (counts) => bestSplit(counts).away;
-
-/** The same split as groups of tiles to show, loose tiles last */
-function groupsOf(counts) {
-  const groups = bestSplit(counts).used.flatMap((s, i) => s.groups.map((g) => ({ type: g.type, tiles: g.tiles.map((k) => k + i * 9) })));
-  const sets = groups.filter((g) => g.type === 'set');
-  const halves = groups.filter((g) => g.type === 'half').slice(0, 4 - sets.length);
-  const shown = [...sets, ...halves, ...groups.filter((g) => g.type === 'pair')];
-  const rest = counts.slice();
-  for (const g of shown) for (const k of g.tiles) rest[k]--;
-  return [...shown, ...list(rest).map((k) => ({ type: 'loose', tiles: [k] }))];
 }
 
 /** What a tile has around it in the hand. The learning bots see only these. */
-const FEATURES = ['Has a twin', 'Has a tile right beside it', 'Has a tile one gap away', 'Is a wind or dragon', 'Is a 1 or a 9'];
+// Twins, tiles right beside it, tiles one gap away, is it a wind or dragon, is it a 1 or a 9
 function featuresOf(counts, k) {
   const has = (n) => (k < 27 && k % 9 + n >= 0 && k % 9 + n <= 8 && counts[k + n] > 0 ? 1 : 0);
   return [counts[k] - 1, has(-1) + has(1), has(-2) + has(2), k >= 27 ? 1 : 0, k < 27 && (k % 9 === 0 || k % 9 === 8) ? 1 : 0];
@@ -94,9 +78,6 @@ function ruleThrow(counts) {
   }
   return best.k;
 }
-const randomThrow = (counts) => pick(list(counts));
-
-const pick = (items) => items[Math.floor(Math.random() * items.length)];
 function shuffle(items) {
   for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
