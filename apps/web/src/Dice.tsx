@@ -3,6 +3,7 @@ import type { PlayerView, Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import { playerName } from './names.js';
+import { SIDES, type TablePlaces } from './places.js';
 import { INK, RED, reseed, star } from './Print.js';
 import { play } from './sound.js';
 import './dice.css';
@@ -28,10 +29,7 @@ const dealerText = (table: Snapshot['table'], dealer: Seat) =>
 export const rollText = (table: Snapshot['table'], game: PlayerView) =>
   `The dice show ${game.dice!.join(' and ')}. ${dealerText(table, game.dealer)}.`;
 
-/** Everyone in the order they play, seen from your seat */
-const PLACES = ['near', 'right', 'far', 'left'] as const;
-
-interface Props { table: Snapshot['table']; game: PlayerView; done: () => void }
+interface Props { table: Snapshot['table']; game: PlayerView; places: TablePlaces; done: () => void }
 
 reseed(5);
 /** Behind the sign of whoever deals first */
@@ -41,7 +39,7 @@ const BURST = star([100, 100], 16, 98, 72, 1);
  * The server's roll. The dice land, then the total is counted aloud round the table: each player's sign jumps up with its
  * number on it. The last one is painted red, and all four go to their places at the table.
  */
-export function Dice({ table, game, done }: Props) {
+export function Dice({ table, game, places, done }: Props) {
   const dice = game.dice!;
   const total = dice[0] + dice[1];
   const [still] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -58,7 +56,7 @@ export function Dice({ table, game, done }: Props) {
       play(i + 1 === total ? 'dealer' : 'count');
     }, at));
     const lasts = rollLasts(total);
-    if (!still) timers.push(setTimeout(() => { setLeaving(true); goHome(ring.current!); }, lasts - TIMES.home));
+    if (!still) timers.push(setTimeout(() => { setLeaving(true); goHome(ring.current!, places); }, lasts - TIMES.home));
     timers.push(setTimeout(() => finish.current(), lasts));
     // Any key skips it, and still does what it would have done.
     const skip = () => finish.current();
@@ -76,11 +74,11 @@ export function Dice({ table, game, done }: Props) {
   return (
     <div className={leaving ? 'roll going-home' : 'roll'} aria-hidden="true" onClick={done}>
       <div className={landed ? 'ring landed' : 'ring'} ref={ring}>
-        {PLACES.map((place, i) => {
+        {SIDES.map((side, i) => {
           const seat = ((game.you + i) % 4) as Seat;
           const here = seat === at;
           return (
-            <span key={place} className={`banner ${place}${here ? ' here' : ''}`}>
+            <span key={side} className={`banner ${side}${here ? ' here' : ''}`}>
               {landed && here && <svg className="burst" viewBox="0 0 200 200"><path d={BURST} fill={INK} transform="translate(4 5)" /><path d={BURST} fill={RED} stroke={INK} strokeWidth="3" /></svg>}
               <span className="face">
                 <Avatar seat={seat} info={table.seats[seat]} />
@@ -106,11 +104,11 @@ export function Dice({ table, game, done }: Props) {
 }
 
 /** Sends each sign to its player's place on the table underneath, picture onto picture. It fades into the real sign as it arrives. */
-function goHome(ring: HTMLElement) {
-  for (const place of PLACES) {
-    const sign = ring.querySelector<HTMLElement>(`.${place}`)!;
+function goHome(ring: HTMLElement, places: TablePlaces) {
+  for (const side of SIDES) {
+    const sign = ring.querySelector<HTMLElement>(`.${side}`)!;
     const picture = sign.querySelector('.avatar')!;
-    const to = document.querySelector(`.player.${place} .portrait`)?.getBoundingClientRect();
+    const to = places.portrait(side)?.getBoundingClientRect();
     // As it looks now: the dealer's sign is larger and the others smaller than they are laid out.
     const now = picture.getBoundingClientRect();
     // The floating window shows neither.

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Seat } from '@sg-table-games/mahjong';
 import type { SeatInfo } from '@sg-table-games/server/messages';
 
-/** A player's Discord picture, or a coloured initial for guests, bots and pictures that fail to load. */
+/** A player's Discord picture, a coloured initial for guests and pictures that fail to load, or "Bot". */
 export function Avatar({ seat, info }: { seat: Seat; info: SeatInfo }) {
   const [broken, setBroken] = useState<string | null>(null);
   // The name is always written beside it, so screen readers skip the picture.
@@ -11,8 +11,8 @@ export function Avatar({ seat, info }: { seat: Seat; info: SeatInfo }) {
   }
   if (!info.bot && !info.name) return <span className="avatar empty" aria-hidden="true" />;
   return (
-    <span className={`avatar seat-${seat}`} aria-hidden="true">
-      {info.bot ? `B${seat + 1}` : [...info.name!][0].toUpperCase()}
+    <span className={`avatar seat-${seat}${info.bot ? ' bot' : ''}`} aria-hidden="true">
+      {info.bot ? 'Bot' : [...info.name!][0].toUpperCase()}
     </span>
   );
 }

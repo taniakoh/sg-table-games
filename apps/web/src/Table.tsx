@@ -10,6 +10,7 @@ import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
 import { LeaveGame } from './LeaveGame.js';
 import { Leaving } from './Leaving.js';
+import { SIDES, type Side, type TablePlaces } from './places.js';
 import { Rules } from './Rules.js';
 import { Sets } from './Sets.js';
 import { buzz } from './haptics.js';
@@ -31,6 +32,8 @@ interface Props {
   game: PlayerView;
   /** What just happened, for the animations */
   changes: Changes;
+  /** Where things lie on this table, for the animations */
+  places: TablePlaces;
   endsAt: number | null;
   waiting: boolean;
   act: (action: Action) => void;
@@ -39,17 +42,19 @@ interface Props {
   rolling?: boolean;
 }
 
-export function Table({ table, game, changes, endsAt, waiting, act, leave, rolling = false }: Props) {
+export function Table({ table, game, changes, places, endsAt, waiting, act, leave, rolling = false }: Props) {
   /** The panel over the table */
   const [open, setOpen] = useState<'menu' | 'guide' | null>(null);
   const menu = useRef<HTMLButtonElement>(null);
-  const board = useRef<HTMLElement>(null);
-  usePlacing(board, game, changes, rolling);
-  useThrows(board, game, changes);
-  useDraws(board, game, changes);
-  useSorting(board, game, changes);
-  useSignChange(board);
+  const board = places.table;
+  usePlacing(places, game, changes, rolling);
+  useThrows(places, game, changes);
   useFit(() => [...board.current!.querySelectorAll<HTMLElement>('.discards')], game.seats.map((s) => s.discards.length).join());
+  // Now that the discards fit, and before a new tile or your hand starts to move
+  useLayoutEffect(() => { places.measure(game, changes); }, [places, game, changes]);
+  useDraws(places, game, changes);
+  useSorting(places, game, changes);
+  useSignChange(board);
   useEffect(markGuideSeen, []);
   /** The name of the table tile that was just tapped, because those only show a picture. Also why a tile cannot be thrown while you have a choice to make. */
   const [named, setNamed] = useState<{ name: string } | null>(null);
@@ -78,14 +83,14 @@ export function Table({ table, game, changes, endsAt, waiting, act, leave, rolli
     if (discarding) began.current = true;
     else if (began.current) setDiscarded(true);
   }, [discarding]);
-  /** You first, then everyone in the order they play, which is how PLACES seats them. */
+  /** You first, then everyone in the order they play, which is how SIDES seats them. */
   const order = SEATS.map((i) => ((game.you + i) % 4) as Seat);
   const claiming = game.phase === 'claim';
   const total = claiming ? table.settings.claim : table.settings.turn;
 
-  const player = (s: Seat, place: Place) => (
+  const player = (s: Seat, side: Side) => (
     <Player
-      place={place}
+      side={side}
       table={table}
       seat={game.seats[s]}
       timer={(game.phase === 'turn' ? s === game.turn : claiming && s === game.you && choices.length > 0) && <TimeRing endsAt={endsAt} total={total} />}
@@ -130,9 +135,9 @@ export function Table({ table, game, changes, endsAt, waiting, act, leave, rolli
         <TableTop />
         {order.map((s, i) => (
           <Fragment key={s}>
-            {s !== game.you && player(s, PLACES[i])}
+            {s !== game.you && player(s, SIDES[i])}
             <Discards
-              place={PLACES[i]}
+              side={SIDES[i]}
               name={playerName(table, s)}
               tiles={game.seats[s].discards}
               claimable={game.claimable?.tile ?? null}
@@ -231,10 +236,6 @@ function Moves({ choices, game, waiting, act }: MovesProps) {
   );
 }
 
-/** Where everyone sits, in the order they play: mahjong goes round to the right. */
-const PLACES = ['near', 'right', 'far', 'left'] as const;
-type Place = (typeof PLACES)[number];
-
 const SMALLEST = 16;
 
 /** Shrinks the tiles in some parts of the table, all to one size, until none is hidden. `across` is for a part that runs out of width. */
@@ -270,20 +271,20 @@ function Rack({ name, count }: { name: string; count: number }) {
   );
 }
 
-interface PlayerProps { place: Place; table: Snapshot['table']; seat: SeatView; /** Shown while everyone waits for this player */ timer: ReactNode }
+interface PlayerProps { side: Side; table: Snapshot['table']; seat: SeatView; /** Shown while everyone waits for this player */ timer: ReactNode }
 
 /** One side of the table: who sits there and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
-function Player({ place, table, seat, timer }: PlayerProps) {
+function Player({ side, table, seat, timer }: PlayerProps) {
   const info = table.seats[seat.seat];
   const status = seatNote(info);
   const name = playerName(table, seat.seat);
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
-  const side = useRef<HTMLElement>(null);
-  useFit(() => (place === 'near' ? [] : [side.current!]), `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount} ${status}`, place === 'far');
+  const section = useRef<HTMLElement>(null);
+  useFit(() => (side === 'near' ? [] : [section.current!]), `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount} ${status}`, side === 'far');
   /** Across the table there is no room for it below the name except over their tiles. */
   const note = status && <p className="status" title={status}>{status}</p>;
   return (
-    <section className={`player ${place}${timer ? ' active' : ''}`} aria-label={name} ref={side}>
+    <section className={`player ${side}${timer ? ' active' : ''}`} aria-label={name} ref={section}>
       <header>
         <span className="portrait">
           {timer}
@@ -292,11 +293,11 @@ function Player({ place, table, seat, timer }: PlayerProps) {
         </span>
         <div className="about">
           <strong>{seat.seat === table.you ? 'You' : name}</strong>
-          {place === 'far' && note}
+          {side === 'far' && note}
         </div>
       </header>
-      {place !== 'far' && note}
-      {place !== 'near' && (
+      {side !== 'far' && note}
+      {side !== 'near' && (
         <div className="line" style={{ '--n': seat.handCount } as CSSProperties}>
           <Bonus name={name} tiles={seat.bonus} />
           <Rack name={name} count={seat.handCount} />
@@ -307,12 +308,12 @@ function Player({ place, table, seat, timer }: PlayerProps) {
   );
 }
 
-interface DiscardsProps { place: Place; name: string; tiles: Tile[]; claimable: Tile | null; latest: Tile | null }
+interface DiscardsProps { side: Side; name: string; tiles: Tile[]; claimable: Tile | null; latest: Tile | null }
 
 /** What one player has thrown, in the middle of the table on their side. */
-function Discards({ place, name, tiles, claimable, latest }: DiscardsProps) {
+function Discards({ side, name, tiles, claimable, latest }: DiscardsProps) {
   return (
-    <div className={`discards ${place}`} role="group" aria-label={`${name}, discards`}>
+    <div className={`discards ${side}`} role="group" aria-label={`${name}, discards`}>
       {tiles.map((t) => <SmallTile key={t} tile={t} marked={t === claimable} latest={t === latest} zoom />)}
     </div>
   );

@@ -90,9 +90,9 @@ describe('what a screen reader hears', () => {
   });
   it('follows a seat that changes hands', () => {
     expect(says(ben, bot({ left: 'Ben' }))).toBe('Ben left. A bot is playing for them.');
-    expect(says(bot(), bot({ next: 'Cat' }))).toBe('Cat takes over from Bot 2 next hand.');
+    expect(says(bot(), bot({ next: 'Cat' }))).toBe('Cat takes over from Uncle Tan next hand.');
     expect(says(bot({ next: 'Cat' }), bot())).toBe('Cat is not waiting for a seat any more.');
-    expect(says(bot({ next: 'Cat' }), person('Cat'))).toBe('Cat has taken over from Bot 2.');
+    expect(says(bot({ next: 'Cat' }), person('Cat'))).toBe('Cat has taken over from Uncle Tan.');
     expect(says(empty, ben, { playing: false })).toBe('Ben sat down.');
     expect(says(ben, empty, { playing: false })).toBe('Ben got up.');
   });

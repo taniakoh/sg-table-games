@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ErrorCode } from '@sg-table-games/server/messages';
-import { Callout, startOf, tileSpots, type Spots } from './Callout.js';
+import { Callout, startOf } from './Callout.js';
 import { found, unplayed, useChanges, type Call, type Changes } from './changes.js';
 import { Deal } from './Deal.js';
 import { Door } from './Door.js';
@@ -16,6 +16,7 @@ import { fillOnTap, fillScreen, giveScreenBack } from './phone.js';
 import { tableName } from './tableName.js';
 import { Lobby } from './Lobby.js';
 import { nextRoom, type Room } from './room.js';
+import { tablePlaces } from './places.js';
 import { presenceFor } from './presence.js';
 import { atNamedTable, browserSession, discordSession, inDiscord, type Session } from './session.js';
 import { cuesFor, play } from './sound.js';
@@ -127,6 +128,7 @@ function Game({ session, exit, turnedAway }: { session: Session; exit?: () => vo
 
   const game = current?.game ?? null;
   const changes = useChanges(current, status === 'live');
+  const [places] = useState(tablePlaces);
   useEffect(() => {
     const cues = cuesFor(changes);
     cues.forEach(play);
@@ -155,15 +157,15 @@ function Game({ session, exit, turnedAway }: { session: Session; exit?: () => vo
   }
 
   const [call, setCall] = useState<(Call & { version: number; from: DOMRect | null }) | null>(null);
-  const spots = useRef<Spots | null>(null);
   useLayoutEffect(() => {
     if (status !== 'live') return;
     const { before } = changes;
     const made = found(changes, 'called')?.call;
-    if (made) setCall({ ...made, version: game!.version, from: startOf(made, before!, spots.current!) });
+    if (made) setCall({ ...made, version: game!.version, from: startOf(made, before!.you, places.before(changes)!) });
     // Never in the way of a claim. A hu stays over its result while people tap Ready, but not into the next hand.
     else if (!game || !before || game.claimable || (game.result && !before.result)) setCall(null);
-    spots.current = tileSpots();
+    // The table has done this already, unless it has just gone.
+    places.measure(game, changes);
   }, [changes, game, status]);
 
   // While rendering, so that nobody with a seat sees the games flash up first
@@ -209,13 +211,13 @@ function Game({ session, exit, turnedAway }: { session: Session; exit?: () => vo
         {current?.game && (
           current.game.result
             ? <HandResult table={current.table} game={current.game} changes={changes} endsAt={current.endsAt} hold={call?.type === 'hu'} lobby={lobby} />
-            : <Table table={current.table} game={current.game} changes={changes} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null} />
+            : <Table table={current.table} game={current.game} changes={changes} places={places} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null} />
         )}
       </fieldset>
       <Leaving shows={screen} find={() => screens.current?.firstElementChild} way={(from, to) => wayBetween(from, to!)} />
-      {call && current && game && <Callout key={call.version} call={call} you={game.you} table={current.table} from={call.from} done={() => setCall(null)} />}
-      {opening === 'dice' && current?.game?.dice && <Dice table={current.table} game={current.game} done={() => setOpening(still() ? null : 'deal')} />}
-      {opening === 'deal' && game && <Deal key={game.handNumber} game={game} done={() => setOpening(null)} />}
+      {call && current && game && <Callout key={call.version} call={call} you={game.you} table={current.table} places={places} from={call.from} done={() => setCall(null)} />}
+      {opening === 'dice' && current?.game?.dice && <Dice table={current.table} game={current.game} places={places} done={() => setOpening(still() ? null : 'deal')} />}
+      {opening === 'deal' && game && <Deal key={game.handNumber} game={game} places={places} done={() => setOpening(null)} />}
     </main>
   );
 }

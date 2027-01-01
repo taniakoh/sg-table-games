@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { PlayerView, Tile } from '@sg-table-games/mahjong';
 import { found, type Changes } from './changes.js';
 import { SLIDE, hide } from './fly.js';
+import { sideOf, type TablePlaces } from './places.js';
 import { play } from './sound.js';
 
 /** Milliseconds. Yours comes from the middle of the table and turns over on the way. Everyone else's slides in from nearby. */
@@ -10,12 +11,11 @@ const THEIRS = 260;
 
 /** Where each player's new tile slides in from: the side of the wall that faces the middle */
 const FROM = { right: '-26px 0', far: '0 22px', left: '26px 0' };
-const PLACES = ['near', 'right', 'far', 'left'] as const;
 
 /** Flies a face-down copy of your new tile to your hand and turns it over. The real one can already be tapped, but cannot be seen until this lands. Returns what ends it early. */
-function deliver(board: HTMLElement, tile: HTMLElement): () => void {
+function deliver(places: TablePlaces, tile: HTMLElement): () => void {
   const to = tile.getBoundingClientRect();
-  const from = board.querySelector('.plate')!.getBoundingClientRect();
+  const from = places.sign()!.getBoundingClientRect();
   const front = tile.cloneNode(true) as HTMLElement;
   front.style.cssText = `position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; animation: none`;
   const back = document.createElement('i');
@@ -25,7 +25,7 @@ function deliver(board: HTMLElement, tile: HTMLElement): () => void {
   copy.inert = true;
   copy.style.cssText = `left: ${to.x}px; top: ${to.y}px; width: ${to.width}px; height: ${to.height}px`;
   copy.append(back, front);
-  board.append(copy);
+  places.table.current!.append(copy);
   const show = hide(tile);
 
   const x = from.x + from.width / 2 - to.x - to.width / 2;
@@ -49,7 +49,7 @@ function deliver(board: HTMLElement, tile: HTMLElement): () => void {
 }
 
 /** Brings each new tile from the wall to whoever drew it. */
-export function useDraws(board: RefObject<HTMLElement | null>, game: PlayerView, changes: Changes) {
+export function useDraws(places: TablePlaces, game: PlayerView, changes: Changes) {
   const coming = useRef<{ tile: Tile; land: () => void } | null>(null);
 
   useLayoutEffect(() => {
@@ -57,18 +57,17 @@ export function useDraws(board: RefObject<HTMLElement | null>, game: PlayerView,
     if (coming.current && coming.current.tile !== game.drawn) coming.current.land();
     const drew = found(changes, 'drew');
     if (!drew || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const place = PLACES[(drew.seat - game.you + 4) % 4];
-    if (place === 'near') {
-      const tile = board.current!.querySelector<HTMLElement>('.hand > button.drawn');
+    const side = sideOf(drew.seat, game.you);
+    if (side === 'near') {
+      const tile = places.drawn();
       // The floating window shows no tiles.
-      if (tile?.offsetWidth) coming.current = { tile: drew.tile!, land: deliver(board.current!, tile) };
+      if (tile?.offsetWidth) coming.current = { tile: drew.tile!, land: deliver(places, tile) };
       return;
     }
-    const tile = board.current!.querySelector<HTMLElement>(`.player.${place} .rack .tile:last-child`);
-    // It moves only after the delay, because `tileSpots` measures where it lies as soon as the table has changed.
-    tile?.animate({ translate: [FROM[place], '0 0'] }, { delay: 1, duration: THEIRS, easing: SLIDE });
+    const tile = places.lastHeld(side);
+    tile?.animate({ translate: [FROM[side], '0 0'] }, { duration: THEIRS, easing: SLIDE });
     tile?.animate({ opacity: [0, 1] }, { duration: 90, easing: 'ease-out' });
-  }, [board, game, changes]);
+  }, [places, game, changes]);
 
   useEffect(() => () => coming.current?.land(), []);
 }

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_RULES, createGame, viewFor, type PlayerView } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { QUIET } from '../src/changes.js';
+import { tablePlaces } from '../src/places.js';
 import { Table } from '../src/Table.js';
 
 const TIP = 'Tap twice to discard';
@@ -19,7 +20,7 @@ const table = {
 } as unknown as Snapshot['table'];
 
 const show = (game: PlayerView, left: number, waiting = false) =>
-  renderToStaticMarkup(createElement(Table, { table, game, changes: QUIET, endsAt: Date.now() + left, waiting, act: () => {}, leave: () => {} }));
+  renderToStaticMarkup(createElement(Table, { table, game, changes: QUIET, places: tablePlaces(), endsAt: Date.now() + left, waiting, act: () => {}, leave: () => {} }));
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
