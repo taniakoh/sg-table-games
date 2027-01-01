@@ -70,6 +70,17 @@ describe('the lobby', () => {
   it('tells someone waiting how far the game has got', () => {
     expect(show(tableOf([person('Ben'), bot(), bot(), bot()], { you: null }))).toContain('East round, hand 3');
   });
+  it('invites someone watching to take a seat only while a bot has one', () => {
+    const open = show(tableOf([person('Ben'), bot(), bot(), bot()], { you: null }));
+    expect(open).toContain('Take a seat to play');
+    expect(open).toContain('Play from the next hand');
+    const full = show(tableOf([person('Ben'), person('Cat'), person('Dan'), person('Eve')], { you: null }));
+    expect(full).not.toContain('Take a seat to play');
+    expect(full).toContain('Every seat is taken');
+    const next = show(tableOf([person('Ben'), bot({ next: 'Ann' }), bot(), bot()], { you: null, waitingFor: 1 }));
+    expect(next).not.toContain('Take a seat to play');
+    expect(next).toContain('You play from the next hand');
+  });
   it('marks the host before a game, but not during one', () => {
     const seats = [person('Ann', { host: true }), person('Ben'), empty, empty];
     expect(show(tableOf(seats, { playing: false, progress: null }))).toContain('You, host');
