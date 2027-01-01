@@ -34,6 +34,6 @@ jobs:
           # "on" puts the opening screen for playing by link into the app. Change it together with LINKS in wrangler.jsonc.
           VITE_LINKS: 'on'
           # For the picture and words that chat apps show with a link
-          SITE_ADDRESS: https://sg-table-games.tantan-koh.workers.dev
+          SITE_ADDRESS: https://sgtablegames.com
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

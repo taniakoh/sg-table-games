@@ -68,7 +68,7 @@
 - **Your own house rules.** The host sets them before the first hand.
 - **Claims you can see.** Every chi, pong and gang shows the tiles it would make before you choose.
 - **A how-to-play guide** inside the game, for friends who are new to mahjong.
-- **No Discord? Play in a browser.** [Make a table](https://sg-table-games.tantan-koh.workers.dev) and send your friends the link, or read out its code.
+- **No Discord? Play in a browser.** [Make a table](https://sgtablegames.com) and send your friends the link, or read out its code.
 - **Computer or phone.** On a phone, play in landscape.
 - **Points only.** No real money, and no buying points or cashing out.
 

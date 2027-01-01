@@ -134,7 +134,7 @@ The defaults stand until these are answered.
 
 - [ ] How long does an empty table last? Default: 10 minutes, as in Discord. Longer would let you send a link well before the game, but the privacy policy would have to change.
 - [ ] Does the host need a way to remove someone? Default: no, make a new table.
-- [ ] Does it need its own web address? Default: no, use the current `workers.dev` one. Changing it later breaks old links and makes everyone a new guest.
+- [x] Does it need its own web address? Yes, `sgtablegames.com`. The `workers.dev` address stays on for Discord and older links. A guest who moves to the new address counts as a new guest there.
 
 ## Not in this milestone
 
