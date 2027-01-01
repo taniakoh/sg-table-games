@@ -2,6 +2,8 @@
 
 Notes for learning. The first half explains our mahjong bot. The second half explains other ways to make one. The exact rules for each level are in the [spec](mahjong-spec.md#bots).
 
+There are also pages with tiles to tap and a working example of each method. GitHub shows only their code, so download the repo and open [`docs/bots/index.html`](bots/index.html) in a browser.
+
 ## Our bot
 
 Ours is a **rule-based** bot, also called a **heuristic** bot. A heuristic is a rule of thumb, like "throw the tile that hurts my hand the least".
