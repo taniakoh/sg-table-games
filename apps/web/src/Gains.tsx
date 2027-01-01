@@ -5,6 +5,7 @@ import { found, type Changes } from './changes.js';
 import { sparkle } from './land.js';
 import { shortLine } from './names.js';
 import { Payout } from './Payout.js';
+import { sideOf, type TablePlaces } from './places.js';
 import { play } from './sound.js';
 import './gains.css';
 
@@ -49,21 +50,12 @@ export const gainNames = (names: string[]) =>
 export const gainNews = (changes: Changes, you: Seat): string => gainsOf(changes).filter((g) => g.seat === you).map((g) =>
   g.type === 'tai' ? `${gainNames(g.names)}, ${g.tai} tai.` : `You ${g.change > 0 ? 'get' : 'pay'} ${Math.abs(g.change)} points.`).join(' ');
 
-/** Where each player sits, in the order they play from you */
-const PLACES = ['near', 'right', 'far', 'left'] as const;
-
-export const placeOf = (seat: Seat, you: Seat) => PLACES[(seat - you + 4) % 4];
-export const portrait = (seat: Seat, you: Seat) => document.querySelector(`.player.${placeOf(seat, you)} .portrait`);
-
 /** Where your own tai end up. Everybody else's just float off. Before your first there is no total yet, so it goes to the points it will stand beside. */
-const goalOf = (gain: TaiGain, you: Seat): Element | null =>
-  (gain.seat === you ? document.querySelector('.player.near .so-far') ?? document.querySelector('.player.near .under b') : null);
+const goalOf = (gain: TaiGain, you: Seat, places: TablePlaces): Element | null =>
+  (gain.seat === you ? places.tai() ?? places.points('near') : null);
 
-function spotOf(gain: TaiGain, you: Seat): Element | null {
-  const place = placeOf(gain.seat, you);
-  if ('tile' in gain.at) return document.querySelector(`[data-bonus='${gain.at.tile}']`);
-  return document.querySelector(place === 'near' ? '.mine > .shown' : `.player.${place} .shown`)?.children[gain.at.meld] ?? null;
-}
+const spotOf = (gain: TaiGain, you: Seat, places: TablePlaces): HTMLElement | null =>
+  ('tile' in gain.at ? places.bonus(gain.at.tile) : places.set(sideOf(gain.seat, you), gain.at.meld));
 
 export interface Box { left: number; right: number; top: number; bottom: number }
 
@@ -85,10 +77,10 @@ export function clearOf(box: Box, others: Box[], height: number): number {
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const waitOf = (gain: TaiGain) => ('tile' in gain.at && !still() ? PLACE.time * PLACE.lands : 0);
 
-interface Props { game: PlayerView; /** What has not been shown yet */ queued: Gain[]; /** A call or the deal is still over the table */ hold: boolean; /** They are on the screen now */ taken: () => void; /** One has reached somebody's total */ landed: (gain: Gain) => void }
+interface Props { game: PlayerView; places: TablePlaces; /** What has not been shown yet */ queued: Gain[]; /** A call or the deal is still over the table */ hold: boolean; /** They are on the screen now */ taken: () => void; /** One has reached somebody's total */ landed: (gain: Gain) => void }
 
 /** Shows what is queued as soon as nothing covers the table. The words let every tap through, so nobody has to wait for them. */
-export function Gains({ game, queued, hold, taken, landed }: Props) {
+export function Gains({ game, places, queued, hold, taken, landed }: Props) {
   const [showing, setShowing] = useState<{ key: number; gain: TaiGain | PointGain[] }[]>([]);
   const next = useRef(0);
   useLayoutEffect(() => {
@@ -103,15 +95,15 @@ export function Gains({ game, queued, hold, taken, landed }: Props) {
     <div className="gains" aria-hidden="true">
       {showing.map(({ key, gain }) => {
         const done = () => setShowing((old) => old.filter((g) => g.key !== key));
-        if (!Array.isArray(gain)) return <Words key={key} gain={gain} you={game.you} landed={() => landed(gain)} done={done} />;
+        if (!Array.isArray(gain)) return <Words key={key} gain={gain} you={game.you} places={places} landed={() => landed(gain)} done={done} />;
         // One payout at a time, so that two for the same player never lie on top of each other
-        return gain === payout && <Payout key={key} points={gain} you={game.you} landed={landed} done={done} />;
+        return gain === payout && <Payout key={key} points={gain} you={game.you} places={places} landed={landed} done={done} />;
       })}
     </div>
   );
 }
 
-function Words({ gain, you, landed, done }: { gain: TaiGain; you: Seat; landed: () => void; done: () => void }) {
+function Words({ gain, you, places, landed, done }: { gain: TaiGain; you: Seat; places: TablePlaces; landed: () => void; done: () => void }) {
   const calls = useRef({ landed, done });
   calls.current = { landed, done };
   const el = useRef<HTMLParagraphElement>(null);
@@ -120,11 +112,11 @@ function Words({ gain, you, landed, done }: { gain: TaiGain; you: Seat; landed: 
   useEffect(() => {
     let end = 0;
     const start = setTimeout(() => {
-      const spot = spotOf(gain, you);
+      const spot = spotOf(gain, you, places);
       const box = spot?.getBoundingClientRect();
       // The floating window shows neither tiles nor players.
       if (!spot || !box?.width) { calls.current.landed(); calls.current.done(); return; }
-      const goal = still() ? null : goalOf(gain, you);
+      const goal = still() ? null : goalOf(gain, you, places);
       // At the top there is no room above, so the words go below instead of over the tile.
       setAt({ x: box.x + box.width / 2, y: box.y < 90 ? box.bottom + 48 : box.y, goal });
       if (!still()) sparkle(el.current!.parentElement!, spot);

@@ -6,6 +6,7 @@ import type { Snapshot } from '@sg-table-games/server/messages';
 import { askOf } from '../src/ask.js';
 import { QUIET } from '../src/changes.js';
 import { announcement, tileName } from '../src/names.js';
+import { tablePlaces } from '../src/places.js';
 import { Table } from '../src/Table.js';
 
 const NAMES = ['Ann', 'Ben', 'Cat', 'Dan'];
@@ -17,7 +18,7 @@ const tableFor = (you: number) => ({
 
 /** The words on the sign in the middle */
 function sign(game: PlayerView): string {
-  const html = renderToStaticMarkup(createElement(Table, { table: tableFor(game.you), game, changes: QUIET, endsAt: null, waiting: false, act: () => {}, leave: () => {} }));
+  const html = renderToStaticMarkup(createElement(Table, { table: tableFor(game.you), game, changes: QUIET, places: tablePlaces(), endsAt: null, waiting: false, act: () => {}, leave: () => {} }));
   const from = html.indexOf('<p class="prompt">');
   return html.slice(from, html.indexOf('</p>', from)).replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, '');
 }

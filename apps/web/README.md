@@ -21,6 +21,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/useTable.ts` | The latest view and sending moves |
 | `src/ask.ts` | What you are being asked to do now, such as take a tile or play your turn. The sign in the middle and the screen reader text both come from it |
 | `src/changes.ts` | What just happened at the table. Sounds, buzzes and animations ask it instead of comparing views themselves |
+| `src/places.ts` | Where things lie on the table, now and before the last change. The animations ask it instead of searching the page |
 | `src/Games.tsx`, `src/games.css` | Every game, before the lobby of one: mahjong opens, the others are coming soon |
 | `src/room.ts` | Who sees the games and who goes straight to the lobby |
 | `src/Card.tsx`, `src/Die.tsx`, `src/Cup.tsx` | A playing card, a die and a dice cup in the printed label style, for the games and the Discord pictures |
@@ -29,7 +30,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Guide.tsx`, `src/guide.css` | How to play: the guide, and the pointer to it for new players |
 | `src/Table.tsx` | Everyone's tiles, claim buttons and your hand |
 | `src/tap.ts` | What a tap on one of your tiles does: lift it, throw it, or say why not |
-| `src/Avatar.tsx` | A player's Discord picture, or a coloured initial |
+| `src/Avatar.tsx` | A player's Discord picture, a coloured initial, or "Bot" |
 | `src/Tile.tsx`, `src/Sets.tsx` | Tiles and claimed sets |
 | `src/AllHands.tsx` | Everyone's hands after a hand, once all have agreed |
 | `src/Gains.tsx`, `src/Payout.tsx`, `src/gains.css` | Tai that float up as they are earned, and points changing hands in bottle caps |
@@ -98,6 +99,18 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 - A phone held upright shows only the plate and asks to be turned sideways. The lobby, the guide and the bill still fit upright.
 - Discord's small floating window, under 260 px high, shows only the plate.
 - The guide opens from the lobby and from Menu. Over the table it repeats the plate at its top and leaves your hand and your moves in reach. It starts on a cheat sheet of the scoring hands. It shows this table's settings, `test/guide.test.ts` scores its example hands with the engine, and a new house rule will not compile until the guide explains it.
+
+## Finding things on the table
+
+Animations need to know where things lie, such as where a thrown tile sets off and where a finished set lands. They ask table places (`src/places.ts`) by name: a player's last tile, set, portrait or points, the newest discard, the sign in the middle.
+
+- **Only `src/places.ts` knows the class names** of what the cut-in, throw, draw, sort, deal, dice and bonus tiles look for. If you rename a class or move something on the table, change it there. `test/places.test.ts` draws real hands from all four seats and fails if a place can no longer be found. The sign, the zoom and the landings still look for things themselves.
+- **It looks only inside the table on the screen.** The fading picture of the last screen has the same classes, so do not search the whole page.
+- **It measures once for each change**, when the discards have been made to fit and before your hand or a new tile moves. The order of the hooks in `src/Table.tsx` sees to that. `before` gives where the tiles lay before the change, which is where a throw or a claimed tile sets off, and it still knows after the table has gone, for a hu.
+- **It never says how to move.** That stays with each animation.
+- **The four sides are `near`, `right`, `far` and `left`**, in the order they play from your seat. `sideOf` says which one a player sits on.
+
+The tests have no layout, so they cannot say whether a tile starts and lands in the right spot. After a change to the layout, watch a hand in a browser.
 
 ## Reconnecting
 

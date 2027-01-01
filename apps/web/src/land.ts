@@ -68,11 +68,11 @@ export function sparkle(layer: HTMLElement, el: Element) {
 }
 
 /** Points slam down on someone: stars fly out, and every discard on the table jumps in a wave. `hard` is 1 for the smallest payout. */
-export function thump(layer: HTMLElement, el: Element, hard: number) {
+export function thump(layer: HTMLElement, table: HTMLElement | null, el: Element, hard: number) {
   const at = el.getBoundingClientRect();
   const size = Math.min(at.width, at.height, 60);
   if (!size) return;
-  jolt(document.querySelectorAll<HTMLElement>('.discards .tile'), at, 5 * hard, Math.max(innerWidth, innerHeight) * 0.8);
+  jolt(table?.querySelectorAll<HTMLElement>('.discards .tile') ?? [], at, 5 * hard, Math.max(innerWidth, innerHeight) * 0.8);
   burst(layer, at, 'star', { count: Math.round(12 * hard), reach: size * hard, size: size * 0.55 });
 }
 

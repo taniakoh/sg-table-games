@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { PlayerView, Tile } from '@sg-table-games/mahjong';
 import { found, type Changes } from './changes.js';
+import type { TablePlaces } from './places.js';
 import { play } from './sound.js';
 import { SmallTile } from './Tile.js';
 
@@ -27,7 +28,7 @@ export function stillWaiting(old: Waiting, hand: number, changes: Changes, wait:
 }
 
 /** Holds each new bonus tile up in front of its owner, large, and then lays it down beside them. While the deal is over the table they `wait`. */
-export function usePlacing(board: RefObject<HTMLElement | null>, { handNumber }: PlayerView, changes: Changes, wait: boolean) {
+export function usePlacing(places: TablePlaces, { handNumber }: PlayerView, changes: Changes, wait: boolean) {
   const heard = useRef<Changes | null>(null);
   const waiting = useRef<Waiting>({ hand: handNumber, tiles: [] });
   useLayoutEffect(() => {
@@ -38,16 +39,18 @@ export function usePlacing(board: RefObject<HTMLElement | null>, { handNumber }:
     const fresh = waiting.current.tiles;
     waiting.current = { hand: handNumber, tiles: [] };
     if (!fresh.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const middle = board.current!.querySelector('.top')!.getBoundingClientRect();
+    // This one, even if a new table is there by the time they all lie down
+    const table = places.table.current!;
+    const middle = places.middle()!.getBoundingClientRect();
     fresh.forEach((tile, i) => {
-      const el = board.current!.querySelector<HTMLElement>(`[data-bonus='${tile}']`);
+      const el = places.bonus(tile);
       const at = el?.getBoundingClientRect();
       // The floating window shows no tiles.
       if (!el || !at?.width) return;
       const x = (middle.x + middle.width / 2 - at.x) * 0.3;
       const y = (middle.y + middle.height / 2 - at.y) * 0.45;
       const up = `translate(${x}px, ${y}px) scale(2.4)`;
-      el.closest('.player')?.toggleAttribute('data-placing', true);
+      places.playerAround(el)?.toggleAttribute('data-placing', true);
       el.animate([
         { transform: `translate(${x}px, ${y}px) scale(1.6)`, opacity: 0, zIndex: 4, easing: 'ease-out' },
         { transform: up, opacity: 1, zIndex: 4, offset: 0.2 },
@@ -60,7 +63,7 @@ export function usePlacing(board: RefObject<HTMLElement | null>, { handNumber }:
     });
     const end = (fresh.length - 1) * PLACE.apart + PLACE.time;
     setTimeout(() => {
-      board.current?.querySelectorAll('[data-placing]').forEach((el) => el.removeAttribute('data-placing'));
+      table.querySelectorAll('[data-placing]').forEach((el) => el.removeAttribute('data-placing'));
     }, end);
-  }, [board, handNumber, changes, wait]);
+  }, [places, handNumber, changes, wait]);
 }

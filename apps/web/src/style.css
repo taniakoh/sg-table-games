@@ -321,7 +321,10 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .about strong {
   position: relative; z-index: 1; max-width: 100%; padding: 3px 10px 4px calc(var(--avatar) * 0.5 + 7px); border-radius: 0 11px 11px 0;
   background: var(--painted), var(--pill); color: var(--light); box-shadow: var(--lift);
-  font-family: var(--loud); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  font-family: var(--loud); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* "Auntie Lim" takes two lines where one is too narrow. */
+.player header:has(.bot) strong { white-space: normal; line-height: 1.1; }
 /* Their points, on a white price tag hanging from the name sign. They change during a hand if gangs and animals pay at once. */
 .under { display: flex; align-items: center; gap: 5px; max-width: 100%; padding-left: calc(var(--avatar) * 0.5 + 8px); }
 .under b { flex: none; position: relative; z-index: 1; margin-top: -3px; padding: 0 6px 1px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--light); color: var(--ink); box-shadow: 1px 2px 0 var(--ink); font: 12px/1.2 var(--loud); rotate: -2deg; font-variant-numeric: tabular-nums; }
@@ -537,7 +540,7 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .moves .tile.marked { box-shadow: var(--back), 0 0 0 2.5px var(--mark); }
 .moves .hu .tile.marked { box-shadow: var(--back), 0 0 0 2px var(--ink); }
 
-/* Positioned, so that Sort.ts and `tileSpots` can ask where each tile lies in it */
+/* Positioned, so that table places can ask where each tile lies in it */
 .hand { --gap: 3px; --drawn: 9px; position: relative; display: flex; justify-content: center; gap: var(--gap); padding-top: 8px; }
 /* Your sets always fit here: each takes less room than the three tiles it replaces. */
 .hand button {
@@ -784,6 +787,8 @@ button.stool { pointer-events: auto; }
 .avatar.seat-1 { background: #1d4fa3; }
 .avatar.seat-2 { background: #7d5210; }
 .avatar.seat-3 { background: #6b3f73; }
+/* A whole word, not an initial */
+.avatar.bot { font-size: calc(var(--avatar, 40px) * 0.32); }
 /* Your own face, faded, on a free stool you point at */
 .trying { position: absolute; inset: 0; opacity: 0; }
 @media (hover: hover) {
@@ -983,6 +988,8 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .top > .plate.watching .left-over { font-size: 15px; }
   .top > .plate.taking { --small: 28px; --clock: 30px; --words: 92px; width: var(--sign); padding: 0; gap: 0 6px; }
   .plate.taking .prompt { font-size: 14px; }
+  /* Without the picture there is room for a bot's whole name. */
+  .plate.taking .named .avatar.bot { display: none; }
   .plate.taking .detail { position: absolute; bottom: 100%; padding: 1px 8px; border-radius: 9px; background: var(--pill); }
   .your-turn .prompt:nth-child(n) { font-size: 18px; }
   .your-turn .detail { font-size: 11px; white-space: nowrap; }
@@ -1005,6 +1012,11 @@ button.stool > * { transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1), op
   .player:is(.left, .right) header, .player.far header { --avatar: 34px; }
   /* It may reach past its side of the table, towards the middle, or the menu button leaves a name no room. */
   .player.right header { width: max-content; min-height: 44px; max-width: 100%; }
+  .plate.taking .named:has(.bot) b { font-size: 12px; }
+  /* A bot's name at the right reaches past its column, so the far side keeps clear of it. */
+  .player header:has(.bot) strong { font-size: 12px; }
+  .player.right header:has(.bot) { max-width: calc(100% - 26px); }
+  .top:has(> .right .bot) > .far { padding-right: 22px; }
   .player.far { --small: 20px; --held: 10px; }
   .player.far header { min-width: 66px; max-width: 104px; }
   .player.far:has(.status) header { max-width: 200px; }

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Seat } from '@sg-table-games/mahjong';
-import { FLOAT_TIME, portrait, placeOf, still, weightOf, type PointGain } from './Gains.js';
+import { FLOAT_TIME, still, weightOf, type PointGain } from './Gains.js';
 import { thump } from './land.js';
+import { sideOf, type TablePlaces } from './places.js';
 import { GREEN, INK, PAPER, RED, line, reseed, star, word } from './Print.js';
 import { knock, play } from './sound.js';
 
@@ -62,10 +63,10 @@ const Cap = ({ ink }: { ink: string }) => (
   </svg>
 );
 
-interface Props { points: PointGain[]; you: Seat; landed: (gain: PointGain) => void; done: () => void }
+interface Props { points: PointGain[]; you: Seat; places: TablePlaces; landed: (gain: PointGain) => void; done: () => void }
 
 /** Points changing hands. Everyone who pays throws bottle caps at whoever earned them, the number slams down bigger for each, then it drops into their label. */
-export function Payout({ points, you, landed, done }: Props) {
+export function Payout({ points, you, places, landed, done }: Props) {
   const calls = useRef({ landed, done });
   calls.current = { landed, done };
   const layer = useRef<HTMLDivElement>(null);
@@ -90,8 +91,8 @@ export function Payout({ points, you, landed, done }: Props) {
       calls.current.done();
     };
     const amount = (gain: PointGain, step = 0) => root.querySelector<HTMLElement>(`[data-amount='${gain.seat}-${step}']`)!;
-    const label = (seat: Seat) => document.querySelector(`.player.${placeOf(seat, you)} .under b`);
-    const boxes = points.map((g) => portrait(g.seat, you)?.getBoundingClientRect());
+    const label = (seat: Seat) => places.points(sideOf(seat, you));
+    const boxes = points.map((g) => places.portrait(sideOf(g.seat, you))?.getBoundingClientRect());
     // The floating window shows no players.
     if (!boxes.every((b) => b?.width)) { finish(); return; }
 
@@ -127,7 +128,7 @@ export function Payout({ points, you, landed, done }: Props) {
     let falling = earned.length;
     for (const { gain, steps } of earned) {
       const mine = gain.seat === you;
-      const face = portrait(gain.seat, you)!;
+      const face = places.portrait(sideOf(gain.seat, you))!;
       const first = steps[0].from ? FIRST : ALONE;
       const last = amount(gain, steps.length - 1);
       const middle = (el: HTMLElement) => ({ x: el.offsetLeft, y: el.offsetTop - el.offsetHeight / 2 });
@@ -173,7 +174,7 @@ export function Payout({ points, you, landed, done }: Props) {
           if (mine) knock(i, final);
           const settle = move(el, [{ transform: `scale(1.12, 0.86) ${tilt}`, easing: 'ease-out' }, { transform: `scale(1.05) ${tilt}`, offset: 0.5 }, { transform: tilt }], { duration: 150 });
           if (!final) return;
-          thump(root, el, weightOf(gain.change));
+          thump(root, places.table.current, el, weightOf(gain.change));
           const spent = steps.flatMap((_, k) => caps(k));
           spent.forEach((cap, n) => {
             const a = -Math.sign(up) * Math.PI * ((n + 0.5) / spent.length), far = last.offsetHeight * (1 + (n % 3) * 0.25);
