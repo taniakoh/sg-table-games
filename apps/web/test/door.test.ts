@@ -9,6 +9,8 @@ import { Lobby } from '../src/Lobby.js';
 
 // Its switches cannot be drawn outside a browser.
 vi.mock('../src/Settings.js', () => ({ Settings: () => null }));
+let touch = false;
+vi.stubGlobal('matchMedia', () => ({ matches: touch }));
 vi.stubGlobal('sessionStorage', { getItem: (key: string) => (key === 'name' ? 'Mei' : null), setItem: () => {} });
 
 describe('the opening screen', () => {
@@ -16,6 +18,15 @@ describe('the opening screen', () => {
   it('offers a new table or a friend’s, with your name filled in', () => {
     const page = door(null);
     for (const words of ['value="Mei"', 'New Table', 'Join Table']) expect(page).toContain(words);
+  });
+  it('starts in the name box, but not on a touch screen, where the keyboard would cover the page', () => {
+    for (const linked of ['web-x', null]) {
+      touch = false;
+      expect(door(linked)).toContain('autofocus');
+      touch = true;
+      expect(door(linked)).not.toContain('autofocus');
+    }
+    touch = false;
   });
   it('offers only the table whose link you opened', () => {
     expect(door('web-x')).toContain('Join Table');

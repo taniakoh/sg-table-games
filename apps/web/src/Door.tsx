@@ -16,6 +16,9 @@ interface Props {
   enter: (tableId: string, name: string) => void;
 }
 
+/** Whether to start in the name box. Not on touch screens, where the keyboard would cover the page before they have seen it. */
+const typeAtOnce = () => !matchMedia('(pointer: coarse)').matches;
+
 /** Where people without Discord come in: a name, then a new table or a friend's. */
 export function Door({ linked, refused, enter }: Props) {
   const [typing, setTyping] = useState(false);
@@ -74,7 +77,7 @@ export function Door({ linked, refused, enter }: Props) {
   const nameField = (
     <label>
       Your name
-      <input ref={nameBox} value={name} maxLength={32} autoComplete="nickname" enterKeyHint={linked ? 'go' : 'done'} onChange={(e) => { setName(e.target.value); setProblem(null); }} />
+      <input ref={nameBox} value={name} autoFocus={typeAtOnce()} maxLength={32} autoComplete="nickname" enterKeyHint={linked ? 'go' : 'done'} onChange={(e) => { setName(e.target.value); setProblem(null); }} />
     </label>
   );
   const atCode = typing && !linked;
