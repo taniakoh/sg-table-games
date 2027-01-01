@@ -14,6 +14,10 @@ What players read uses Singapore terms; see `docs/milestone-6.md`. These are nam
 
 **Tied**: a hand that ended with no winner. The spec calls it a drawn hand; the code says `tied`, because `drew` is about taking a tile.
 
+**Table places**: the module that knows where things lie on the table (`apps/web/src/places.ts`): a player's last tile, the newest discard, the sign in the middle. It also remembers where the tiles lay before the last change. Animations ask it, and decide for themselves how to move.
+
+**Side**: near, right, far or left, seen from your seat. You are near, and the next to play is on your right. A **place** is where something lies, not where somebody sits.
+
 **Ask**: what the table wants from you now: take a tile, or play your turn (`apps/web/src/ask.ts`). There is none while it waits for somebody else.
 
 **Table keeper**: the module that runs a table: who holds a seat, when a bot steps in, what waits during a pause and when the clock stops (`packages/server/src/keeper.ts`). It is a function, with no sockets, storage or clock of its own. It is not called "table rules", because `rules` means the house rules.

@@ -5,9 +5,7 @@ import { Avatar } from './Avatar.js';
 import { Icon, IconButton } from './Icon.js';
 import { BOTS, seatNote } from './names.js';
 import { Order } from './Order.js';
-
-/** Round the table in the order of play, as in the game. A seat keeps its side when you sit down, so nothing jumps. */
-const PLACES = ['near', 'right', 'far', 'left'] as const;
+import { SIDES } from './places.js';
 
 /** Grain across a stool's seat, 40 round (50, 49). It parts round a knot at the lower right. */
 const GRAIN = Array.from({ length: 21 }, (_, i) => {
@@ -64,8 +62,9 @@ export function Seat({ seat, table, sit, leave }: Props) {
     </>
   );
   const label = playing ? `Take over from ${BOTS[seat]}` : `Sit in seat ${seat + 1}`;
+  // Round the table in the order of play, as in the game. A seat keeps its side when you sit down, so nothing jumps.
   return (
-    <li className={`${PLACES[seat]}${seat === you || seat === waitingFor ? ' yours' : ''}${taken ? '' : ' free'}${sitter.sat ? ' sat' : ''}`}>
+    <li className={`${SIDES[seat]}${seat === you || seat === waitingFor ? ' yours' : ''}${taken ? '' : ' free'}${sitter.sat ? ' sat' : ''}`}>
       {sit ? <button className="stool" aria-label={label} title={label} onClick={sit}>{inside}</button> : <span className="stool">{inside}</span>}
       {taken && <span className="tag"><b>{info.bot ? BOTS[seat] : info.name}</b>{note && <small>{note}</small>}</span>}
       {seat === you && !playing && <IconButton icon="leave" label="Leave seat" className="get-up" onClick={leave} />}

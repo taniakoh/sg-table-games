@@ -531,7 +531,7 @@ dialog.settings { width: min(320px, calc(100% - 32px)); padding: 0; }
 .moves .tile.marked { box-shadow: var(--back), 0 0 0 2.5px var(--mark); }
 .moves .hu .tile.marked { box-shadow: var(--back), 0 0 0 2px var(--ink); }
 
-/* Positioned, so that Sort.ts and `tileSpots` can ask where each tile lies in it */
+/* Positioned, so that table places can ask where each tile lies in it */
 .hand { --gap: 3px; --drawn: 9px; position: relative; display: flex; justify-content: center; gap: var(--gap); padding-top: 8px; }
 /* Your sets always fit here: each takes less room than the three tiles it replaces. */
 .hand button {

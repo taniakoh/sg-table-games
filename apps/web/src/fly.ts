@@ -8,7 +8,7 @@ interface Flight { /** Milliseconds */ time: number; easing: string; /** The lea
 
 /**
  * Flies a copy of a tile from somewhere else to where the tile lies, and then settles the tile. Hide the tile itself
- * meanwhile, without moving it: `useFit` and `tileSpots` measure where it lies. `landed` is called once, also if you
+ * meanwhile, without moving it: `useFit` and table places measure where it lies. `landed` is called once, also if you
  * land it early with the function this returns.
  */
 export function fly(layer: HTMLElement, tile: HTMLElement, from: DOMRect, { time, easing, lift = 0, delay = 0, spin = 0, hit }: Flight, landed: () => void): () => void {

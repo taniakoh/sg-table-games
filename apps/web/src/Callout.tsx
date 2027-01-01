@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import type { PlayerView, Seat } from '@sg-table-games/mahjong';
+import type { Seat } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { Avatar } from './Avatar.js';
 import type { Call } from './changes.js';
 import { fly, hide } from './fly.js';
 import { press, slam } from './land.js';
 import { playerName } from './names.js';
-import { inOrder } from './Sort.js';
+import { sideOf, type Spots, type TablePlaces } from './places.js';
 import { play } from './sound.js';
 import { GREEN, INK, RED, line, reseed, star, word, type P } from './Print.js';
 import { HiddenTile, SmallTile } from './Tile.js';
@@ -22,34 +22,13 @@ const HOME_TIME = 300;
 /** How each set comes down: milliseconds between its tiles, and how hard. A chi is put down tile by tile, a pong all at once. */
 const DOWN = { chi: { apart: 80, hard: 0.75 }, pong: { apart: 0, hard: 1 }, gang: { apart: 60, hard: 1.35 }, hu: { apart: 0, hard: 1 } };
 
-/** Where tiles lie on the screen: the newest discard, each tile in your hand, and the last one that everybody else holds */
-export interface Spots { discard: DOMRect | null; hand: DOMRect[]; right: DOMRect | null; far: DOMRect | null; left: DOMRect | null }
-
-/** Ask before the table changes, because a call takes its tiles away. */
-export function tileSpots(): Spots {
-  const row = document.querySelector('.hand:not(.drawing)')?.getBoundingClientRect();
-  const at = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
-  return {
-    discard: at('.discards .tile.marked, .discards .tile.latest'),
-    // Where they lie in the layout, because your hand may still be sliding into order
-    hand: [...document.querySelectorAll<HTMLElement>('.hand:not(.drawing) > button')].map((b) => new DOMRect(row!.x + b.offsetLeft, row!.y + b.offsetTop, b.offsetWidth, b.offsetHeight)),
-    right: at('.player.right .rack .tile:last-child'),
-    far: at('.player.far .rack .tile:last-child'),
-    left: at('.player.left .rack .tile:last-child'),
-  };
-}
-
-/** Where the last tile of a call comes from. A thrown tile starts the same way, as one that nobody claimed. */
-export function startOf(call: Omit<Call, 'type'> & { type?: Call['type'] }, was: PlayerView, spots: Spots): DOMRect | null {
+/** Where the last tile of a call comes from, given where the tiles lay before it. A thrown tile starts the same way, as one that nobody claimed. */
+export function startOf(call: Omit<Call, 'type'> & { type?: Call['type'] }, you: Seat, spots: Spots): DOMRect | null {
   if (call.claimed && call.robbed === undefined) return spots.discard;
-  const place = PLACES[((call.robbed ?? call.seat) - was.you + 4) % 4];
-  if (place !== 'near') return spots[place];
-  const hand = inOrder(was.seats[was.you].hand ?? [], was.drawn);
-  return spots.hand[hand.indexOf(call.tiles[call.last]!)] ?? null;
+  const side = sideOf(call.robbed ?? call.seat, you);
+  if (side !== 'near') return spots[side];
+  return spots.hand.get(call.tiles[call.last]!)?.at ?? null;
 }
-
-/** Where each player's call appears, in the order they play from you */
-const PLACES = ['near', 'right', 'far', 'left'] as const;
 
 // Drawn once, so that the letters keep their shape.
 reseed(11);
@@ -67,25 +46,19 @@ const BURST = star([100, 100], 15, 98, 70, 1);
 // Last, because each drawing changes the wobble of the ones after it
 const WORDS = { ...SETS, hu: painted('HU', 208) };
 
-interface Props { call: Call; you: Seat; table: Snapshot['table']; /** Where the tile that completes it was */ from: DOMRect | null; done: () => void }
-
-/** Where the set of a call lies on the table */
-function setOf(call: Call, you: Seat): HTMLElement | null {
-  if (call.meld === undefined) return null;
-  const place = PLACES[(call.seat - you + 4) % 4];
-  const sets = document.querySelector(place === 'near' ? '.mine > .shown' : `.player.${place} .shown`);
-  return (sets?.children[call.meld] as HTMLElement | undefined) ?? null;
-}
+interface Props { call: Call; you: Seat; table: Snapshot['table']; places: TablePlaces; /** Where the tile that completes it was */ from: DOMRect | null; done: () => void }
 
 /** Someone's chi, pong, gang or hu: their picture bursts in from their side of the table, the tile that completes the set flies in, and the word slams down. Then the set flies to its place on the table. It never takes a tap, so nobody has to wait for it. */
-export function Callout({ call, you, table, from, done }: Props) {
+export function Callout({ call, you, table, places, from, done }: Props) {
   const finish = useRef(done);
   finish.current = done;
   const layer = useRef<HTMLDivElement>(null);
   // Before the screen is painted, so that the set does not show in its place ahead of the cut-in
   useLayoutEffect(() => {
-    const set = setOf(call, you);
-    if (!set?.offsetWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const set = call.meld === undefined ? null : places.set(sideOf(call.seat, you), call.meld);
+    // The sparks stay on the table, because the cut-in is gone by then.
+    const board = places.table.current;
+    if (!set?.offsetWidth || !board || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const timer = setTimeout(() => finish.current(), CALL_TIME);
       return () => clearTimeout(timer);
     }
@@ -107,8 +80,6 @@ export function Callout({ call, you, table, from, done }: Props) {
       hide(called);
       const { apart, hard } = DOWN[call.type];
       const tiles = [...set.children] as HTMLElement[];
-      // The sparks stay on the table, because the cut-in is gone by then.
-      const board = set.closest<HTMLElement>('.table')!;
       landing = tiles.map((tile, i) => fly(layer.current!, tile, from[i], {
         time: HOME_TIME, delay: i * apart, easing: 'cubic-bezier(0.5, 0, 0.85, 0.6)',
         hit: () => {
@@ -148,7 +119,7 @@ export function Callout({ call, you, table, from, done }: Props) {
   return (
     <div
       ref={layer}
-      className={`callout ${call.type} ${PLACES[(call.seat - you + 4) % 4]}`}
+      className={`callout ${call.type} ${sideOf(call.seat, you)}`}
       style={{ '--call': `${CALL_TIME}ms`, '--fly': `${FLY_TIME}ms` } as CSSProperties}
       aria-hidden="true"
     >
