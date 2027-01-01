@@ -64,7 +64,7 @@ describe('the code in the lobby', () => {
   const lobby = (code: string | null) => renderToStaticMarkup(createElement(Lobby, {
     title: 'Kopi O', lobby: () => {}, toGames: () => {},
     table: {
-      you: null, me: { name: 'Mei', avatar: null }, seats: [free, free, free, free], host: null, youHost: false, waitingFor: null, playing: false,
+      you: null, me: { name: 'Mei', avatar: null }, seats: [free, free, free, free], host: null, youHost: false, youStart: false, waitingFor: null, playing: false,
       progress: null, playedForYou: false, settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000, bots: 'normal' }, code,
     } satisfies Snapshot['table'],
   }));

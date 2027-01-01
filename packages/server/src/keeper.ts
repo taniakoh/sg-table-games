@@ -370,6 +370,7 @@ class Keeper {
 
     if (message.op === 'start') {
       if (seat === null) return this.reject('not-seated');
+      if (!this.mayStart(player)) return this.reject('not-host');
       t.seats = this.swappedSeats().map((s) => ({ player: s?.player && this.isHere(s.player) ? s.player : null, ready: false, recent: [] }));
       return this.commit(game.start(this.settings().rules, this.chance.seed()));
     }
@@ -391,6 +392,15 @@ class Keeper {
     }
     Object.assign(t, { seats, state: null, deadline: null, botAt: null });
     this.sendViews();
+  }
+
+  /** The host starts from the lobby, or anyone seated if the host has no seat. After a game, anyone seated can play again. */
+  private mayStart(player: Identity): boolean {
+    const { state, people } = this.t;
+    if (this.seatOf(player) === null) return false;
+    if (state) return game.stage(state) === 'game-over';
+    const host = people[0]?.player;
+    return !host || host.playerId === player.playerId || this.seatOf(host) === null;
   }
 
   /** During a game, someone without a seat may ask for a bot's from the next hand, or change their mind. Someone with a seat may give it up. */
@@ -616,6 +626,7 @@ class Keeper {
         })),
         host: t.people[0]?.player.name ?? null,
         youHost: t.people[0]?.player.playerId === player.playerId,
+        youStart: this.mayStart(player),
         waitingFor: waitingFor < 0 ? null : (waitingFor as Seat),
         playing: !!t.state && game.stage(t.state) !== 'game-over',
         progress: t.state && game.progress(t.state),

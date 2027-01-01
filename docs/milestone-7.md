@@ -25,7 +25,7 @@ Start this only after milestone 6 has had its group game. It does not depend on 
 1. Opening the site without a link shows the game's name, a box for your name, and **New table** and **Join table** buttons.
 2. New table opens the lobby, which shows the table's code, such as `K7M-4PX`. A share icon beside it opens the phone's share menu, or copies on a computer. Both give the link and the code. "Copied" floats up at the icon.
 3. A friend opens the link, or taps Join table and types the code. They type a name and are in the lobby. Next time their name is already filled in.
-4. From there it is the same game: take a seat, press Start, and bots fill the rest.
+4. From there it is the same game: take a seat, the host presses Start, and bots fill the rest.
 
 If the table has closed, the link says so and offers New table. If part of the link is missing, it says to ask for the code. A full stop or bracket that a chat app added to the end makes no difference. If it is full of people, it says that too. A code that finds no table says to check it and try again, because a closed table's code and a mistyped one look the same.
 

@@ -82,7 +82,7 @@ Both answer 404 if there is no such table or `LINKS` is off, and 429 after 10 re
 
 ## Coming and going
 
-- The host is whoever has been here longest, and is the only one who can change the rules.
+- The host is whoever has been here longest, and is the only one who can change the rules or press Start. If the host has no seat, anyone seated can start. `youStart` says whether you can.
 - A dropped player's seat is held for 30 seconds, then a bot plays it until they return. In the lobby the seat is freed instead.
 - Closing the game is not a drop. The browser says so with close code 1001, and the app with 1000 when somebody leaves a table joined by link. After 5 seconds the seat is given up as if by `leave`. The wait is there because a reload looks the same. If neither code arrives, it counts as a drop. If everyone has gone, nobody loses a seat, and a finished game keeps its names.
 - Nothing from a connection for 75 seconds counts as a drop. Clients send `ping` every 10 seconds, but browsers slow that to one a minute in background tabs.
@@ -96,7 +96,7 @@ Both answer 404 if there is no such table or `LINKS` is off, and 429 after 10 re
 
 ## Choices the spec left open
 
-- Anyone with a seat can press Start, not only the host.
+- After a game, anyone with a seat can play again, not only the host.
 - Nobody waits for a player to press Ready while a bot is playing for them.
 - The next hand starts when every person is ready, or after 30 seconds.
 - `show` works after every hand. Once every person playing has agreed, all four hands are sent, `ready` is cleared and at least `look` is left on the clock, which never gets shorter. This comes before starting the next hand when both become due, such as when the last person to agree drops out. `agreed` in the seat's details is cleared by the next hand.

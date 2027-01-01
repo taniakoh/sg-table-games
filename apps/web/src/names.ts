@@ -101,7 +101,7 @@ export const ERRORS: Record<ErrorCode, string> = {
   'wrong-table': 'That is a different table. Reload the page.',
   'not-seated': 'Take a seat first.',
   'seat-taken': 'Someone is already sitting there.',
-  'not-host': 'Only the host can change the rules.',
+  'not-host': 'Only the host can do that.',
   'not-now': 'You cannot do that right now.',
   stale: 'Too late, the game has moved on.',
   illegal: 'You cannot play that.',

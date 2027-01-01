@@ -11,8 +11,8 @@ const TILES = [...'START'].map((letter, i) => ({
 }));
 
 /**
- * Starts the game: five mahjong tiles that spell the word, printed like the call-outs. With `fresh`, you have just sat
- * down: they drop onto the table face down, then turn over one by one. It can be pressed from the first moment.
+ * Starts the game: five mahjong tiles that spell the word, printed like the call-outs. With `fresh`, you can only now
+ * start: they drop onto the table face down, then turn over one by one. It can be pressed from the first moment.
  */
 export function StartButton({ fresh, onClick }: { fresh: boolean; onClick: () => void }) {
   // Only how it first appeared counts, or later updates would cut it short.

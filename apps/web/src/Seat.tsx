@@ -48,7 +48,7 @@ export function Seat({ seat, table, sit, leave }: Props) {
   const [sitter, setSitter] = useState({ name: info.name, sat: false });
   if (sitter.name !== info.name) setSitter({ name: info.name, sat: info.name !== null });
   const taken = info.bot || info.name !== null;
-  // The host only picks the rules, which nobody can do during a game.
+  // The host only picks the rules and starts, which nobody can do during a game.
   const notes = [seat === you ? 'You' : null, info.host && !playing ? 'Host' : null, seat === waitingFor ? 'You are next' : seat === you ? null : seatNote(info)]
     .filter((n) => n !== null && n !== '') as string[];
   // Only the first starts with a capital, as in "Host, away". No name can come second, because nobody is next before a game.
