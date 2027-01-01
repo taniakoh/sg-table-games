@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kindOf, nextHand, viewFor, type PlayerView } from '@sg-table-games/mahjong';
 import { found } from '../src/changes.js';
 import { clearOf, gainNames, gainNews, gainsOf, onTheWay, weightOf } from '../src/Gains.js';
+import { capsOf, stepsOf } from '../src/Payout.js';
 import { rolled } from '../src/Score.js';
 import { between, hand, screen } from './watch.js';
 
@@ -112,6 +113,17 @@ describe('points that move at once', () => {
     }
     expect(seen).toBeGreaterThan(0);
   });
+
+  it('count up one hit for each player who pays, in the order they sit after whoever earned them', () => {
+    const first = viewFor([...hand(7)][0].before, 0);
+    const steps = (by: number[]) => stepsOf(gainsOf(between(null, { ...first, seats: first.seats.map((s, i) => ({ ...s, points: 1000 + by[i] })) })).filter((g) => g.type === 'points'))
+      .map(({ gain, steps }) => [gain.seat, steps.map((s) => [s.from?.seat, s.total])]);
+    expect(steps([-20, 60, -20, -20])).toEqual([[1, [[2, 20], [3, 40], [0, 60]]]]);
+    expect(steps([-60, 0, 60, 0])).toEqual([[2, [[0, 60]]]]);
+    expect(steps([40, 40, -40, -40])).toEqual([[0, [[undefined, 40]]], [1, [[undefined, 40]]]]);
+  });
+
+  it('are thrown as a cap for every ten, but never none and never a heap', () => expect([-5, -20, -40, -320].map(capsOf)).toEqual([1, 2, 4, 4]));
 
   it('land harder the more there are, up to a limit', () => {
     expect(weightOf(60)).toBe(1);

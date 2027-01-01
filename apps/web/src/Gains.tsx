@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import type { PlayerView, Seat, Tile } from '@sg-table-games/mahjong';
 import { PLACE } from './Bonus.js';
 import { found, type Changes } from './changes.js';
-import { sparkle, thump } from './land.js';
+import { sparkle } from './land.js';
 import { shortLine } from './names.js';
+import { Payout } from './Payout.js';
 import { play } from './sound.js';
 import './gains.css';
 
@@ -13,14 +14,12 @@ export type Gain =
   /** `to` is who the points go to, unless several people earned some at once and nobody can say whose are whose. */
   | { type: 'points'; seat: Seat; change: number; to?: Seat };
 
-/** Milliseconds for the words to float away */
-const FLOAT_TIME = 1600;
-/** Milliseconds for what is paid to cross the table, and for your own tai to drop into your total. The first 60% they stay put, to be read. */
-const PAY_TIME = 800;
+type TaiGain = Extract<Gain, { type: 'tai' }>;
+export type PointGain = Extract<Gain, { type: 'points' }>;
+
+/** Milliseconds for the words to float away, and for your own tai to drop into your total. The first 60% they stay put, to be read. */
+export const FLOAT_TIME = 1600;
 const TAI_TIME = 1500;
-/** Milliseconds until each starts. What the others pay reaches whoever earned it just as their own number lands. */
-const PAY_AT = 100;
-const GAIN_AT = PAY_AT + PAY_TIME;
 
 /** Everything to show for this change, for everyone at the table */
 export function gainsOf(changes: Changes): Gain[] {
@@ -53,19 +52,15 @@ export const gainNews = (changes: Changes, you: Seat): string => gainsOf(changes
 /** Where each player sits, in the order they play from you */
 const PLACES = ['near', 'right', 'far', 'left'] as const;
 
-const placeOf = (seat: Seat, you: Seat) => PLACES[(seat - you + 4) % 4];
-const portrait = (seat: Seat, you: Seat) => document.querySelector(`.player.${placeOf(seat, you)} .portrait`);
+export const placeOf = (seat: Seat, you: Seat) => PLACES[(seat - you + 4) % 4];
+export const portrait = (seat: Seat, you: Seat) => document.querySelector(`.player.${placeOf(seat, you)} .portrait`);
 
-/** Where the words end up, if they do not just float off */
-function goalOf(gain: Gain, you: Seat): Element | null {
-  if (gain.type === 'points') return gain.to === undefined ? null : portrait(gain.to, you);
-  // Before your first tai there is no total yet, so it goes to the points it will stand beside.
-  return gain.seat === you ? document.querySelector('.player.near .so-far') ?? document.querySelector('.player.near .under b') : null;
-}
+/** Where your own tai end up. Everybody else's just float off. Before your first there is no total yet, so it goes to the points it will stand beside. */
+const goalOf = (gain: TaiGain, you: Seat): Element | null =>
+  (gain.seat === you ? document.querySelector('.player.near .so-far') ?? document.querySelector('.player.near .under b') : null);
 
-function spotOf(gain: Gain, you: Seat): Element | null {
+function spotOf(gain: TaiGain, you: Seat): Element | null {
   const place = placeOf(gain.seat, you);
-  if (gain.type === 'points') return portrait(gain.seat, you);
   if ('tile' in gain.at) return document.querySelector(`[data-bonus='${gain.at.tile}']`);
   return document.querySelector(place === 'near' ? '.mine > .shown' : `.player.${place} .shown`)?.children[gain.at.meld] ?? null;
 }
@@ -87,32 +82,36 @@ export function clearOf(box: Box, others: Box[], height: number): number {
   return by;
 }
 
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const waitOf = (gain: Gain) =>
-  gain.type === 'points' ? (gain.change < 0 ? PAY_AT : GAIN_AT) : 'tile' in gain.at && !still() ? PLACE.time * PLACE.lands : 0;
+export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const waitOf = (gain: TaiGain) => ('tile' in gain.at && !still() ? PLACE.time * PLACE.lands : 0);
 
 interface Props { game: PlayerView; /** What has not been shown yet */ queued: Gain[]; /** A call or the deal is still over the table */ hold: boolean; /** They are on the screen now */ taken: () => void; /** One has reached somebody's total */ landed: (gain: Gain) => void }
 
 /** Shows what is queued as soon as nothing covers the table. The words let every tap through, so nobody has to wait for them. */
 export function Gains({ game, queued, hold, taken, landed }: Props) {
-  const [showing, setShowing] = useState<{ key: number; gain: Gain }[]>([]);
+  const [showing, setShowing] = useState<{ key: number; gain: TaiGain | PointGain[] }[]>([]);
   const next = useRef(0);
   useLayoutEffect(() => {
     if (hold || !queued.length) return;
-    const fresh = queued.map((gain) => ({ key: next.current++, gain }));
+    const points = queued.filter((g) => g.type === 'points');
+    const fresh = [...(points.length ? [points] : []), ...queued.filter((g) => g.type === 'tai')].map((gain) => ({ key: next.current++, gain }));
     setShowing((old) => [...old, ...fresh]);
     taken();
   }, [queued, hold]);
+  const payout = showing.find((s) => Array.isArray(s.gain))?.gain;
   return (
     <div className="gains" aria-hidden="true">
-      {showing.map(({ key, gain }) => (
-        <Words key={key} gain={gain} you={game.you} landed={() => landed(gain)} done={() => setShowing((old) => old.filter((g) => g.key !== key))} />
-      ))}
+      {showing.map(({ key, gain }) => {
+        const done = () => setShowing((old) => old.filter((g) => g.key !== key));
+        if (!Array.isArray(gain)) return <Words key={key} gain={gain} you={game.you} landed={() => landed(gain)} done={done} />;
+        // One payout at a time, so that two for the same player never lie on top of each other
+        return gain === payout && <Payout key={key} points={gain} you={game.you} landed={landed} done={done} />;
+      })}
     </div>
   );
 }
 
-function Words({ gain, you, landed, done }: { gain: Gain; you: Seat; landed: () => void; done: () => void }) {
+function Words({ gain, you, landed, done }: { gain: TaiGain; you: Seat; landed: () => void; done: () => void }) {
   const calls = useRef({ landed, done });
   calls.current = { landed, done };
   const el = useRef<HTMLParagraphElement>(null);
@@ -125,24 +124,17 @@ function Words({ gain, you, landed, done }: { gain: Gain; you: Seat; landed: () 
       const box = spot?.getBoundingClientRect();
       // The floating window shows neither tiles nor players.
       if (!spot || !box?.width) { calls.current.landed(); calls.current.done(); return; }
-      // At the top there is no room above, so the words go below instead of over the face or the tile.
-      const high = gain.type === 'tai' ? 48 : gain.change < 0 ? 26 : 40;
       const goal = still() ? null : goalOf(gain, you);
-      setAt({ x: box.x + box.width / 2, y: box.y < 90 ? box.bottom + high : box.y, goal });
-      const good = gain.type === 'tai' || gain.change > 0;
-      const layer = el.current!.parentElement!;
-      if (good && !still()) {
-        if (gain.type === 'tai') sparkle(layer, spot);
-        else thump(layer, spot, weightOf(gain.change));
-      }
-      // Points leave whoever pays at once. Your tai counts only once it reaches your total.
-      const drops = gain.type === 'tai' && goal !== null;
-      if (!drops) calls.current.landed();
-      if (gain.seat === you) play(gain.type === 'tai' ? 'tai' : good ? 'gain' : 'pay');
+      // At the top there is no room above, so the words go below instead of over the tile.
+      setAt({ x: box.x + box.width / 2, y: box.y < 90 ? box.bottom + 48 : box.y, goal });
+      if (!still()) sparkle(el.current!.parentElement!, spot);
+      // Yours count only once they reach your total.
+      if (!goal) calls.current.landed();
+      if (gain.seat === you) play('tai');
       end = window.setTimeout(() => {
-        if (drops) calls.current.landed();
+        if (goal) calls.current.landed();
         calls.current.done();
-      }, goal ? (drops ? TAI_TIME : PAY_TIME) : FLOAT_TIME);
+      }, goal ? TAI_TIME : FLOAT_TIME);
     }, waitOf(gain));
     return () => { clearTimeout(start); clearTimeout(end); };
   }, []);
@@ -151,7 +143,7 @@ function Words({ gain, you, landed, done }: { gain: Gain; you: Seat; landed: () 
     if (!at) return;
     // Never past the edge of the screen, however long the words are
     words.style.setProperty('--half', `${words.offsetWidth / 2}px`);
-    const others = [...words.parentElement!.querySelectorAll<HTMLElement>('.gain:not([hidden])')].filter((o) => o !== words).map(boxOf);
+    const others = [...words.parentElement!.querySelectorAll<HTMLElement>('.gain:not([hidden]), .amount')].filter((o) => o !== words).map(boxOf);
     words.style.setProperty('--clear', `${clearOf(boxOf(words), others, innerHeight)}px`);
     if (!at.goal) return;
     const goal = at.goal.getBoundingClientRect(), now = boxOf(words);
@@ -159,14 +151,10 @@ function Words({ gain, you, landed, done }: { gain: Gain; you: Seat; landed: () 
     words.style.setProperty('--dy', `${goal.y + goal.height / 2 - (now.top + now.bottom) / 2}px`);
   }, [at]);
 
-  const kind = gain.type === 'tai' ? (gain.tai > 1 ? 'tai more' : 'tai') : gain.change > 0 ? 'got' : 'paid';
-  const time = at?.goal ? (gain.type === 'tai' ? TAI_TIME : PAY_TIME) : FLOAT_TIME;
   return (
-    <p ref={el} className={`gain ${kind}${at?.goal ? ' flies' : ''}`} hidden={!at}
-      style={{ '--x': `${at?.x}px`, '--y': `${at?.y}px`, '--time': `${time}ms`, '--hard': gain.type === 'points' && gain.change > 0 ? weightOf(gain.change) : 1 } as CSSProperties}>
-      {gain.type === 'tai'
-        ? <><small>{gainNames(gain.names)}</small><b>+{gain.tai} tai</b></>
-        : <b>{gain.change > 0 ? `+${gain.change}` : `−${-gain.change}`}</b>}
+    <p ref={el} className={`gain${gain.tai > 1 ? ' more' : ''}${at?.goal ? ' flies' : ''}`} hidden={!at}
+      style={{ '--x': `${at?.x}px`, '--y': `${at?.y}px`, '--time': `${at?.goal ? TAI_TIME : FLOAT_TIME}ms` } as CSSProperties}>
+      <small>{gainNames(gain.names)}</small><b>+{gain.tai} tai</b>
     </p>
   );
 }

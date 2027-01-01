@@ -2,7 +2,7 @@ import { found, type Call, type Changes } from './changes.js';
 
 /** Tiles, and the food in the lobby, play recordings listed in public/sounds-licence.txt. The rest is made here from noise and tones. */
 type Shout = Call['type'];
-export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'count' | 'dealer' | 'shuffle' | 'deal' | 'flip' | 'touch' | 'tai' | 'gain' | 'pay';
+export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'count' | 'dealer' | 'shuffle' | 'deal' | 'flip' | 'touch' | 'tai' | 'pay';
 
 /** What to play when something happens. Everything here can also be seen on the table. */
 export function cuesFor(changes: Changes): Cue[] {
@@ -240,6 +240,18 @@ export async function serve(dishes: Dish[]) {
   }
 }
 
+/** Your points slamming down: a tile on the table, higher at every hit, and a whole set with a thump under it for the last. With no hit it is the soft tap as they drop into your label. */
+export function knock(hit?: number, last = false) {
+  const a = audio;
+  if (!on || !a || a.state !== 'running') return;
+  const t = a.currentTime + 0.01;
+  const [speed, level] = hit === undefined ? [1.5, 0.5] : [1 + hit * 0.13, 1.3];
+  if (!recorded(a, t, 'tile', level, speed)) tone(a, t, 520 * speed, 0.07, level * 0.6, 380 * speed);
+  if (!last) return;
+  recorded(a, t, 'set', 1.9);
+  tone(a, t, 190, 0.25, 1.2, 55);
+}
+
 export function play(cue: Cue) {
   const a = audio;
   if (!on || !a || a.state !== 'running') return;
@@ -272,9 +284,8 @@ export function play(cue: Cue) {
     case 'deal': return recorded(a, t, 'tile', 0.9, 0.95) || clack(a, t, 2100 + Math.random() * 400, 0.4);
     // Everyone's hands turning face up together, softly, as the faces come round in result.css
     case 'flip': return recorded(a, t + 0.2, 'set', 1) || [0, 0.04, 0.07].forEach((d, i) => clack(a, t + 0.2 + d, 2000 + i * 350, 0.4));
-    // Yours only, and quiet, because a call or a tile has only just sounded: two notes up for tai, three for points, and one low one for paying
+    // Yours only, and quiet, because a call or a tile has only just sounded: two notes up for tai, and one low one for paying
     case 'tai': return [[0, 784], [0.09, 1175]].forEach(([d, f]) => tone(a, t + d, f, 0.25, 0.5));
-    case 'gain': return [[0, 659], [0.08, 880], [0.16, 1319]].forEach(([d, f]) => tone(a, t + d, f, 0.3, 0.55));
     case 'pay': return tone(a, t, 262, 0.22, 0.45, 196);
     case 'draw': return [[0, 392], [0.18, 330]].forEach(([d, f]) => tone(a, t + d, f, 0.4, 0.45));
   }
