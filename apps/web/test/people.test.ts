@@ -54,6 +54,24 @@ describe('between hands', () => {
     for (const text of ['>Away<', '>Away, bot playing<', '>Dan is next<', 'Waiting for Ben<']) expect(html).toContain(text);
   });
 
+  it('shows no seconds until the clock runs', () => {
+    const game = { ...viewFor(createGame({}, '1'.padStart(64, '0')).state, 0), phase: 'hand-over', result: { type: 'draw' } } as unknown as PlayerView;
+    const html = renderToStaticMarkup(createElement(HandResult, { changes: QUIET, table: tableOf([person('Ann'), person('Ben'), bot(), bot()]), game, endsAt: null, hold: false, lobby: () => {} }));
+    expect(html).toContain('<strong>Ready</strong><span class="next">Next hand</span>');
+  });
+
+  it('shows who is ready, and asks you until you are', () => {
+    const game = { ...viewFor(createGame({}, '1'.padStart(64, '0')).state, 0), phase: 'hand-over', result: { type: 'draw' } } as unknown as PlayerView;
+    const show = (you: boolean, ben: boolean) => renderToStaticMarkup(createElement(HandResult, {
+      changes: QUIET, table: tableOf([person('Ann', { ready: you }), person('Ben', { ready: ben }), person('Cat'), bot()]), game, endsAt: null, hold: false, lobby: () => {},
+    }));
+    expect(show(false, false)).not.toContain('aria-label="Ready: ');
+    expect(show(false, true)).toContain('aria-label="Ready: Ben"');
+    expect(show(false, true)).toContain('next-step asked');
+    expect(show(true, true)).toMatch(/aria-label="Ready: [^"]+, Ben"/);
+    expect(show(true, true)).not.toContain('next-step asked');
+  });
+
   it('keeps the seconds, the names and the offer to show hands together', () => {
     const state: GameState = { ...createGame({}, '1'.padStart(64, '0')).state, phase: 'hand-over', result: { type: 'draw' } };
     const seats = [person('Ann', { ready: true }), person('Ben', { connected: false }), person('Cat', { connected: false, away: true }), bot({ left: 'Dan' })];

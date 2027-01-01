@@ -59,7 +59,8 @@
 .next-step { --avatar: 22px; display: flex; align-items: center; gap: 11px; }
 .next-step p { min-width: 0; line-height: 1.25; }
 .next-step strong { display: block; color: var(--text); font: 19px/1.2 var(--loud); white-space: nowrap; }
-.next-step .names { display: block; }
+/* The pictures say who is ready. Only the small floating window, which has no room for them, names who is not. */
+.next-step .names { display: none; }
 .next-step .next b { display: inline-block; min-width: 1.3em; color: var(--text); }
 .next-step .next.soon b { color: var(--red); }
 .next-step .who { display: flex; margin-top: 3px; padding-left: 2px; }
@@ -234,4 +235,6 @@
   .won:has(.all-hands) header { padding-right: 0; }
   .laid { padding: 0; color: var(--light); }
   .next-step :is(strong, .next b) { color: var(--light); }
+  .next-step .names { display: block; }
+  .next-step .who { display: none; }
 }

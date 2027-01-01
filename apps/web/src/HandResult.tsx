@@ -92,16 +92,38 @@ function Paid({ points, change, ms }: { points: number; change: number; ms: numb
 }
 
 /** The sign to agree, what it is for, and the people who have. It shakes once when somebody else is the first. Bots always agree, so they are left out. */
+const SEATS: Seat[] = [0, 1, 2, 3];
+
+/** The pictures of whoever has pressed a sign */
+function Who({ table, seats, label }: { table: Snapshot['table']; seats: Seat[]; label: string }) {
+  const names = seats.map((s) => playerName(table, s)).join(', ');
+  return <span className="who" role="img" aria-label={`${label}: ${names}`} title={names}>{seats.map((s) => <Avatar key={s} seat={s} info={table.seats[s]} />)}</span>;
+}
+
+function GetReady({ table, endsAt, lobby }: Pick<Props, 'table' | 'endsAt' | 'lobby'>) {
+  const ready = table.you !== null && table.seats[table.you].ready;
+  const who = SEATS.filter((s) => table.seats[s].ready);
+  return (
+    <div className={who.length > 0 && !ready ? 'next-step asked' : 'next-step'}>
+      <ReadyButton ready={ready} onClick={() => lobby({ type: 'lobby', op: 'ready' })} />
+      <p className={ready ? 'waiting' : undefined}>
+        <strong>{ready ? "You're ready" : 'Ready'}</strong><NextHand endsAt={endsAt} />
+        {ready && <span className="names">{waitingFor(table.seats)}</span>}
+        {who.length > 0 && <Who table={table} seats={who} label="Ready" />}
+      </p>
+    </div>
+  );
+}
+
 function Agree({ table, lobby }: Pick<Props, 'table' | 'lobby'>) {
   const on = table.you !== null && table.seats[table.you].agreed;
-  const who = ([0, 1, 2, 3] as Seat[]).filter((s) => table.seats[s].agreed && !table.seats[s].bot && !table.seats[s].away);
-  const names = who.map((s) => playerName(table, s)).join(', ');
+  const who = SEATS.filter((s) => table.seats[s].agreed && !table.seats[s].bot && !table.seats[s].away);
   return (
     <div className={who.length > 0 && !on ? 'next-step asked' : 'next-step'}>
       <ShowButton on={on} onClick={() => lobby({ type: 'lobby', op: 'show', on: !on })} />
       <p>
         <strong>Show hands</strong>
-        {who.length > 0 ? <span className="who" role="img" aria-label={`Want to show hands: ${names}`} title={names}>{who.map((s) => <Avatar key={s} seat={s} info={table.seats[s]} />)}</span> : 'If everyone agrees'}
+        {who.length > 0 ? <Who table={table} seats={who} label="Want to show hands" /> : 'If everyone agrees'}
       </p>
     </div>
   );
@@ -116,7 +138,6 @@ export function HandResult({ table, game, changes, endsAt, hold, lobby }: Props)
   const { best } = game;
   const shown = handsShown(game);
   const flip = useFlip(game, changes);
-  const ready = table.you !== null && table.seats[table.you].ready;
   const win = result.type === 'win' ? result : null;
   const winner = win && game.seats[win.winner];
   const seats = over ? [...game.seats].sort((a, b) => b.points - a.points) : game.seats;
@@ -144,15 +165,7 @@ export function HandResult({ table, game, changes, endsAt, hold, lobby }: Props)
                 <AgainButton onClick={() => lobby({ type: 'lobby', op: 'start' })} />
                 <p><strong>Play again</strong></p>
               </div>
-            ) : (
-              <div className="next-step">
-                <ReadyButton ready={ready} onClick={() => lobby({ type: 'lobby', op: 'ready' })} />
-                <p className={ready ? 'waiting' : undefined}>
-                  <strong>{ready ? "You're ready" : 'Ready'}</strong><NextHand endsAt={endsAt} />
-                  {ready && <span className="names">{waitingFor(table.seats)}</span>}
-                </p>
-              </div>
-            )}
+            ) : <GetReady table={table} endsAt={endsAt} lobby={lobby} />}
             {table.you !== null && !shown && <Agree table={table} lobby={lobby} />}
           </div>
         </div>

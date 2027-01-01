@@ -5,10 +5,8 @@ export interface Timings {
   /** The defaults for turns and claims. The host can change them for a table. */
   turn: number;
   claim: number;
-  /** How long the next hand waits for people who have not pressed Ready */
+  /** How long the next hand waits for everyone else, once the first person has pressed Ready */
   ready: number;
-  /** At least this much of it is left once everyone's hand is shown, so that there is time to look */
-  look: number;
   /** Added to the first move of a game, while the dice and the deal are shown, so that they cost nobody their time */
   opening: number;
   /** The same for the first move of every later hand, which has only a short deal */

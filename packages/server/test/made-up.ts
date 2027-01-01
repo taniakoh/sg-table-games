@@ -7,7 +7,7 @@ import type { Timings } from '../src/timings.js';
 import { checkAlone } from './secrets.js';
 
 export const TIMINGS: Timings = {
-  turn: 20_000, claim: 15_000, ready: 30_000, look: 20_000, opening: 9_000, deal: 2_000, bot: [1_000, 1_000], pause: [500, 500],
+  turn: 20_000, claim: 15_000, ready: 30_000, opening: 9_000, deal: 2_000, bot: [1_000, 1_000], pause: [500, 500],
   hold: 5_000, exit: 1_000, empty: 600_000, silent: 75_000,
 };
 /** More than any whole game needs */
@@ -194,4 +194,8 @@ export function playHand(at: MadeUpTable, guests: Guest[]) {
   at.until(() => ['hand-over', 'game-over'].includes(guests[0].game.phase), 'the end of the hand');
   for (const g of guests) g.brain = null;
 }
-export const finish = (at: MadeUpTable, g: Guest) => at.until(() => g.latest?.game?.phase === 'game-over', 'the end of the game');
+/** Lets the game run to its end. This player gets ready after every hand, since nothing else starts the clock. */
+export const finish = (at: MadeUpTable, g: Guest) => at.until(() => {
+  if (g.latest?.game?.phase === 'hand-over' && !g.table.seats[g.table.you!].ready) g.lobby('ready');
+  return g.latest?.game?.phase === 'game-over';
+}, 'the end of the game');

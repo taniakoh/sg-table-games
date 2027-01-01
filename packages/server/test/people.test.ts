@@ -255,6 +255,7 @@ describe('a seat somebody is waiting for when the game ends', () => {
     me.brain = passive;
     // Each new hand gives them the seat, so they give it up and ask again. That leaves them waiting when the last hand ends.
     at.until(() => {
+      if (me.game.phase === 'hand-over') me.lobby('ready');
       if (next.table.playing && next.table.you !== null) next.lobby('leave');
       if (next.table.playing && next.table.you === null && next.table.waitingFor === null) next.sit(2);
       return me.game.phase === 'game-over';
