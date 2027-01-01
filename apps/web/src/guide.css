@@ -1,20 +1,31 @@
 /* The how-to-play guide. Colours and tiles come from style.css, which loads after this file. */
 .guide {
   --small: 30px;
-  --here: color-mix(in srgb, var(--go) 13%, transparent); /* What this table has chosen */
+  --mint: #dcebe3; /* The topics, and what this table has chosen */
+  --line: #c3d3ca; /* Lighter than elsewhere, because there are so many */
   display: grid; grid-template: 'topics bar' auto 'topics page' minmax(0, 1fr) / 116px minmax(0, 1fr);
   min-height: 0; overflow: hidden; border-radius: 16px; background: var(--ivory); color: var(--text); text-align: left; box-shadow: 0 8px 24px #0008;
 }
 /* Over the table but under your moves, which must always be in reach. Your hand stays in sight below. */
-.top > .guide { --small: 24px; position: absolute; z-index: 3; inset: 0; width: min(100%, 900px); margin: 0 auto; }
-/* During a hand, get to the point: the topic list already names the page. */
-.top > .guide h3, .top > .guide .beginner { display: none; }
-.table:has(.guide) .mine { position: relative; z-index: 3; }
+.top > .guide { --small: 24px; position: absolute; z-index: 4; inset: 0; width: min(100%, 900px); margin: 0 auto; }
+/* During a hand, get to the point. */
+.top > .guide .beginner { display: none; }
+/*
+ * The shuffle, the calls and the points are drawn over the whole table (z-index 2 and 3, beside it in App.tsx). While you
+ * read, the table shares their layer, so that they pass behind the guide. Your moves and lost connections stay on top.
+ */
+.table:has(.guide) { isolation: auto; }
+.table:has(.guide) .mine { z-index: auto; }
+.table:has(.guide) .mine > * { z-index: 3; }
+.table:has(.guide) :is(.mine > .moves, .zoom, .sideways) { z-index: 5; }
+body:has(.top > .guide) [role='status']:not(:empty) { z-index: 6; }
 .lobby > .guide { flex: 0 1 620px; align-self: center; width: min(100%, 900px); }
 .guide button { box-shadow: none; }
 
-/* What is happening at the table, in place of the plate this covers */
-.guide .bar { grid-area: bar; display: flex; align-items: center; gap: 8px; padding: 5px 8px; }
+/* The title and Close, which stay put while the page scrolls */
+.guide .bar { grid-area: bar; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; }
+.lobby > .guide .bar { padding: 8px 8px 4px 18px; }
+/* Over the table: what is happening there, in place of the plate this covers */
 .guide .now {
   --small: 22px;
   flex: 1; min-width: 0; min-height: 34px; padding: 2px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
@@ -24,24 +35,34 @@
 .guide .now .prompt { font-size: 15px; }
 .guide .now { --clock: 28px; }
 
-.guide .topics { grid-area: topics; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--stone); overflow-y: auto; }
-.guide .topics button { flex: 0 1 44px; min-height: 26px; padding: 0 10px; white-space: nowrap; line-height: 1.2; border-radius: 10px; background: none; color: var(--text); font-family: var(--plain); font-weight: 700; text-align: left; }
-.guide .topics button[aria-selected='true'] { background: var(--pill); color: var(--light); }
-.guide .topics button:focus-visible, .guide .page:focus-visible { outline: 3px solid var(--mark); outline-offset: -3px; }
+.guide .topics { grid-area: topics; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--mint); overflow-y: auto; }
+.guide .topics button { flex: 0 1 44px; min-height: 26px; padding: 0 10px; white-space: nowrap; line-height: 1.2; border-radius: 10px; background: none; color: var(--text); font-family: var(--plain); font-weight: 500; text-align: left; }
+.guide .topics button[aria-selected='true'] { background: var(--pill); color: var(--light); font-weight: 700; }
+.guide .topics button:focus-visible { outline: 3px solid var(--mark); outline-offset: -3px; }
+@media (hover: hover) { .guide .topics button:not([aria-selected='true']):hover { background: #c6ddd1; } }
+/* Every bit of height counts here. */
+.top > .guide .topics { gap: 0; }
+/* So large that a red frame would look like an error */
+.guide .page:focus-visible { outline: 2px solid var(--jade); outline-offset: -2px; border-bottom-right-radius: 16px; }
 
-.guide .page { grid-area: page; overflow-y: auto; overscroll-behavior: contain; padding: 10px 18px 20px; font-size: 16px; line-height: 1.5; text-wrap: pretty; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.top > .guide .page { padding-top: 0; font-size: 15px; line-height: 1.45; }
-.guide .page > * { max-width: 68ch; }
-.guide .page > .patterns { max-width: none; }
+.guide .page { grid-area: page; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 20px; font-size: 16px; line-height: 1.5; text-wrap: pretty; scrollbar-width: thin; scrollbar-color: #8fb0a1 transparent; }
+.top > .guide .page { font-size: 15px; line-height: 1.45; }
+/* Only running text is held to a width that is easy to read. Boxes, lists of hands and tables all end at the same edge. */
+.guide .page > :is(p:not(.here), ul:not([class]), ol), .guide dd { max-width: 76ch; }
 .guide [lang] { white-space: nowrap; }
-.guide h3 { font-family: var(--loud); margin: 0 0 4px; font-size: 24px; line-height: 1.2; }
+.guide h3 { font-family: var(--loud); margin: 0; font-size: 24px; line-height: 1.2; }
 .guide h4 { font-family: var(--loud); font-weight: 400; margin: 26px 0 6px; font-size: 19px; line-height: 1.25; text-wrap: balance; }
 .top > .guide h4 { margin-top: 20px; font-size: 17px; }
+.guide .page > h4:first-child { margin-top: 2px; }
 .guide .page > p { margin: 8px 0; }
 .guide .page > ul:not([class]), .guide .page > ol { margin: 6px 0; padding-left: 20px; }
 .guide ul:not([class]) li + li, .guide ol li + li { margin-top: 4px; }
 .guide .shown { margin: 4px 0; gap: 5px 9px; }
-.guide .page > .here { margin: 10px 0; padding: 6px 12px; border-radius: 10px; background: var(--here); }
+.guide .page > .here { margin: 10px 0; padding: 6px 12px; border-radius: 10px; background: var(--mint); }
+/* The name of another topic in the text. It can be tapped a little above and below the word. */
+.guide .to { position: relative; min-height: 0; padding: 0; border-radius: 3px; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline var(--jade) 2px; text-underline-offset: 3px; }
+.guide .to::after { content: ''; position: absolute; inset: -10px -6px; }
+.guide .next { display: block; margin: 24px 0 2px auto; font-size: 15px; }
 
 .guide dl { margin: 8px 0; }
 .guide dd { margin: 0; }
@@ -51,14 +72,14 @@
 .guide dt { font-weight: 700; }
 .guide .meanings div { padding: 10px 0; border-top: 1px solid var(--line); }
 .guide .meanings dt { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
-.guide .meanings dt b { padding: 0 10px; border-radius: 8px; background: var(--here); white-space: nowrap; }
+.guide .meanings dt b { padding: 0 10px; border-radius: 8px; background: var(--mint); white-space: nowrap; }
 .guide .labelled { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 6px 0; list-style: none; }
-.guide .labelled li { margin: 0; display: grid; justify-items: center; font-size: 14px; line-height: 1.3; }
+.guide .labelled li { min-width: 52px; margin: 0; display: grid; justify-items: center; font-size: 14px; line-height: 1.3; }
 
 .guide .patterns { --small: 24px; list-style: none; }
 .guide .patterns li { display: grid; grid-template-columns: 172px 72px minmax(0, 1fr); column-gap: 10px; margin: 0; padding: 6px 0; border-top: 1px solid var(--line); }
 /* The tai beside the name, where they are easy to run down */
-.guide .patterns .worth { grid-area: 1 / 2; align-self: start; padding: 0; color: var(--text); font-size: inherit; font-weight: 700; text-align: left; }
+.guide .patterns .worth { grid-area: 1 / 2; align-self: start; justify-content: start; padding: 0; color: var(--text); font-size: inherit; font-weight: 700; text-align: left; }
 .guide .patterns p { grid-area: 1 / 3; }
 .guide .patterns .shown { grid-column: 3; }
 
@@ -93,15 +114,15 @@
 
 @media (min-width: 1000px) and (min-height: 600px) {
   .guide, .top > .guide { --small: 32px; grid-template-columns: 140px minmax(0, 1fr); }
-  .guide .page, .top > .guide .page { padding: 14px 24px 24px; font-size: 16px; line-height: 1.5; }
-  .top > .guide .page { padding-top: 4px; }
+  .guide .page, .top > .guide .page { padding: 4px 24px 24px; font-size: 16px; line-height: 1.5; }
+  .lobby > .guide .bar { padding: 12px 12px 4px 24px; }
   .guide .combinations { --small: 25px; }
 }
 
 /* Too narrow for a whole hand beside its name */
 @media (max-width: 839px) {
   .guide .combinations li { grid-template-columns: minmax(0, 1fr) auto; }
-  .guide .combinations .worth { text-align: right; }
+  .guide .combinations .worth { justify-content: end; text-align: right; }
   .guide .combinations .shown { grid-area: 2 / 1 / auto / -1; margin-top: 3px; }
   .guide .combinations li:not(:has(.worth)) div:not(.shown) { grid-column: 1 / -1; }
 }
@@ -115,7 +136,7 @@
   .guide .page > .shown { --small: 21px; gap: 5px; }
   .guide .terms div { grid-template-columns: 92px minmax(0, 1fr); }
   .guide .patterns li { grid-template-columns: minmax(0, 1fr) auto; }
-  .guide .patterns .worth { grid-area: 1 / 2; text-align: right; }
+  .guide .patterns .worth { grid-area: 1 / 2; justify-content: end; text-align: right; }
   .guide .patterns p, .guide .patterns .shown { --small: 21px; grid-area: auto / 1 / auto / -1; gap: 5px; }
   /* Small enough for a whole hand to fit on one line of a phone held upright */
   .guide .combinations .shown { --small: 21px; grid-area: 2 / 1 / auto / -1; gap: 5px; }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, use, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import {
   CAT, CENTIPEDE, DEAD_WALL, EAST, FLOWER, GREEN, RAT, RED, ROOSTER, SEASON, WHITE, kindName, winPayments,
   type HouseRules, type Kind, type Tile,
@@ -69,6 +69,14 @@ const Named = ({ tiles }: { tiles: [Kind, string][] }) => (
 
 const Zh = ({ children }: { children: string }) => <span lang="zh-Hans">{children}</span>;
 
+const Show = createContext<(topic: string) => void>(() => {});
+
+/** The name of another topic, which opens it */
+const To = ({ topic }: { topic: string }) => {
+  const show = use(Show);
+  return <button className="to" onClick={() => show(topic)}>{topic}</button>;
+};
+
 /** What this table has chosen */
 const Here = ({ children }: { children: ReactNode }) => <p className="here"><b>This table:</b> {children}</p>;
 
@@ -94,7 +102,7 @@ const Combinations = ({ rows }: { rows: Combination[] }) => (
 
 const CheatSheet: Topic = ({ settings: { rules } }) => (
   <>
-    <p className="beginner">A hand is four sets and a pair. Add up its tai. If you are new, start with Goal.</p>
+    <p className="beginner">A hand is four sets and a pair. Add up its tai. If you are new, start with <To topic="Goal" />.</p>
     <Here>you need at least {rules.minTai} tai to hu, and {rules.taiLimit} is the maximum.</Here>
     <Combinations rows={[
       { name: 'Pong pong hu', chinese: '碰碰胡', tai: 2, sets: EXAMPLES.pongPongHu.sets, note: 'All pongs or gangs' },
@@ -127,7 +135,7 @@ const CheatSheet: Topic = ({ settings: { rules } }) => (
       { name: 'Thirteen Wonders', chinese: '十三幺', sets: LIMIT_HANDS.thirteenWonders, note: 'Plus a second of any' },
       { name: 'Eight flowers', sets: [[0, 1, 2, 3].map((n) => FLOWER + n), [0, 1, 2, 3].map((n) => SEASON + n)], note: 'Whatever is in your hand' },
     ]} />
-    <p>The Tai page has the full rules and the extra tai for how you win.</p>
+    <p>See <To topic="Tai" /> for the full rules and the extra tai for how you win.</p>
   </>
 );
 
@@ -148,7 +156,7 @@ const Goal: Topic = ({ settings: { rules } }) => (
     <h4>Complete, but not enough</h4>
     <Tiles sets={EXAMPLES.nothing.sets} />
     <p>This is four sets and a pair, but nothing in it scores{rules.concealedHandTai ? ' if you took a tile for one of its sets' : ''}. You cannot hu with 0 tai.</p>
-    <p>Thirteen Wonders and eight flowers win without four sets and a pair. The Tai page explains both.</p>
+    <p>Thirteen Wonders and eight flowers win without four sets and a pair. See <To topic="Tai" /> for both.</p>
   </>
 );
 
@@ -227,7 +235,7 @@ const Patterns = ({ rows }: { rows: Pattern[] }) => (
 
 const Tai: Topic = ({ settings: { rules } }) => (
   <>
-    <p>Add up the tai for everything below that your hand has. The cheat sheet shows these hands in tiles.</p>
+    <p>Add up the tai for everything below that your hand has. To see them as tiles, open the <To topic="Cheat sheet" />.</p>
     <Here>you need at least {rules.minTai} tai to hu, and {rules.taiLimit} is the maximum.</Here>
     <h4>From single sets and bonus tiles</h4>
     <Patterns rows={[
@@ -377,9 +385,9 @@ const Controls: Topic = ({ settings }) => (
     <h4>Keyboard</h4>
     <table className="keys">
       <tbody>
-        <tr><th scope="row"><kbd>Tab</kbd> <kbd>Shift</kbd> + <kbd>Tab</kbd></th><td>Move between your tiles and the buttons</td></tr>
+        <tr><th scope="row"><kbd>Tab</kbd> or <kbd>Shift</kbd> + <kbd>Tab</kbd></th><td>Move between your tiles and the buttons</td></tr>
         <tr><th scope="row"><kbd>Enter</kbd> or <kbd>Space</kbd></th><td>Press a button. On a tile, once to lift it and again to discard it</td></tr>
-        <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the menu or this guide during a game</td></tr>
+        <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the menu or this guide</td></tr>
         <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Change topic in this guide, or scroll once you <kbd>Tab</kbd> into the text</td></tr>
       </tbody>
     </table>
@@ -405,38 +413,46 @@ export const TOPICS: { name: string; Body: Topic }[] = [
 
 // ---------------------------------------------------------------- the guide
 
-/** Where the reader was, so that looking something up again during a hand starts there */
-let lastTopic = 0;
+/** Where the reader was, so that looking something up again during a hand starts there. Nothing until the guide is first opened. */
+let last: { topic: number; scrolled: number } | null = null;
+/** New players start with what the game is about, and everyone else with the cheat sheet. */
+const firstTopic = () => (seen ? 0 : TOPICS.findIndex((t) => t.name === 'Goal'));
 
 interface Props {
   settings: Settings;
-  /** During a game: what is happening at the table, kept in sight above the text */
+  /** During a game: what is happening at the table, kept in sight above the text in place of the title */
   now?: ReactNode;
   /** It is time for the reader to do something */
   yours?: boolean;
-  /** Adds a Close button. Without it, whatever opened the guide closes it. */
-  close?: () => void;
+  close: () => void;
 }
 
 /** How to play, for reading at any time. It never stops the game. */
 export function Guide({ settings, now, yours = false, close }: Props) {
-  const [topic, setTopic] = useState(lastTopic);
+  const [topic, setTopic] = useState(() => last?.topic ?? firstTopic());
   const id = useId();
   const tabs = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const { name, Body } = TOPICS[topic];
+  const next = TOPICS[topic + 1];
 
   useEffect(markGuideSeen, []);
-  // Over the table, the button that opened this has gone, so the keyboard starts here.
-  const overTable = close !== undefined;
-  useEffect(() => {
-    if (overTable) tabs.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
-  }, [overTable]);
+  useLayoutEffect(() => {
+    last ??= { topic, scrolled: 0 };
+    page.current!.scrollTop = last.scrolled;
+  }, []);
+  // The button that opened this has gone, so the keyboard starts here.
+  useEffect(() => tabs.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus(), []);
 
   const show = (i: number) => {
-    lastTopic = i;
+    last = { topic: i, scrolled: 0 };
     setTopic(i);
     page.current?.scrollTo(0, 0);
+  };
+  /** From a button in the text. That button goes with its page, so the keyboard moves to the new one. */
+  const open = (to: string) => {
+    show(TOPICS.findIndex((t) => t.name === to));
+    page.current?.focus();
   };
 
   const onTabKey = (e: KeyboardEvent) => {
@@ -455,24 +471,22 @@ export function Guide({ settings, now, yours = false, close }: Props) {
     <section
       className="guide"
       aria-label="How to play"
-      onKeyDown={(e) => { if (close && e.key === 'Escape') { e.stopPropagation(); close(); } }}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}
     >
-      {close && (
-        <div className="bar">
-          <div className={yours ? 'now yours' : 'now'}>{now}</div>
-          <IconButton icon="close" label="Close" onClick={close} />
-        </div>
-      )}
-      <div className="topics" role="tablist" aria-label="Topics" ref={tabs} onKeyDown={onTabKey}>
+      <div className="bar">
+        {now ? <div className={yours ? 'now yours' : 'now'}>{now}</div> : <h3>{name}</h3>}
+        <IconButton icon="close" label="Close" onClick={close} />
+      </div>
+      <div className="topics" role="tablist" aria-label="Topics" aria-orientation="vertical" ref={tabs} onKeyDown={onTabKey}>
         {TOPICS.map((t, i) => (
           <button key={t.name} id={`${id}${i}`} role="tab" aria-selected={i === topic} aria-controls={`${id}page`} tabIndex={i === topic ? 0 : -1} onClick={() => show(i)}>
             {t.name}
           </button>
         ))}
       </div>
-      <div className="page" id={`${id}page`} role="tabpanel" aria-labelledby={`${id}${topic}`} tabIndex={0} ref={page}>
-        <h3>{name}</h3>
-        <Body settings={settings} />
+      <div className="page" id={`${id}page`} role="tabpanel" aria-labelledby={`${id}${topic}`} tabIndex={0} ref={page} onScroll={(e) => { if (last) last.scrolled = e.currentTarget.scrollTop; }}>
+        <Show value={open}><Body settings={settings} /></Show>
+        {next && <button className="next" onClick={() => open(next.name)}>Next: {next.name}</button>}
       </div>
     </section>
   );
@@ -496,16 +510,14 @@ export function markGuideSeen() {
 }
 
 /** The lobby's button for the guide, with a pointer to it for anyone who has not played here before */
-export function GuideButton({ open, toggle }: { open: boolean; toggle: () => void }) {
+export function GuideButton({ ref, onClick }: { ref?: Ref<HTMLButtonElement>; onClick: () => void }) {
   const id = useId();
-  const pointer = !seen && !open;
-  const label = open ? 'Back to seats' : 'How to play';
   return (
     <span className="guide-button">
-      <button className="icon" aria-label={label} title={label} aria-describedby={pointer ? id : undefined} onClick={toggle}>
-        <Icon icon={open ? 'back' : 'help'} />
+      <button ref={ref} className="icon" aria-label="How to play" title="How to play" aria-describedby={seen ? undefined : id} onClick={onClick}>
+        <Icon icon="help" />
       </button>
-      {pointer && <span className="pointer" id={id}>New to mahjong? Start here</span>}
+      {!seen && <span className="pointer" id={id}>New to mahjong? Start here</span>}
     </span>
   );
 }

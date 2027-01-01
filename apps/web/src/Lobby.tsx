@@ -16,11 +16,20 @@ import type { LobbyMessage } from './useTable.js';
 
 interface Props { title: string; table: Snapshot['table']; lobby: (m: LobbyMessage) => void; /** To the screen with every game, or out of a table joined by link. Gives up your seat. */ toGames: () => void }
 
+/** Kept out here, so that it runs once when the button appears and not on every change to the table */
+const focus = (button: HTMLButtonElement | null) => button?.focus();
+
 /** Before a game, and for anyone who arrives during one. */
 export function Lobby({ title, table, lobby, toGames }: Props) {
   const [open, setOpen] = useState<'rules' | 'guide' | null>(null);
-  const showRules = open === 'rules';
-  const toggle = (panel: 'rules' | 'guide') => setOpen(open === panel ? null : panel);
+  const close = () => setOpen(null);
+  /** The button that opened the last panel, which takes the keyboard back when the panel closes */
+  const opener = { rules: useRef<HTMLButtonElement>(null), guide: useRef<HTMLButtonElement>(null) };
+  const lastOpen = useRef(open);
+  useEffect(() => {
+    if (!open && lastOpen.current) opener[lastOpen.current].current?.focus();
+    lastOpen.current = open;
+  }, [open]);
   const { you, seats, playing, waitingFor, youHost, youStart, host, progress } = table;
   const canSit = (i: number) => (playing ? you === null && seats[i].bot && !seats[i].next : !seats[i].name && !seats[i].bot);
   /** True until you can start, so that START makes its entrance then, and not when you come back from the rules */
@@ -38,22 +47,27 @@ export function Lobby({ title, table, lobby, toGames }: Props) {
   return (
     <section className={playing ? 'lobby playing' : 'lobby'}>
       <h1>{table.code ? <TableCode code={table.code} /> : title}</h1>
-      {/* Not during a game: whoever is here then came for that one. A panel has its own way back. */}
+      {/* Not during a game: whoever is here then came for that one. A panel has its own Close button. */}
       {!playing && !open && (
         <div className="corner to-games">
           <IconButton icon="back" label={`${you === null ? '' : 'Give up your seat and '}${table.code ? 'leave this table' : 'go back to all games'}`.replace(/^./, (c) => c.toUpperCase())} onClick={toGames} />
         </div>
       )}
       <div className="corner">
-        <GuideButton open={open === 'guide'} toggle={() => toggle('guide')} />
-        <IconButton icon={showRules ? 'back' : 'rules'} label={showRules ? 'Back to seats' : 'House rules'} onClick={() => toggle('rules')} />
+        {!open && <GuideButton ref={opener.guide} onClick={() => setOpen('guide')} />}
+        {!open && <IconButton ref={opener.rules} icon="rules" label="House rules" onClick={() => setOpen('rules')} />}
         <Settings />
       </div>
-      {open === 'guide' ? <Guide settings={table.settings} /> : showRules ? (
-        <>
-          <Rules settings={table.settings} change={youHost && !playing ? (settings) => lobby({ type: 'lobby', op: 'rules', settings }) : undefined} />
+      {open === 'guide' ? <Guide settings={table.settings} close={close} /> : open === 'rules' ? (
+        <section className="house" aria-labelledby="house" onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
+          <header>
+            <h2 id="house">House rules</h2>
+            {/* The button that opened this has gone, so the keyboard starts here. */}
+            <IconButton ref={focus} icon="close" label="Close" onClick={close} />
+          </header>
           <p>{playing ? 'You can change these after the game.' : youHost ? 'You are the host. You can change these until the game starts.' : `${host} is the host and picks the rules.`}</p>
-        </>
+          <Rules settings={table.settings} change={youHost && !playing ? (settings) => lobby({ type: 'lobby', op: 'rules', settings }) : undefined} />
+        </section>
       ) : (
         <>
           <MotionBlur />
