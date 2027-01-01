@@ -8,15 +8,18 @@ A Cloudflare Worker with one Durable Object per table. It handles seats, timers,
 | --- | --- |
 | `src/keeper.ts` | The table keeper. It runs the table: seats, the clock, bots, the pause, and who is told what |
 | `src/table.ts` | The Durable Object. It deals with Cloudflare: login, the Discord session check, sockets, saving and the alarm |
-| `src/chance.ts` | The secure source for shuffles, bot delays and the length of the pause |
+| `src/chance.ts` | The secure source for shuffles, bot delays, lobby codes and the length of the pause |
+| `src/tables.ts` | Makes tables that people join by link or code, and finds one by its code |
+| `src/links.ts` | What makes a good link, code or name |
+| `src/code.ts` | A Durable Object for each lobby code in use, so no two tables can have the same |
 
 The table keeper is a function. The table, what happened, the time and the source of chance go in. The new table, the messages to send and the next time to wake come out. It never changes the table it is given.
 
 - **Connections stay in `table.ts`.** One person can have two, and a dead one can look open. The keeper hears only that someone joined or has gone, when they last said anything and whether they closed the game. It decides what that means for their seat.
 - **The keeper builds every message about the table or the game,** and goes through `src/game.ts` for the game, so hidden tiles are filtered in one place. `table.ts` delivers them after saving. The only messages of its own are refusals: a bad message, or somebody who has not joined or may not.
-- **The saved table has the same shape as before the keeper.** Changing it means that a new version must still load old tables.
+- **A new version must still load tables saved by the old one.** So anything added to the saved table needs a value for tables that lack it, as `link` has.
 
-`test/made-up.ts` runs the keeper with a clock that moves only when a test says so. Use it for anything about seats, bots or time. Only `test/table.test.ts`, `test/game.test.ts` and `test/login.test.ts` start a real server, for what depends on sockets, storage or the alarm.
+`test/made-up.ts` runs the keeper with a clock that moves only when a test says so. Use it for anything about seats, bots or time. Only `test/table.test.ts`, `test/game.test.ts`, `test/login.test.ts` and `test/byLink.test.ts` start a real server, for what depends on sockets, storage or the alarm.
 
 ## Commands
 
@@ -37,7 +40,7 @@ Connect to `/ws/:tableId`. The exact types are in `src/messages.ts`.
 
 | To the server | Contents |
 | --- | --- |
-| `join` | `token` (from `POST /api/login`, or a random UUID with guests on) and `instanceId`, which must match the table ID |
+| `join` | `token` (from `POST /api/login`, or a random UUID with guests on or at a table joined by link) and `instanceId`, which must match the table ID. At a table joined by link, also a `name` |
 | `lobby` | `op`: `sit` with a `seat`, `leave` (also during a game), `start`, `ready` for the next hand, `show` with `on` to agree to show everyone's hands or take it back, `back` from a finished game to the lobby, or `rules` with `settings` (host only) |
 | `action` | `action` from `game.legal`, the `version` it was chosen at, and a unique `id` |
 
@@ -51,12 +54,29 @@ The text `ping` is answered with `pong`, so clients can check the connection.
 
 ## Login
 
-`npm run dev` allows guests: any random UUID is a player. Everywhere else a player logs in with Discord.
+`npm run dev` allows guests: any random UUID is a player. So do tables joined by link, described below. Everywhere else a player logs in with Discord.
 
 1. The client sends Discord's login code to `POST /api/login` and gets back a signed token, valid for 24 hours. See `src/discord.ts` and `src/identity.ts`. Players who allow Rich Presence also get their own Discord token, which the server does not store.
 2. The table checks the token and asks Discord whether that player is in the session. Players who already have a seat skip the second check.
 
 If Discord does not answer that check, the server closes the connection and the client tries again. Setup is in `docs/discord-setup.md`.
+
+## Tables joined by link or code
+
+**These are off on the live server** until milestone 7 is finished. `LINKS` in `wrangler.jsonc` turns them on, and `npm run dev` always does. Discord tables are not affected.
+
+| Request | Answer |
+| --- | --- |
+| `POST /api/tables` | `id` and `code` of a new table |
+| `POST /api/codes` with a `code` | The table's `id`. Capitals, spaces and dashes make no difference |
+
+Both answer 404 if there is no such table or `LINKS` is off, and 429 after 10 requests in a minute from one address. For IPv6, the first half of the address counts, because one home can have countless addresses.
+
+- IDs start with `web-`. Such a table exists only once it has been made, so making up an ID opens nothing.
+- Only guests may join, and guests may join nothing else. `GUESTS` is for development and lets them into any other table: **never turn it on for the live server.**
+- Names are 1 to 16 characters, without invisible ones. If somebody has the name, a number is added. Whoever comes back keeps the name they had.
+- Everyone at the table is sent its code as `table.code`. The table and its code go 10 minutes after the last person is gone, or if nobody ever joins.
+- A 13th connection is told `table-full` and closed. The other new errors are `no-table` and `bad-name`.
 
 ## Coming and going
 

@@ -3,9 +3,16 @@
   "name": "sg-table-games",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "durable_objects": { "bindings": [{ "name": "TABLES", "class_name": "Table" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Table"] }],
+  "durable_objects": { "bindings": [{ "name": "TABLES", "class_name": "Table" }, { "name": "CODES", "class_name": "Code" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Table"] }, { "tag": "v2", "new_sqlite_classes": ["Code"] }],
+  // For each address, counted separately in each Cloudflare location
+  "ratelimits": [
+    { "name": "NEW_TABLES", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "CODE_TRIES", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+  ],
   "vars": {
+    // "on" lets people make and join tables without Discord. It does not affect Discord tables.
+    "LINKS": "off",
     // Milliseconds. Turn and claim are the spec's defaults.
     "TIMINGS": {
       "turn": 20000,

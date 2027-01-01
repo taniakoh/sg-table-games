@@ -1,0 +1,91 @@
+/* Where people without Discord come in. It fits whatever height is left above a phone's keyboard, so it asks its own box for that and not the screen. */
+.doorway { container: doorway / size; }
+.door { position: relative; height: 100%; display: flex; align-items: safe center; justify-content: center; gap: 36px; color: var(--light); animation: appear 0.25s ease-out backwards; }
+.picture-of-tiles { flex: 0 1 380px; min-width: 0; max-height: 78%; }
+.way-in { flex: 0 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.door h1 { font: 30px/1.1 var(--loud); text-shadow: 1px 2px 0 #06201bb3; }
+.door form { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.door label { display: block; width: 100%; min-width: 0; font-family: var(--loud); font-size: 14px; text-shadow: 1px 1px 0 #06201bb3; }
+/* At least 16px, or an iPhone zooms in on it */
+.door label input {
+  display: block; width: 100%; height: 48px; margin-top: 5px; padding: 0 14px; border: 3px solid #17231f; border-radius: 10px;
+  background: var(--ivory); color: var(--text); box-shadow: 3px 4px 0 #17231f; font: 700 18px/1 var(--plain);
+}
+.door label input:focus { outline: 3px solid var(--glow); outline-offset: 0; }
+.door .line { display: flex; align-items: flex-end; gap: 12px; width: 100%; }
+.door .line label { flex: 1; }
+.door .choices { display: flex; gap: 12px; width: 100%; }
+.door .choices button { flex: 1; padding: 0 10px; }
+/* Painted signs with a white line just inside the edge, like Ready */
+.door form button {
+  flex: none; min-height: 52px; padding: 0 24px; border: 3px solid #17231f; border-radius: 12px;
+  background: var(--pill); box-shadow: inset 0 0 0 3px var(--pill), inset 0 0 0 5px var(--light), 4px 5px 0 #17231f; font-size: 18px; white-space: nowrap;
+}
+.door form button.main { background: var(--go); box-shadow: inset 0 0 0 3px var(--go), inset 0 0 0 5px var(--light), 4px 5px 0 #17231f; }
+/* Pressed down onto its shadow */
+.door form button:not(:disabled):active { translate: 3px 4px; transform: none; box-shadow: 1px 1px 0 #17231f; }
+/* Painted words with no box. Their line is always there, so that nothing moves when they appear. */
+.door .problem { min-height: 24px; color: #fff; font: 17px/24px var(--loud); -webkit-text-stroke: 5px var(--pill); paint-order: stroke fill; }
+
+/* Typing a code: only the tiles, with their button below, in the middle of the screen */
+.at-code .way-in { flex: none; align-items: center; }
+.at-code .line { flex-direction: column; align-items: center; gap: 14px; }
+.at-code .line button { min-width: 220px; min-height: 56px; font-size: 21px; rotate: -1deg; }
+.at-code .problem { text-align: center; }
+.code-tiles { --wide: clamp(38px, min(8.6vw, 22cqh), 76px); position: relative; display: flex; gap: calc(var(--wide) * 0.12); }
+/* Face down until its letter is typed */
+.code-tiles i {
+  display: grid; place-items: center; width: var(--wide); height: calc(var(--wide) * 1.32); padding-bottom: calc(var(--wide) * 0.1);
+  border: 3px solid #17231f; border-radius: calc(var(--wide) * 0.17); background: var(--jade); color: var(--ink);
+  box-shadow: inset 0 calc(var(--wide) * -0.1) 0 var(--ivory), 3px 5px 0 #17231f; font: calc(var(--wide) * 0.66)/1 var(--loud); text-transform: uppercase;
+}
+/* In two halves, as it is written */
+.code-tiles i:nth-child(4) { margin-left: calc(var(--wide) * 0.3); }
+.code-tiles .up { background: var(--ivory); box-shadow: inset 0 calc(var(--wide) * -0.1) 0 var(--jade), 3px 5px 0 #17231f; }
+/* On the next tile, or the last one when all are typed */
+.code-tiles:focus-within :is(.next, .up:nth-child(6)) { outline: 3px solid var(--glow); outline-offset: 3px; }
+.code-tiles.wrong .up { color: var(--go); }
+.code-tiles input { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: text; }
+@media (prefers-reduced-motion: no-preference) {
+  .code-tiles .up { animation: tile-up 0.2s ease-out; }
+  .code-tiles.wrong { animation: tiles-shake 0.35s; }
+}
+@media (prefers-reduced-motion: no-preference) { .door .problem:not(:empty) { animation: words-pop 0.25s ease-out; } }
+@keyframes words-pop { from { opacity: 0; transform: translateY(8px) scale(0.8); } 60% { transform: scale(1.06); } }
+@keyframes tile-up { from { transform: translateY(-14%) scaleY(0.2); background: var(--jade); } 65% { transform: translateY(-8%); } }
+@keyframes tiles-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+@media (min-width: 1000px) and (min-height: 600px) {
+  .door h1 { font-size: 40px; }
+  .picture-of-tiles, .way-in { flex-basis: 440px; }
+}
+/* By width first: a phone's keyboard can leave an upright page wider than it is high, which then counts as landscape. */
+@media (max-width: 520px), (max-width: 663px) and (orientation: portrait) {
+  .door { flex-direction: column; gap: 12px; }
+  .picture-of-tiles { flex: 0 1 240px; min-height: 0; width: 80%; }
+  .way-in { flex: none; width: min(100% - 24px, 380px); }
+  .code-tiles { --wide: clamp(34px, 13vw, 60px); }
+  .at-code h1 { font-size: 26px; white-space: nowrap; }
+  .door .problem { font-size: 15px; }
+}
+/* Little height, as above a phone's keyboard: the tiles and the button still fit. */
+@container doorway (max-height: 300px) { .at-code .way-in { gap: 8px; } .at-code .line { gap: 8px; } .at-code .line button { min-height: 46px; font-size: 18px; } }
+/* The way back stays, unlike the corner buttons in Discord's small window, which style.css hides at this height. */
+.door .corner { display: flex; }
+/* Here a message below the buttons would be behind the keyboard, so it goes beside "Your name". */
+@container doorway (max-height: 210px) {
+  .door:not(.at-code) .way-in { position: relative; }
+  .door:not(.at-code) .problem { position: absolute; top: 0; right: 0; min-height: 0; font-size: 14px; line-height: 20px; }
+  .door label input { height: 42px; margin-top: 3px; }
+  .door:not(.at-code) form { gap: 8px; }
+  .door:not(.at-code) form button { min-height: 44px; }
+  .door:not(.at-code) h1 { display: none; }
+}
+@container doorway (max-height: 260px) { .picture-of-tiles { display: none; } .way-in { gap: 6px; } .door h1 { font-size: 20px; } }
+/* An iPhone held sideways leaves about this much. What you type and its button share a line, and the label says enough. */
+@container doorway (max-height: 160px) {
+  .door h1 { display: none; }
+  .at-code .line { flex-flow: row wrap; justify-content: center; gap: 4px 18px; }
+  .at-code .line .problem { order: 1; width: 100%; }
+  .at-code .line button { min-width: 0; }
+}

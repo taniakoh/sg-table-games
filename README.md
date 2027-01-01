@@ -114,7 +114,7 @@ You can play in a browser on your own computer, with no Discord or Cloudflare ac
    npm run web
    ```
 
-4. Open http://localhost:5173, take a seat and press Start. Each extra tab is another player at the same table.
+4. Open http://localhost:5173/?table=main, take a seat and press Start. Each extra tab is another player at the same table.
 
 ### Other commands
 

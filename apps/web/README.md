@@ -9,13 +9,23 @@ npm run dev    # server on http://localhost:8790
 npm run web    # client on http://localhost:5173
 ```
 
-Open http://localhost:5173 in up to four tabs. Each tab is a separate player, and they share a table. Add `?table=name` to use another one. Pick mahjong, take a seat and press Start; bots fill the empty seats.
+Open http://localhost:5173/?table=main in up to four tabs. Each tab is a separate player, and they share a table. Use another name for another table. Pick mahjong, take a seat and press Start; bots fill the empty seats.
+
+Without `?table=` you get the opening screen for people without Discord: type a name, then make a table or join one by its code.
+
+**A published build leaves that screen out** until milestone 7 is released. `VITE_LINKS=on` puts it in, and the server needs `LINKS` on as well.
 
 To use a server at another address, set `GAME_SERVER` before starting the client.
 
 | File | Purpose |
 | --- | --- |
 | `src/session.ts`, `src/discord.ts` | Which table and player: from Discord, or a guest in a browser |
+| `src/link.ts` | Playing by link or code: making, finding and sharing a table, and the token and name kept on the device |
+| `src/Door.tsx`, `src/door.css` | The opening screen for people without Discord |
+| `src/phone.ts` | Filling a phone's screen, and staying above its keyboard |
+| `preview.ts` | What a link shows in a chat app |
+| `src/CodeTiles.tsx` | The box for typing a code: six tiles that turn face up |
+| `src/TableCode.tsx` | The table's code and the share button, in the lobby and the menu |
 | `src/presence.ts` | What a player's Discord profile shows: lobby, playing or hu |
 | `src/connection.ts` | The WebSocket: joining, noticing drops and reconnecting |
 | `src/useTable.ts` | The latest view and sending moves |
@@ -63,7 +73,7 @@ Names, buttons and titles use Mochiy Pop One and the rest uses Zen Maru Gothic. 
 
 - The floor drifts slowly under the table, and in the lobby the five Start tiles float up and down in a wave. With reduced motion switched on both stay still.
 - The page never scrolls. Your hand is one row of up to 14 tiles, each at least 44 px wide, on screens from 664 px wide between the notch margins. Smaller phones, from 600 px, get tiles of at least 38 px.
-- On a phone the game is only played sideways. Discord's phone app takes about 36 px off the top, so check the layout at 932 x 430, 844 x 390 and 640 x 360 with `--discord-safe-area-inset-top` set to that. It also floats a picture of whoever is in the call over the right side, about half way down, and does not tell us where. So the side players' names go in the top corners and their sets in the bottom ones, with only the backs of their tiles between. The middle holds nothing but discards.
+- On a phone the game is only played sideways. Discord's phone app takes about 36 px off the top, so check the layout at 932 x 430, 844 x 390 and 640 x 360 with `--discord-safe-area-inset-top` set to that. A phone browser's bars leave even less, so also check 844 x 340 with 47 px notch margins at the left and right, and 667 x 280. Check the opening screen at 844 x 130 and 411 x 333 too, which is what a keyboard can leave. Discord also floats a picture of whoever is in the call over the right side, about half way down, and does not tell us where. So the side players' names go in the top corners and their sets in the bottom ones, with only the backs of their tiles between. The middle holds nothing but discards.
 - On a phone the plate has a fixed place at the right, above your hand, so it never covers a tile. On larger screens it is in the centre, in a row of fixed height (`--middle`), so that the discards do not move when it changes size.
 - The screen is a table seen from your seat. The next player sits on your right, then across, then on your left, each on the rim (`src/TableTop.tsx`). Discards lie in the middle in even rows, each player's on their own side.
 - A ring runs down round the picture of whoever everyone is waiting for. The plate in the centre says what is happening. When it is up to you, or someone else can take a tile, a tear-off calendar on it shows the seconds. For the last five it turns red, and so does the edge of the screen if it is up to you; for the last three your sign shakes. On someone else's turn the last five seconds are written over their picture.
@@ -111,6 +121,16 @@ Animations need to know where things lie, such as where a thrown tile sets off a
 - **The four sides are `near`, `right`, `far` and `left`**, in the order they play from your seat. `sideOf` says which one a player sits on.
 
 The tests have no layout, so they cannot say whether a tile starts and lands in the right spot. After a change to the layout, watch a hand in a browser.
+
+## Playing by link or code
+
+- The address is the table's link, so a reload goes straight back in. A link opened in a new tab asks for a name first, filled in with the last one.
+- The token is a secret. It stays in the browser's storage and goes only to the server: never into a link, a code or a shared message.
+- The code stands where the table's name would be in the lobby, and is in the menu during a game. Share opens a phone's share menu, or copies on a computer.
+- The opening screen stays in whatever height a phone's keyboard leaves (`src/phone.ts`). Below 160 px the code and its button share a line. The keyboard's own Go key also joins.
+- Making or joining a table on an Android phone fills the screen and turns the game sideways. An iPhone allows neither in a browser, so there the table fits between the browser's bars, down to 280 px high. After a reload, the first tap fills the screen again.
+- A link shows the title, a line about the game and `public/preview.jpg`, a small copy of `docs/listing/cover.png`. All three need `SITE_ADDRESS`, the site's `https://` address, when building, and are left out without it.
+- If the table has closed, the opening screen says so. It also says if a table is full, unless you were already in and only lost your connection: then it keeps trying.
 
 ## Reconnecting
 

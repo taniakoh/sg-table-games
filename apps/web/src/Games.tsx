@@ -17,7 +17,7 @@ const Tile = ({ x, y, turn, size, kind }: { x: number; y: number; turn: number; 
   </g>
 );
 
-const MAHJONG = (
+export const MAHJONG = (
   <>
     <Tile x={92} y={176} turn={-15} size={0.62} kind={ONE_BAMBOO} />
     <Tile x={310} y={178} turn={14} size={0.62} kind={CAT} />

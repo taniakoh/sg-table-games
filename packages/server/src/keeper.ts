@@ -57,9 +57,13 @@ export interface Saved {
   botAt: number | null;
   /** When the opening of this hand is over. No bot moves before then. */
   opensAt: number;
+  /** The table's own ID and lobby code. A table joined by link exists only while it has these, and a Discord table never does. */
+  link: { id: string; code: string } | null;
 }
 
 export type Happening =
+  /** Someone made this table, to be joined by link or code. Nobody is here yet. */
+  | { type: 'opened'; link: { id: string; code: string } }
   /** The table was read back after a restart or a sleep. `online` holds the player ID of everyone still connected. */
   | { type: 'loaded'; online: ReadonlySet<string> }
   /** Someone connected. `lastHeard` is when any other connection of theirs last said something, or null without one. */
@@ -99,8 +103,17 @@ const RECENT_IDS = 20;
 export const emptyTable = (): Saved => ({
   seats: Array.from({ length: game.PLAYERS }, () => null),
   people: [], settings: null, emptySince: null,
-  state: null, shown: false, oldestVersion: 0, held: null, deadline: null, botAt: null, opensAt: 0,
+  state: null, shown: false, oldestVersion: 0, held: null, deadline: null, botAt: null, opensAt: 0, link: null,
 });
+
+/** The names of everyone else here, or whose seat is still theirs */
+export const namesBesides = (table: Saved, playerId: string): string[] =>
+  [...table.people.map((p) => p.player), ...table.seats.flatMap((s) => s?.player ?? [])]
+    .filter((p) => p.playerId !== playerId).map((p) => p.name);
+
+/** The name somebody already goes by at this table */
+export const nameOf = (table: Saved, playerId: string): string | null =>
+  [...table.seats.flatMap((s) => s?.player ?? []), ...table.people.map((p) => p.player)].find((p) => p.playerId === playerId)?.name ?? null;
 
 export function seatOf(table: Saved, player: Identity): Seat | null {
   const i = table.seats.findIndex((s) => s?.player?.playerId === player.playerId);
@@ -141,6 +154,7 @@ class Keeper {
 
   take(what: Happening) {
     switch (what.type) {
+      case 'opened': return this.opened(what.link);
       case 'loaded': return this.loaded(what.online);
       case 'joined': return this.joined(what.player, what.lastHeard);
       case 'gone': return this.gone(what.playerId, what.exited);
@@ -157,6 +171,12 @@ class Keeper {
   }
 
   // -------------------------------------------------------------- coming and going
+
+  private opened(link: { id: string; code: string }) {
+    this.t.link = link;
+    // It counts as empty from the start, so one that nobody joins does not stay.
+    this.t.emptySince = this.now;
+  }
 
   private loaded(online: ReadonlySet<string>) {
     const { t, now } = this;
@@ -598,6 +618,7 @@ class Keeper {
         progress: t.state && game.progress(t.state),
         playedForYou: seat !== null && !!t.seats[seat]!.tell,
         settings: this.settings(),
+        code: t.link?.code ?? null,
       },
       game: t.state && seat !== null ? game.view(t.state, seat, t.shown) : null,
       deadline: t.deadline,

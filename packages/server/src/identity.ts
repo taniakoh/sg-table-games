@@ -19,7 +19,7 @@ export const isGuest = (token: string): boolean => /^[0-9a-f]{8}(-[0-9a-f]{4}){3
 
 /** Who a token belongs to, or null if it is not valid. */
 export async function identify(token: string, env: LoginEnv, now = Date.now()): Promise<Identity | null> {
-  if (isGuest(token)) return env.GUESTS === 'on' ? guest(token) : null;
+  if (isGuest(token)) return env.GUESTS === 'on' ? asGuest(token) : null;
 
   const [body, signature, extra] = token.split('.');
   if (!env.DISCORD_CLIENT_SECRET || !body || !signature || extra !== undefined) return null;
@@ -47,10 +47,11 @@ async function signingKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', derived, hmac, false, ['sign', 'verify']);
 }
 
-async function guest(token: string): Promise<Identity> {
+/** Who a random token stands for. Without a name they get a made-up one. */
+export async function asGuest(token: string, name?: string): Promise<Identity> {
   const hash = await crypto.subtle.digest('SHA-256', encoder.encode(token.toLowerCase()));
   const playerId = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  return { playerId, name: `Guest ${playerId.slice(0, 4).toUpperCase()}`, avatar: null };
+  return { playerId, name: name ?? `Guest ${playerId.slice(0, 4).toUpperCase()}`, avatar: null };
 }
 
 const encode = (bytes: ArrayBuffer | Uint8Array): string =>

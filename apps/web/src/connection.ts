@@ -1,4 +1,4 @@
-import type { ClientMessage, ServerMessage } from '@sg-table-games/server/messages';
+import type { ClientMessage, ErrorCode, ServerMessage } from '@sg-table-games/server/messages';
 
 /** Milliseconds */
 const PING_EVERY = 10_000;
@@ -10,12 +10,15 @@ interface Handlers {
   onMessage: (message: ServerMessage) => void;
   /** True once the server has sent the current view, false as soon as the connection is lost */
   onLive: (live: boolean) => void;
+  /** There is no way in to this table by link, so it has stopped trying */
+  onRefused: (code: ErrorCode) => void;
 }
 
 /** A WebSocket that joins the table, notices when it has died, and keeps trying until it is back. */
 export class Connection {
   private ws: WebSocket | null = null;
   private live = false;
+  private wasLive = false;
   private failures = 0;
   private pingUnanswered = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -64,6 +67,12 @@ export class Connection {
         clearTimeout(this.timer);
         // An error here means the server refused the join, so trying again would not help.
         if (message.type !== 'error') this.joined(ws);
+        // Except that a table can be full only because it has not noticed yet that your last connection died.
+        else if (message.code === 'no-table' || message.code === 'bad-name' || (message.code === 'table-full' && !this.wasLive)) {
+          this.stop();
+          this.handlers.onRefused(message.code);
+          return;
+        }
       }
       this.handlers.onMessage(message);
     };
@@ -71,6 +80,7 @@ export class Connection {
 
   private joined(ws: WebSocket) {
     this.live = true;
+    this.wasLive = true;
     this.failures = 0;
     this.pings = setInterval(() => {
       // A dropped network can leave a socket that looks open but answers nothing.

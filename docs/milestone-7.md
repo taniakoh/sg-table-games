@@ -80,7 +80,7 @@ Decide this from the table's ID on the server, before anything else in `join`. A
 - **The token is a secret.** Never put it in the link, the code, a log or anything other players receive.
 - **Coming back:** the server's rules stay as they are. A lost connection keeps your seat. Closing the tab gives it to a bot after 5 seconds if others are still playing, and you can ask for it back from the next hand.
 - **Phones:** a browser cannot always be locked to landscape as Discord can. The game already asks for the phone to be turned when it is held upright; make sure the new opening screen can still be used that way. Do not design an upright table. Check that the hand and buttons fit in landscape with the browser's own bars showing.
-- **Link preview:** give `index.html` a title, a description and `cover.png`, so the link looks right in WhatsApp and Telegram.
+- **Link preview:** give `index.html` a title, a description and a small copy of `cover.png`, so the link looks right in WhatsApp and Telegram.
 - **Errors:** some messages tell people to open the game from Discord again. Link players need their own wording.
 
 ## Pages
@@ -99,7 +99,7 @@ Each step is its own pull request, and nothing is public until the last one.
 1. **Server:** making tables, codes, who may join, names and limits, with `LINKS` off.
 2. **Client:** the opening screen, joining by code, names, sharing and the closed-table message.
 3. **Phones:** turning the phone, browser bars and link previews.
-4. **Release:** the two pages, READMEs and `LINKS` on. Then play the group game.
+4. **Release:** the two pages, READMEs, `LINKS` on, and `VITE_LINKS=on` and `SITE_ADDRESS` (the live address, which turns link previews on) in the deploy workflow. Then play the group game.
 
 ## Tests
 

@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./links": "./src/links.ts",
     "./messages": "./src/messages.ts",
     "./settings": "./src/settings.ts"
   },
   "scripts": {
-    "dev": "wrangler dev --var GUESTS:on",
+    "dev": "wrangler dev --var GUESTS:on --var LINKS:on",
     "discord": "wrangler dev --assets ../../apps/web/dist --tunnel",
     "release": "wrangler deploy --assets ../../apps/web/dist",
     "play": "tsx scripts/play.ts",

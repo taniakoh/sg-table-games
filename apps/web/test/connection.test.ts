@@ -24,6 +24,7 @@ const join = { type: 'join', token: 'me', instanceId: 'main' } as const;
 const view = { type: 'view', game: null };
 let live: boolean[];
 let messages: ServerMessage[];
+let refused: string[];
 let connection: Connection;
 
 beforeEach(() => {
@@ -32,7 +33,8 @@ beforeEach(() => {
   FakeSocket.all = [];
   live = [];
   messages = [];
-  connection = new Connection('ws://x/ws/main', join, { onLive: (l) => live.push(l), onMessage: (m) => messages.push(m) });
+  refused = [];
+  connection = new Connection('ws://x/ws/main', join, { onLive: (l) => live.push(l), onMessage: (m) => messages.push(m), onRefused: (code) => refused.push(code) });
 });
 afterEach(() => {
   connection.stop();
@@ -108,6 +110,45 @@ it('does not retry when the server refuses the join', () => {
   vi.advanceTimersByTime(60_000);
   expect(FakeSocket.all).toHaveLength(1);
   expect(messages).toEqual([{ type: 'error', code: 'bad-token' }]);
+});
+
+it('gives up on a table that has closed or a name that will not do, even after a drop', () => {
+  for (const code of ['no-table', 'bad-name']) {
+    goLive();
+    FakeSocket.last.drop();
+    vi.advanceTimersByTime(500);
+    FakeSocket.last.accept();
+    FakeSocket.last.receive({ type: 'error', code });
+    const tries = FakeSocket.all.length;
+    FakeSocket.last.drop();
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.all).toHaveLength(tries);
+    expect(refused.at(-1)).toBe(code);
+    connection.retryNow();
+  }
+});
+
+it('gives up on a full table only if it never got in', () => {
+  goLive();
+  FakeSocket.last.drop();
+  vi.advanceTimersByTime(500);
+  // The server says so and hangs up.
+  FakeSocket.last.accept();
+  FakeSocket.last.receive({ type: 'error', code: 'table-full' });
+  FakeSocket.last.drop();
+  vi.advanceTimersByTime(5_000);
+  expect(FakeSocket.all).toHaveLength(3);
+  expect(refused).toEqual([]);
+
+  const second = new Connection('ws://x/ws/web-x', join, { onLive: () => {}, onMessage: () => {}, onRefused: (code) => refused.push(code) });
+  FakeSocket.last.accept();
+  FakeSocket.last.receive({ type: 'error', code: 'table-full' });
+  FakeSocket.last.drop();
+  const tries = FakeSocket.all.length;
+  vi.advanceTimersByTime(4_000);
+  expect(refused).toEqual(['table-full']);
+  expect(FakeSocket.all.length).toBe(tries);
+  second.stop();
 });
 
 it('retries at once when asked, and never after being stopped', () => {

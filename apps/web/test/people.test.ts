@@ -25,7 +25,7 @@ const bot = (more: Partial<SeatInfo> = {}) => person('', { name: null, bot: true
 const empty = person('', { name: null, connected: false });
 const tableOf = (seats: SeatInfo[], more: Partial<Snapshot['table']> = {}): Snapshot['table'] => ({
   you: 0, me: { name: 'Ann', avatar: null }, seats, host: 'Ann', youHost: false, waitingFor: null, playing: true,
-  progress: { prevailingWind: 0, handNumber: 2 }, playedForYou: false, settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000, bots: 'normal' }, ...more,
+  progress: { prevailingWind: 0, handNumber: 2 }, playedForYou: false, settings: { rules: DEFAULT_RULES, turn: 20_000, claim: 15_000, bots: 'normal' }, code: null, ...more,
 });
 
 it('has one note for each thing that can happen to a seat', () => {

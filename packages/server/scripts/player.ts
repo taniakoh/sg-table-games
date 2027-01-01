@@ -14,6 +14,8 @@ export class Player {
   /** Chooses moves automatically when set */
   brain: ((view: PlayerView) => Action | null) | null = null;
   autoReady = true;
+  /** Used only at a table joined by link */
+  name: string | undefined;
   onMessage: (m: Received) => void = () => {};
 
   private ws: WebSocket | null = null;
@@ -42,7 +44,7 @@ export class Player {
   /** Opens a socket and joins, without waiting for the reply. */
   async connect(): Promise<void> {
     await this.open();
-    this.send({ type: 'join', token: this.token, instanceId: this.tableId });
+    this.send({ type: 'join', token: this.token, instanceId: this.tableId, name: this.name });
   }
 
   async join(): Promise<this> {
