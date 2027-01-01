@@ -160,7 +160,7 @@ The game needs four screens, and nobody should have to type anything to start pl
 - **Claim buttons:** only legal claims appear, with the tiles they would use. Hu shows its tai first.
 - **Timeouts:** a missed claim counts as a pass. A missed turn discards the tile just drawn, or the rightmost tile after a claim.
 - **Bonus tiles:** revealed and replaced automatically, with a short animation.
-- **Tai so far:** a set, flower or animal on the table that is worth tai by itself says so when it lands, for everyone to see. Your own total stays under your name. A concealed gang tells the others nothing.
+- **Tai so far:** a set, flower or animal on the table that is worth tai by itself says so when it lands, for everyone to see. Your own total stays beside your points. A concealed gang tells the others nothing.
 - **Instant payouts:** the points float up at whoever gets them and whoever pays.
 
 ### Showing hands

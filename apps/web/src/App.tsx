@@ -160,12 +160,14 @@ function Game({ session, exit, turnedAway }: { session: Session; exit?: () => vo
   const [call, setCall] = useState<(Call & { version: number; from: DOMRect | null }) | null>(null);
   /** Tai and points to show once the call or the deal is over */
   const [gains, setGains] = useState<Gain[]>([]);
+  /** Those and the ones in the air. Nobody's total shows them until they land. */
+  const [coming, setComing] = useState<Gain[]>([]);
   useLayoutEffect(() => {
-    if (status !== 'live') { setGains([]); return; }
+    if (status !== 'live') { setGains([]); setComing([]); return; }
     const fresh = gainsOf(changes);
     // A new hand or a result makes the old ones old news.
     const stale = !game || !!game.result || !!found(changes, 'began');
-    if (stale || fresh.length) setGains((old) => (stale ? fresh : [...old, ...fresh]));
+    if (stale || fresh.length) for (const set of [setGains, setComing]) set((old) => (stale ? fresh : [...old, ...fresh]));
     const { before } = changes;
     const made = found(changes, 'called')?.call;
     if (made) setCall({ ...made, version: game!.version, from: startOf(made, before!.you, places.before(changes)!) });
@@ -218,11 +220,11 @@ function Game({ session, exit, turnedAway }: { session: Session; exit?: () => vo
         {current?.game && (
           current.game.result
             ? <HandResult table={current.table} game={current.game} changes={changes} endsAt={current.endsAt} hold={call?.type === 'hu'} lobby={lobby} />
-            : <Table table={current.table} game={current.game} changes={changes} places={places} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null} />
+            : <Table table={current.table} game={current.game} changes={changes} places={places} endsAt={current.endsAt} waiting={waiting} act={act} leave={() => lobby({ type: 'lobby', op: 'leave' })} rolling={opening !== null} coming={coming} />
         )}
       </fieldset>
       <Leaving shows={screen} find={() => screens.current?.firstElementChild} way={(from, to) => wayBetween(from, to!)} />
-      {game && !game.result && <Gains game={game} places={places} queued={gains} hold={call !== null || opening !== null} taken={() => setGains([])} />}
+      {game && !game.result && <Gains game={game} places={places} queued={gains} hold={call !== null || opening !== null} taken={() => setGains([])} landed={(gain) => setComing((old) => old.filter((g) => g !== gain))} />}
       {call && current && game && <Callout key={call.version} call={call} you={game.you} table={current.table} places={places} from={call.from} done={() => setCall(null)} />}
       {opening === 'dice' && current?.game?.dice && <Dice table={current.table} game={current.game} places={places} done={() => setOpening(still() ? null : 'deal')} />}
       {opening === 'deal' && game && <Deal key={game.handNumber} game={game} places={places} done={() => setOpening(null)} />}

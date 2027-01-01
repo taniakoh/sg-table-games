@@ -5,6 +5,7 @@ import { askOf } from './ask.js';
 import { Avatar } from './Avatar.js';
 import { Bonus, usePlacing } from './Bonus.js';
 import type { Changes } from './changes.js';
+import { onTheWay, type Gain } from './Gains.js';
 import { Clock, TimeRing, WhenLeft } from './Countdown.js';
 import { Guide, markGuideSeen } from './Guide.js';
 import { Icon, IconButton } from './Icon.js';
@@ -12,6 +13,7 @@ import { LeaveGame } from './LeaveGame.js';
 import { Leaving } from './Leaving.js';
 import { SIDES, type Side, type TablePlaces } from './places.js';
 import { Rules } from './Rules.js';
+import { Score } from './Score.js';
 import { Sets } from './Sets.js';
 import { buzz } from './haptics.js';
 import { Settings } from './Settings.js';
@@ -40,9 +42,11 @@ interface Props {
   leave: () => void;
   /** The dice or the deal are still over the table */
   rolling?: boolean;
+  /** Tai and points that have not landed on anyone's total yet */
+  coming?: Gain[];
 }
 
-export function Table({ table, game, changes, places, endsAt, waiting, act, leave, rolling = false }: Props) {
+export function Table({ table, game, changes, places, endsAt, waiting, act, leave, rolling = false, coming = NOTHING }: Props) {
   /** The panel over the table */
   const [open, setOpen] = useState<'menu' | 'guide' | null>(null);
   const menu = useRef<HTMLButtonElement>(null);
@@ -93,6 +97,7 @@ export function Table({ table, game, changes, places, endsAt, waiting, act, leav
       side={side}
       table={table}
       seat={game.seats[s]}
+      coming={onTheWay(coming, s)}
       timer={(game.phase === 'turn' ? s === game.turn : claiming && s === game.you && choices.length > 0) && <TimeRing endsAt={endsAt} total={total} />}
     />
   );
@@ -180,6 +185,8 @@ export function Table({ table, game, changes, places, endsAt, waiting, act, leav
     </section>
   );
 }
+
+const NOTHING: Gain[] = [];
 
 /** Milliseconds before a move on its way gets a word */
 const SLOW = 1000;
@@ -271,16 +278,16 @@ function Rack({ name, count }: { name: string; count: number }) {
   );
 }
 
-interface PlayerProps { side: Side; table: Snapshot['table']; seat: SeatView; /** Shown while everyone waits for this player */ timer: ReactNode }
+interface PlayerProps { side: Side; table: Snapshot['table']; seat: SeatView; /** Not on their total yet */ coming: { points: number; tai: number }; /** Shown while everyone waits for this player */ timer: ReactNode }
 
-/** One side of the table: who sits there and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
-function Player({ side, table, seat, timer }: PlayerProps) {
+/** One side of the table: who sits there, their points and, in one line along their edge, their bonus tiles, the tiles they hold and the sets they have shown. */
+function Player({ side, table, seat, coming, timer }: PlayerProps) {
   const info = table.seats[seat.seat];
   const status = seatNote(info);
   const name = playerName(table, seat.seat);
   const wind = `${WINDS[seat.wind]}${seat.wind === 0 ? ', the dealer' : ''}`;
   /** What you have on the table already. Everybody else's only shows as they earn it. */
-  const tai = seat.tai.reduce((sum, l) => sum + l.tai, 0);
+  const tai = seat.tai.reduce((sum, l) => sum + l.tai, 0) - coming.tai;
   const section = useRef<HTMLElement>(null);
   useFit(() => (side === 'near' ? [] : [section.current!]), `${seat.melds.map((m) => m.tiles.length)} ${seat.bonus.length} ${seat.handCount} ${status}`, side === 'far');
   /** Across the table there is no room for it below the name except over their tiles. */
@@ -295,8 +302,11 @@ function Player({ side, table, seat, timer }: PlayerProps) {
         </span>
         <div className="about">
           <strong>{seat.seat === table.you ? 'You' : name}</strong>
-          {side === 'near' && tai > 0 && <small key={tai} className="so-far" title={seat.tai.map((l) => `${shortLine(l.name)}: ${l.tai}`).join(', ')}>{tai} tai</small>}
-          {side === 'far' && note}
+          <div className="under">
+            <Score points={seat.points} coming={coming.points} />
+            {side === 'near' && tai > 0 && <small key={tai} className="so-far" title={seat.tai.map((l) => `${shortLine(l.name)}: ${l.tai}`).join(', ')}>{tai} tai</small>}
+            {side === 'far' && note}
+          </div>
         </div>
       </header>
       {side !== 'far' && note}
