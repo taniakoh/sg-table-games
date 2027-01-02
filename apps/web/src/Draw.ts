@@ -13,9 +13,7 @@ const THEIRS = 260;
 const FROM = { right: '-26px 0', far: '0 22px', left: '26px 0' };
 
 /** Flies a face-down copy of your new tile to your hand and turns it over. The real one can already be tapped, but cannot be seen until this lands. Returns what ends it early. */
-function deliver(places: TablePlaces, tile: HTMLElement): () => void {
-  const to = tile.getBoundingClientRect();
-  const from = places.sign()!.getBoundingClientRect();
+function deliver(places: TablePlaces, tile: HTMLElement, from: DOMRect, to: DOMRect): () => void {
   const front = tile.cloneNode(true) as HTMLElement;
   front.style.cssText = `position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; animation: none`;
   const back = document.createElement('i');
@@ -60,8 +58,10 @@ export function useDraws(places: TablePlaces, game: PlayerView, changes: Changes
     const side = sideOf(drew.seat, game.you);
     if (side === 'near') {
       const tile = places.drawn();
+      const { sign, hand } = places.measure(game, changes);
+      const to = hand.get(drew.tile!)?.at;
       // The floating window shows no tiles.
-      if (tile?.offsetWidth) coming.current = { tile: drew.tile!, land: deliver(places, tile) };
+      if (tile && sign && to?.width) coming.current = { tile: drew.tile!, land: deliver(places, tile, sign, to) };
       return;
     }
     const tile = places.lastHeld(side);

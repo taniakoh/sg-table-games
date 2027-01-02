@@ -57,7 +57,7 @@ export function useSorting(places: TablePlaces, game: PlayerView, changes: Chang
       if (tile !== sort.crosses) return;
       move([
         { transform: 'translateY(0)', zIndex: 2, easing: 'ease-out' },
-        { transform: `translateY(${-el.offsetHeight * RISE}px)`, zIndex: 2, offset: 0.3, easing: 'ease-in-out' },
+        { transform: `translateY(${-to.at.height * RISE}px)`, zIndex: 2, offset: 0.3, easing: 'ease-in-out' },
         { transform: 'translateY(0)', zIndex: 2 },
       ], 'linear');
     });
