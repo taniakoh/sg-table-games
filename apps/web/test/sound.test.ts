@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Call, Fact } from '../src/changes.js';
-import { cuesFor, pick, type Dish } from '../src/sound.js';
+import { cuesFor, pick, silenceIn, type Dish } from '../src/sound.js';
 
 const cues = (...facts: Fact[]) => cuesFor({ before: null, facts });
 const call = (type: Call['type']): Fact => ({ type: 'called', call: { seat: 1, type, tiles: [], last: 0, claimed: true } });
@@ -42,6 +42,32 @@ describe('sounds', () => {
   });
 });
 
+describe('recordings', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
+
+  it('skips the silence in front of a recording, but none of its first knock', () => {
+    const knock = new Float32Array(2000);
+    knock[1000] = 0.5;
+    knock[1500] = -1;
+    expect(silenceIn(knock, 10000)).toBeCloseTo(0.097);
+    expect(silenceIn(new Float32Array([1, 0.5]), 10000)).toBe(0);
+    expect(silenceIn(new Float32Array(100), 10000)).toBe(0);
+  });
+
+  it('are not fetched until there is something to see, and then once each', async () => {
+    vi.resetModules();
+    vi.stubGlobal('window', { addEventListener() {} });
+    const fetched = vi.fn(async () => ({ ok: false }));
+    vi.stubGlobal('fetch', fetched);
+    const { fetchSounds, soundsLoaded } = await import('../src/sound.js');
+    expect(fetched).not.toHaveBeenCalled();
+    fetchSounds();
+    fetchSounds();
+    expect(fetched).toHaveBeenCalledTimes(13);
+    await soundsLoaded();
+  });
+});
+
 describe('the mouse over your hand', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
 
@@ -53,7 +79,7 @@ describe('the mouse over your hand', () => {
     vi.stubGlobal('fetch', async () => { if (!recordings) throw new Error('offline'); return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) }; });
     vi.stubGlobal('AudioContext', function () {
       return Object.assign(audio, {
-        resume: async () => {}, decodeAudioData: async () => ({}),
+        resume: async () => {}, decodeAudioData: async () => ({ sampleRate: 100, getChannelData: () => new Float32Array(5) }),
         createBuffer: () => ({ getChannelData: () => new Float32Array(5) }),
         createBufferSource: () => { audio.bursts++; return node(); },
         createBiquadFilter: node, createOscillator: node, createGain: node,

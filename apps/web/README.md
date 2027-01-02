@@ -59,7 +59,7 @@ To use a server at another address, set `GAME_SERVER` before starting the client
 | `src/Settings.tsx` | Each player's own switches for music, sound and vibration, and the credits |
 | `src/sound.ts` | Which sound goes with what just happened, and the sounds themselves |
 | `src/haptics.ts` | What a phone does in your hand |
-| `src/sounds/` | Recordings of real tiles for discards, claims and the mouse over your hand, by T-STUDIO, and of a counter bell, plates and ice for the food in the lobby, from BigSoundBank. `public/sounds-licence.txt` has the credit and terms |
+| `src/sounds/` | Recordings of real tiles for discards, claims and the mouse over your hand, by T-STUDIO, and of a counter bell, plates and ice for the food in the lobby, from BigSoundBank. `docs/music/encode.mjs` makes them from WAV files. They load once the first screen is up, and the music after them. `public/sounds-licence.txt` has the credit and terms |
 | `src/music.ts`, `src/music/` | The background music. `docs/music` has the notes and the script that plays them on recorded instruments. `public/sounds-licence.txt` lists the recordings |
 | `src/floor.svg`, `src/marble.svg`, `src/specks.svg`, `src/wood.svg`, `src/paint.svg`, `src/worn.svg` | The surfaces: chipped cement tiles, veined marble, the specks in it, the boards under it, and the brush strokes and rubbed edges of the dark signs. `docs/textures/textures.mjs` draws them, so change that and run it again |
 | `public/` | Privacy policy and terms, at `/privacy` and `/terms`, and the browser tab icon. `favicon.ico` (16, 32 and 48 px) and `apple-touch-icon.png` (180 px, on the floor's green) are made from `favicon.svg`, so change all three together |

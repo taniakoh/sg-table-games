@@ -6,6 +6,7 @@ import { IconButton } from './Icon.js';
 import { NO_CODE, findTable, keepName, myName, newTable, type Answer } from './link.js';
 import { ERRORS } from './names.js';
 import { useAboveKeyboard } from './phone.js';
+import { fetchSounds } from './sound.js';
 import './door.css';
 
 interface Props {
@@ -33,6 +34,7 @@ export function Door({ linked, refused, enter }: Props) {
   /** Counts what they have asked the server for, so that an answer they no longer wait for is ignored */
   const asked = useRef(0);
   useEffect(() => () => { asked.current++; }, []);
+  useEffect(fetchSounds, []);
 
   /** Their name, or null after asking for a better one */
   const named = (): string | null => {

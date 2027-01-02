@@ -15,9 +15,14 @@ const Plate = () => (
   </>
 );
 
+/** Steam curling up. Each curl is a picture of its own, because moving one inside the cup's would make the browser work out the page again for every frame. */
+const Steam = () => ['M42 26Q35 17 42 9T42 -8', 'M58 26Q51 17 58 9T58 -8'].map((d) => (
+  <svg key={d} className="steam" viewBox="0 0 100 100"><path d={d} fill="none" stroke="#f8fbf9" strokeWidth={4} strokeLinecap="round" /></svg>
+));
+
 /** Black coffee and condensed milk in a thick cup with green flowers */
 const Kopi = () => (
-  <svg viewBox="0 0 100 100">
+  <><svg viewBox="0 0 100 100">
     <Plate />
     <g className="lean">
     <path d="M73 44Q93 42 89 57Q85 68 69 64" fill="none" stroke={SHADE} strokeWidth={7} strokeLinecap="round" />
@@ -33,10 +38,7 @@ const Kopi = () => (
     <path d="M31 37Q38 28 54 28" fill="none" stroke="#a8673a" strokeWidth={3} strokeLinecap="round" />
     </g>
     <g className="splash" fill="#4a2413"><circle cx={34} cy={30} r={4.5} /><circle cx={52} cy={26} r={3.5} /><circle cx={68} cy={31} r={4} /></g>
-    <g className="steam" fill="none" stroke="#f8fbf9" strokeWidth={4} strokeLinecap="round">
-      <path d="M42 26Q35 17 42 9T42 -8" /><path d="M58 26Q51 17 58 9T58 -8" />
-    </g>
-  </svg>
+  </svg><Steam /></>
 );
 
 /** Iced milk tea in a glass mug */
@@ -115,5 +117,5 @@ export function Order({ seat, fresh }: { seat: Seat; fresh: boolean }) {
     serve(USUAL[seat].filter((_, i) => box.current!.children[i].getClientRects().length));
   }, [served, seat]);
   const [Drink, Food] = USUAL[seat].map((dish) => DRAWN[dish]);
-  return <span ref={box} className={served ? 'order served' : 'order'} aria-hidden="true"><Drink /><Food /></span>;
+  return <span ref={box} className={served ? 'order served' : 'order'} aria-hidden="true"><span className="dish"><Drink /></span><span className="dish"><Food /></span></span>;
 }

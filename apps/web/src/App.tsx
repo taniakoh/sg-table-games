@@ -20,7 +20,7 @@ import { nextRoom, type Room } from './room.js';
 import { tablePlaces } from './places.js';
 import { presenceFor } from './presence.js';
 import { atNamedTable, browserSession, discordSession, inDiscord, type Session } from './session.js';
-import { cuesFor, play } from './sound.js';
+import { cuesFor, fetchSounds, play } from './sound.js';
 import { Table } from './Table.js';
 import { useTable } from './useTable.js';
 
@@ -126,6 +126,9 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** `exit` and `turnedAway` are for tables joined by link, which have no screen with every game to go back to. */
 function Game({ session, exit, turnedAway }: { session: Session; exit?: () => void; turnedAway?: (code: ErrorCode) => void }) {
   const { current, status, error, refused, waiting, playedForYou, act, lobby } = useTable(session);
+
+  const shows = current !== null;
+  useEffect(() => { if (shows) fetchSounds(); }, [shows]);
 
   /** Without `turnedAway` they stay here, so this is where they are told. */
   const problem = error ?? (turnedAway ? null : refused);
