@@ -24,7 +24,7 @@ it('four players finish games over WebSockets and are never sent a hidden tile',
   for (let games = 0; games < 8 && !wanted.every((w) => seen.has(w)); games++) {
     if (games) await new Promise((r) => setTimeout(r, 20));
     for (const p of players) p.log.length = 0;
-    players[0].send({ type: 'lobby', op: 'start' });
+    for (const p of games ? players : players.slice(0, 1)) p.send({ type: 'lobby', op: 'start' });
     await Promise.all(players.map((p) => p.until(() => !!p.latest?.game && p.latest.game.phase !== 'game-over', 'the deal')));
     await finish(players);
 

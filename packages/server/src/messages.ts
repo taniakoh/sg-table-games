@@ -6,8 +6,9 @@ export type ClientMessage =
   | { type: 'join'; token: string; instanceId: string; name?: string }
   | { type: 'action'; id: string; version: number; action: Action }
   | { type: 'lobby'; op: 'sit'; seat: Seat }
-  /** `leave` during a game gives your seat to a bot. `back` returns a finished game to the lobby */
-  | { type: 'lobby'; op: 'leave' | 'start' | 'ready' | 'back' }
+  /** After a game, `start` asks for a new one and `continue` for one more wind. Either waits until everyone wants the same.
+   * `leave` during a game gives your seat to a bot. `back` returns a finished game to the lobby */
+  | { type: 'lobby'; op: 'leave' | 'start' | 'continue' | 'ready' | 'back' }
   /** After a hand: agree to show everyone's hands, or take it back */
   | { type: 'lobby'; op: 'show'; on: boolean }
   | { type: 'lobby'; op: 'rules'; settings: Settings };
@@ -23,6 +24,8 @@ export interface SeatInfo {
   connected: boolean;
   /** Ready for the next round */
   ready: boolean;
+  /** What they want after the game: one more wind with the same points, or a new game */
+  choice: 'continue' | 'again' | null;
   /** Agrees to show everyone's hands. Bots always do, so for them this says nothing. */
   agreed: boolean;
   /** Gone long enough that a bot is playing for them */
@@ -45,7 +48,7 @@ export interface Snapshot {
     /** The host's name, or null while nobody is here */
     host: string | null;
     youHost: boolean;
-    /** You may press Start, or Play again */
+    /** You may press Start, or choose what to play after a game */
     youStart: boolean;
     /** The bot's seat you will take when the next hand starts */
     waitingFor: Seat | null;
@@ -113,7 +116,7 @@ export function parseMessage(raw: string | ArrayBuffer): ClientMessage | null {
         const settings = parseSettings(m.settings);
         return settings && { type: 'lobby', op: 'rules', settings };
       }
-      return m.op === 'leave' || m.op === 'start' || m.op === 'ready' || m.op === 'back' ? { type: 'lobby', op: m.op } : null;
+      return m.op === 'leave' || m.op === 'start' || m.op === 'continue' || m.op === 'ready' || m.op === 'back' ? { type: 'lobby', op: m.op } : null;
     default:
       return null;
   }

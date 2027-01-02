@@ -66,6 +66,10 @@
 .next-step .who { display: flex; margin-top: 3px; padding-left: 2px; }
 .next-step .avatar { box-shadow: 0 0 0 2px var(--light); }
 .next-step .avatar + .avatar { margin-left: -5px; }
+/* After a game there are two ways to go on, so Show hands is only its sign, with the people who agree along its edge. */
+.after .next-step:nth-child(3) { position: relative; }
+.after .next-step:nth-child(3) :is(strong, p:not(:has(.who))) { display: none; }
+.after .next-step:nth-child(3) .who { position: absolute; right: -6px; bottom: -8px; margin: 0; }
 /* Somebody wants to see, and you have not answered */
 .next-step.asked .painted { animation: asked 0.6s 0.1s ease-in-out; }
 @keyframes asked { 15%, 55% { rotate: -7deg; } 35%, 75% { rotate: 7deg; } }
@@ -137,6 +141,9 @@
 .ranking .points b { min-width: 3.2em; text-align: right; }
 .best { margin-top: 9px; padding-top: 7px; border-top: 1px solid var(--line); font-size: 14px; }
 
+/* The next dealer is the last one */
+.ending { margin-top: 5px; color: var(--red); font-size: 0.9em; line-height: 1.2; }
+
 /* A phone held sideways: a long list of tai gets a wider bill, with the tai and the points in two columns, so that everything stays in view. */
 @media (max-height: 599px) and (min-width: 664px) {
   .result:has(.lines > :nth-child(5)) { grid-template-columns: minmax(0, 1fr) clamp(300px, 100% - 440px, 410px); }
@@ -191,6 +198,14 @@
     .winning-hand { --gap: 5px; --apart: 1px; }
   }
 }
+/* Three signs in a row need more room than two. */
+@media (min-height: 261px) and (max-height: 599px) and (min-width: 664px) {
+  .laid .after { gap: 8px 14px; }
+  .after .painted svg { width: 60px; }
+  .after .next-step { gap: 9px; }
+  @container (max-width: 500px) { .after .painted svg { width: 50px; } }
+  @container (max-width: 425px) { .laid .after { gap: 8px 10px; } .after .painted svg { width: 42px; } }
+}
 @media (min-width: 1000px) and (min-height: 600px) {
   .result { grid-template-columns: minmax(0, 1fr) 350px; gap: 36px; }
   .won { gap: 14px; }
@@ -200,6 +215,12 @@
   .laid { gap: 22px; margin-top: 8px; padding: 34px 32px 42px; }
   .laid .table-top { --inset: 0 0 14px; --round: 48px; --lip: 9px; --thick: 18px; }
   .laid .actions { gap: 12px 54px; }
+  .laid .after { gap: 12px 28px; }
+  @container (max-width: 710px) {
+    .laid .after { gap: 12px 20px; }
+    .after .painted svg { width: 72px; }
+    .after .next-step strong { font-size: 21px; }
+  }
   .winning-hand { --edge-room: 82px; --gap: 18px; --apart: 4px; --drift: 6px; }
   .painted svg { width: 92px; }
   .next-step { --avatar: 28px; gap: 15px; }

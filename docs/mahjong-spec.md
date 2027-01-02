@@ -152,7 +152,7 @@ The game needs four screens, and nobody should have to type anything to start pl
 | Lobby | Four seats with Discord names and avatars, house rules | Sit, change rules (host), start (host, or anyone seated if the host has no seat), back to games (gives up your seat) |
 | Table | Own hand, exposed sets, bonus tiles, discards, tiles left, winds, scores | Discard, chi, pong, gang, hu, pass |
 | Hand result | Winning hand, tai listed line by line, who pays whom | Ready for next hand, show hands |
-| Final result | Ranking, points won and lost, biggest hand | Play again, back to lobby, show hands |
+| Final result | Ranking, points won and lost, biggest hand | Continue, play again, back to lobby, show hands |
 
 ### Table behaviour
 
@@ -167,12 +167,24 @@ The game needs four screens, and nobody should have to type anything to start pl
 
 The result stays up until somebody presses Ready. The others then have 30 seconds, and the next hand starts when everyone is ready or the time runs out. If nobody is ready any more, the clock stops.
 
+When the deal passes to the last dealer, the result says "Last hand before game end". The menu says so during the hand. It stays if the last dealer wins or nobody does, because they deal again.
+
+### After the game
+
+One wind is the default because it is short, and a game can always go on. The final result says "Game over" and offers two choices:
+
+- **Continue:** plays one more wind with the same points, and the deal goes on as if the game had not ended. South follows East, and East follows North. It can be chosen again each time.
+- **Play again:** a new game, with the starting points and a new roll for the dealer.
+
+Either starts only once everyone at the table has chosen it, and everyone sees who has chosen what. You can change your mind until then. Nobody waits for bots, or for someone a bot would play for. Someone who only lost their connection keeps their seat if the others continue. Back to lobby closes the result for everyone, so it asks first.
+
 ### Showing hands
 
 After every hand, players may agree to show their tiles. Once everyone has, all four hands are shown, including concealed gangs.
 
 - **Agreeing:** it is separate from Ready, and can be taken back until everyone has agreed. Everyone sees who has. Bots always agree, also for someone whose seat they are playing.
 - **Not agreeing:** nobody has to say no. If everyone is ready, or time runs out, the next hand starts and nothing is shown.
+- **After the last hand:** it is a sign without words, to leave room for Continue and Play again.
 - **Time to look:** once the hands are shown, Ready is cleared and the clock stops until somebody presses Ready again. After the last hand there is no clock.
 - **What is shown:** the winner first, or the dealer after a drawn hand, then playing order. Points do not change, and the wall is never shown.
 

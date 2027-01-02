@@ -41,7 +41,7 @@ Connect to `/ws/:tableId`. The exact types are in `src/messages.ts`.
 | To the server | Contents |
 | --- | --- |
 | `join` | `token` (from `POST /api/login`, or a random UUID with guests on or at a table joined by link) and `instanceId`, which must match the table ID. At a table joined by link, also a `name` |
-| `lobby` | `op`: `sit` with a `seat`, `leave` (also during a game), `start`, `ready` for the next hand, `show` with `on` to agree to show everyone's hands or take it back, `back` from a finished game to the lobby, or `rules` with `settings` (host only) |
+| `lobby` | `op`: `sit` with a `seat`, `leave` (also during a game), `start`, `continue` after a game, `ready` for the next hand, `show` with `on` to agree to show everyone's hands or take it back, `back` from a finished game to the lobby, or `rules` with `settings` (host only) |
 | `action` | `action` from `game.legal`, the `version` it was chosen at, and a unique `id` |
 
 | From the server | Contents |
@@ -96,7 +96,7 @@ Both answer 404 if there is no such table or `LINKS` is off, and 429 after 10 re
 
 ## Choices the spec left open
 
-- After a game, anyone with a seat can play again, not only the host.
+- After a game, everyone with a seat has a say, not only the host. `start` asks for a new game and `continue` for one more wind. It happens once every person playing wants the same; `choice` in the seat's details says what each wants.
 - Nobody waits for a player to press Ready while a bot is playing for them.
 - The next hand starts when every person is ready, or 30 seconds after the first of them is. Until somebody presses Ready there is no clock, and it stops if nobody is ready any more, such as when that player leaves.
 - `show` works after every hand. Once every person playing has agreed, all four hands are sent, and `ready` is cleared, which stops the clock until somebody presses Ready again. This comes before starting the next hand when both become due, such as when the last person to agree drops out. `agreed` in the seat's details is cleared by the next hand.
@@ -104,5 +104,5 @@ Both answer 404 if there is no such table or `LINKS` is off, and 429 after 10 re
 - Kongs on your own turn get the same pause as discards, since a delay there would also reveal that somebody can claim.
 - While a claim is open, only the player who answered is sent an update.
 - If a timer ran out while the server was down, players get the full time again. Short outages use up the timer as usual.
-- After a game, Start plays again with the same seats, and whoever was waiting for one gets it. Sitting or leaving a seat returns the table to the lobby.
+- Playing again or continuing keeps the same seats, and whoever was waiting for one gets it. Someone whose connection dropped keeps their seat only if the game continues. Sitting or leaving a seat returns the table to the lobby.
 - If a bot fails to choose a move, the seat makes the move it would make when its time runs out, and the error is logged.

@@ -215,7 +215,7 @@ const Turns: Topic = ({ settings: { rules } }) => (
     <h4>The end of a hand</h4>
     <p>A hand ends when somebody wins. It is a draw if nobody has won when {DEAD_WALL} tiles are left. Whoever draws the last tile can hu with it but does not discard.</p>
     <p>The dealer stays after winning or after a draw. Otherwise the deal passes to the right. Once all four players have lost the deal, the next wind's round starts.</p>
-    <Here>the game ends after {rules.winds === 1 ? 'the East round' : `${rules.winds} rounds, one for each wind`}.</Here>
+    <Here>the game ends after {rules.winds === 1 ? 'the East round' : `${rules.winds} rounds, one for each wind`}. After that you can continue with the next wind and keep your points, or play again from the start.</Here>
   </>
 );
 
@@ -350,7 +350,7 @@ const MEANINGS: Record<ReturnType<typeof rowsFor>[number]['key'], string> = {
   shooterPaysAll: 'On: whoever discards the winning tile pays for all three losers. Off: all three pay, and the shooter pays twice what each of the other two pays.',
   instantPayouts: 'On: players pay for gangs, animal pairs and sets of flowers as soon as they appear. Off: only winning a hand earns points.',
   concealedHandTai: 'Extra tai for winning with no chi, pong or open gang.',
-  winds: 'One wind ends when all four players have lost the deal once. A game of four winds does that four times.',
+  winds: 'One wind ends when all four players have lost the deal once. A game of four winds does that four times. When it ends you can continue for one more wind at a time.',
   startingPoints: 'What everyone begins with. You keep playing if you drop below zero.',
   turn: 'How long you have to discard. If it runs out, the tile you just drew is discarded for you.',
   claim: 'How long you have to take a discard. If it runs out, you pass.',

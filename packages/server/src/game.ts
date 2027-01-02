@@ -3,7 +3,7 @@
  * server treats states, actions, events and views as opaque values.
  */
 import {
-  BOT_LEVELS, DEFAULT_RULES, IllegalAction, RULE_OPTIONS, SEATS, apply, botAction, createGame, eventFor, legalActions, newSeed, nextHand, timeoutAction, viewFor,
+  BOT_LEVELS, DEFAULT_RULES, IllegalAction, RULE_OPTIONS, SEATS, apply, botAction, createGame, eventFor, legalActions, newSeed, nextHand, playOn, timeoutAction, viewFor,
   type Action, type BotLevel, type BotSkill, type GameEvent, type GameState, type HouseRules, type PlayerView, type Seat, type Step,
 } from '@sg-table-games/mahjong';
 
@@ -30,6 +30,8 @@ export const parseLevel = (value: unknown): BotLevel | null => BOT_LEVELS.find((
 
 export const start = (rules: HouseRules, seed: string): Step => createGame(rules, seed);
 export const nextRound = (state: GameState): Step => nextHand(state);
+/** One more wind after a finished game, keeping the points */
+export const continued = (state: GameState): Step => playOn(state);
 export type Progress = Pick<GameState, 'prevailingWind' | 'handNumber'>;
 /** How far the game has got, for people without a seat. It must hold nothing about anybody's tiles. */
 export const progress = ({ prevailingWind, handNumber }: GameState): Progress => ({ prevailingWind, handNumber });

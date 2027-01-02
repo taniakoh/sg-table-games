@@ -22,14 +22,14 @@ function PaintedButton({ label, colour = RED, done = false, on, onClick, childre
 }
 
 /** A brushed line with an arrowhead, in white with an ink edge and a hard shadow */
-const Arrow = ({ line, head }: { line: string; head: string }) => {
+const Arrow = ({ line, head, colour = PAPER }: { line: string; head: string; colour?: string }) => {
   const layer = (colour: string, edge: number) => (
     <>
       <path d={line} fill="none" stroke={colour} strokeWidth={19 + edge} strokeLinejoin="round" />
       <path d={head} fill={colour} stroke={colour} strokeWidth={edge} strokeLinejoin="round" />
     </>
   );
-  return <><g transform="translate(6 7)">{layer(INK, 13)}</g>{layer(INK, 9)}{layer(PAPER, 0)}</>;
+  return <><g transform="translate(6 7)">{layer(INK, 13)}</g>{layer(INK, 9)}{layer(colour, 0)}</>;
 };
 
 const TICK = 'M42 111Q54 93 68 84Q83 98 93 116Q124 68 167 41Q178 50 184 63Q138 103 103 164Q95 169 87 163Q69 133 42 111Z';
@@ -56,8 +56,17 @@ export const ShowButton = ({ on, onClick }: { on: boolean; onClick: () => void }
   </PaintedButton>
 );
 
-export const AgainButton = ({ onClick }: { onClick: () => void }) => (
-  <PaintedButton label="Play again" onClick={onClick}>
-    <Arrow line="M151 124A46 46 0 1 1 131 68" head="M168 89L148 41L115 95Z" />
+interface ChoiceProps { chosen: boolean; onClick: () => void }
+
+/** The two ways to go on after a game. The one you choose turns to paper and stays pushed in until you choose the other. */
+export const ContinueButton = ({ chosen, onClick }: ChoiceProps) => (
+  <PaintedButton label="Continue" colour={chosen ? PAPER : RED} done={chosen} onClick={onClick}>
+    <Arrow line="M47 106H132" head="M126 62L181 105L128 150Z" colour={chosen ? GREEN : PAPER} />
+  </PaintedButton>
+);
+
+export const AgainButton = ({ chosen, onClick }: ChoiceProps) => (
+  <PaintedButton label="Play again" colour={chosen ? PAPER : DEEP} done={chosen} onClick={onClick}>
+    <Arrow line="M151 124A46 46 0 1 1 131 68" head="M168 89L148 41L115 95Z" colour={chosen ? GREEN : PAPER} />
   </PaintedButton>
 );

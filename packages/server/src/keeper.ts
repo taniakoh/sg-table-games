@@ -6,7 +6,7 @@ import type { Chance } from './chance.js';
 import * as game from './game.js';
 import type { Action, GameEvent, GameState, Seat, Step } from './game.js';
 import type { Identity } from './identity.js';
-import type { ClientMessage, ErrorCode, ServerMessage, Snapshot } from './messages.js';
+import type { ClientMessage, ErrorCode, SeatInfo, ServerMessage, Snapshot } from './messages.js';
 import { levelFor, withDefaults, type Settings } from './settings.js';
 import { resumeDeadline, type Timings } from './timings.js';
 
@@ -16,12 +16,16 @@ interface SeatRecord {
   ready: boolean;
   /** Agrees to show everyone's hands after this round */
   agreed?: boolean;
+  /** What this player wants after the game */
+  choice?: SeatInfo['choice'];
   /** IDs of this player's latest accepted actions */
   recent: string[];
   /** Who takes this bot's seat when the next hand starts */
   next?: Identity | null;
   /** The name of whoever gave up this seat during the game, until a person takes it */
   left?: string;
+  /** They closed the game while its final result was up, so a bot takes this seat if the others play on */
+  quit?: boolean;
   /** When a move was last made for this player, by a bot or because their time ran out */
   playedAt?: number;
   /** They came back to find that a move was made for them, and have not been told yet */
@@ -229,11 +233,13 @@ class Keeper {
       const here = t.people.filter((p) => now < this.heldUntil(p));
       if (here.length < t.people.length) {
         changed = true;
-        // The final ranking still names everyone who played to the end.
-        if (t.state && game.stage(t.state) !== 'game-over') {
+        if (t.state) {
           for (const { player, exited } of t.people) {
             const seat = this.seatOf(player);
-            if (exited && seat !== null && !here.some((p) => p.player.playerId === player.playerId)) this.giveToBot(player, seat);
+            if (!exited || seat === null || here.some((p) => p.player.playerId === player.playerId)) continue;
+            // The final ranking still names everyone who played to the end.
+            if (game.stage(t.state) === 'game-over') t.seats[seat]!.quit = true;
+            else this.giveToBot(player, seat);
           }
         }
         // From here on nobody knows when they dropped, so a move made while they were still here must not count.
@@ -284,8 +290,11 @@ class Keeper {
     if (known) Object.assign(known, { player, leftAt: null, exited: false });
     else t.people.push({ player, leftAt: null });
     // They may have put their name right. During a game it stays as it was.
-    const seat = t.state ? null : this.seatOf(player);
-    if (seat !== null) t.seats[seat]!.player = player;
+    const seat = this.seatOf(player);
+    if (seat !== null) {
+      if (!t.state) t.seats[seat]!.player = player;
+      delete t.seats[seat]!.quit;
+    }
     if (t.emptySince === null) return;
     // Start the clock again where it stopped.
     const stopped = this.now - t.emptySince;
@@ -321,6 +330,8 @@ class Keeper {
     }
     if (!t.held && t.state) {
       if (game.stage(t.state) === 'round-over' && this.allReady()) this.nextRound();
+      // Whoever had not chosen may be gone.
+      this.goOnIfAgreed();
       // Somebody's hold may have run out on their own turn.
       this.wakeBots();
     }
@@ -369,11 +380,15 @@ class Keeper {
     const stopping = message.op === 'leave' && t.seats.some((s) => s?.next?.playerId === player.playerId);
     if (playing || stopping) return this.askForSeat(player, message);
 
-    if (message.op === 'start') {
+    if (message.op === 'start' || message.op === 'continue') {
       if (seat === null) return this.reject('not-seated');
+      if (stage === 'game-over') {
+        t.seats[seat]!.choice = message.op === 'start' ? 'again' : 'continue';
+        return this.goOnIfAgreed() ? undefined : this.sendViews();
+      }
+      if (message.op === 'continue') return this.reject('not-now');
       if (!this.mayStart(player)) return this.reject('not-host');
-      t.seats = this.swappedSeats().map((s) => ({ player: s?.player && this.isHere(s.player) ? s.player : null, ready: false, recent: [] }));
-      return this.commit(game.start(this.settings().rules, this.chance.seed()));
+      return this.newGame();
     }
 
     if (message.op === 'back' && stage !== 'game-over') return this.reject('not-now');
@@ -395,7 +410,28 @@ class Keeper {
     this.sendViews();
   }
 
-  /** The host starts from the lobby, or anyone seated if the host has no seat. After a game, anyone seated can play again. */
+  /** Bots take every seat without a person who is here. */
+  private newGame() {
+    this.t.seats = this.swappedSeats().map((s) => ({ player: s?.player && this.isHere(s.player) ? s.player : null, ready: false, recent: [] }));
+    this.commit(game.start(this.settings().rules, this.chance.seed()));
+  }
+
+  /** After a game, plays what everyone has chosen, if they all want the same. Nobody waits for bots, or for people who are gone. */
+  private goOnIfAgreed(): boolean {
+    const { t } = this;
+    if (!t.state || t.held || game.stage(t.state) !== 'game-over') return false;
+    const [first, ...others] = t.seats.filter((s) => this.isPlaying(s!)).map((s) => s!.choice);
+    if (!first || others.some((choice) => choice !== first)) return false;
+    if (first === 'again') this.newGame();
+    else {
+      // It is the same game, so whoever only lost their connection keeps their seat.
+      t.seats = this.swappedSeats().map((s) => (s!.quit ? { player: null, ready: false, recent: [], left: s!.player!.name } : s));
+      this.commit(game.continued(t.state));
+    }
+    return true;
+  }
+
+  /** The host starts from the lobby, or anyone seated if the host has no seat. After a game, anyone seated has a say. */
   private mayStart(player: Identity): boolean {
     const { state, people } = this.t;
     if (this.seatOf(player) === null) return false;
@@ -547,7 +583,7 @@ class Keeper {
     t.botAt = this.waiting('bot').length ? from + this.chance.between(timings.bot) : null;
     t.held = pause ? { at: shownAt, events: step.events } : null;
     t.shown = false;
-    for (const s of t.seats) Object.assign(s!, { ready: false, agreed: false });
+    for (const s of t.seats) Object.assign(s!, { ready: false, agreed: false, choice: null });
     if (!pause) this.sendEvents(step.events);
   }
 
@@ -629,6 +665,7 @@ class Keeper {
           connected: !!s?.player && online.has(s.player.playerId),
           ready: !!s?.ready,
           agreed: !!s?.agreed,
+          choice: s?.choice ?? null,
           away: !!s?.player && !!t.state && !this.isHere(s.player),
           next: s?.next?.name ?? null,
           left: s?.left ?? null,

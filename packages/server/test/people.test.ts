@@ -61,14 +61,18 @@ describe('hosts and house rules', () => {
     expect(other.table.playing).toBe(true);
   });
 
-  it('lets anyone seated play again, but not start once back in the lobby', () => {
+  it('starts a new game once everyone seated wants one, but lets only the host start from the lobby', () => {
     const at = new MadeUpTable();
     const [host, other] = at.playing(2);
     for (const g of [host, other]) g.brain = passive;
     finish(at, other);
     expect(other.table).toMatchObject({ youHost: false, youStart: true });
     other.lobby('start');
-    expect(other.table.playing).toBe(true);
+    expect(other.table).toMatchObject({ playing: false, seats: [{ choice: null }, { choice: 'again' }, {}, {}] });
+    expect(host.game.phase).toBe('game-over');
+    host.lobby('start');
+    expect(other.table).toMatchObject({ playing: true, seats: [{ choice: null }, { choice: null }, {}, {}] });
+    expect(other.game.handNumber).toBe(0);
     finish(at, other);
     other.lobby('back');
     expect(other.table.youStart).toBe(false);
@@ -93,6 +97,87 @@ describe('hosts and house rules', () => {
     host.join();
     at.pass(TIMINGS.hold * 2);
     expect(host.table).toMatchObject({ youHost: true, you: 0 });
+  });
+});
+
+describe('playing on after a game', () => {
+  const ended = (people: number) => {
+    const at = new MadeUpTable();
+    const guests = at.playing(people);
+    for (const g of guests) g.brain = passive;
+    finish(at, guests[0]);
+    for (const g of guests) g.brain = null;
+    return { at, guests, hands: guests[0].game.handNumber };
+  };
+  const points = (g: Guest) => g.game.seats.map((s) => s.points);
+
+  it('keeps the points and starts the next wind without a roll, once everyone wants to', () => {
+    const { guests: [a, b], hands } = ended(2);
+    const before = points(a);
+    a.lobby('continue');
+    expect(b.table).toMatchObject({ playing: false, seats: [{ choice: 'continue' }, { choice: null }, {}, {}] });
+    expect(b.game.phase).toBe('game-over');
+    b.lobby('continue');
+    expect(a.game).toMatchObject({ prevailingWind: 1, handNumber: hands + 1 });
+    expect(a.table.seats.map((s) => s.choice)).toEqual([null, null, null, null]);
+    const events = a.log.flatMap((m) => (m.type === 'events' && m.game?.handNumber === hands + 1 ? m.events : []));
+    expect(events.some((e) => e.type === 'rolled')).toBe(false);
+    // Opening bonus tiles can move some points at once.
+    const paid = [0, 0, 0, 0];
+    for (const e of events) if (e.type === 'instant-payout') paid.forEach((_, s) => { paid[s] += s === e.seat ? e.each * 3 : -e.each; });
+    expect(points(a)).toEqual(before.map((p, i) => p + paid[i]));
+  });
+
+  it('waits while people want different things, and lets them change their mind', () => {
+    const { at, guests: [a, b] } = ended(2);
+    a.lobby('continue');
+    b.lobby('start');
+    at.pass(TIMINGS.hold * 2);
+    expect(a.game.phase).toBe('game-over');
+    a.lobby('start');
+    expect(a.game.handNumber).toBe(0);
+  });
+
+  it('needs only one tap from someone alone with bots', () => {
+    const { guests: [me], hands } = ended(1);
+    me.lobby('continue');
+    expect(me.game.handNumber).toBe(hands + 1);
+  });
+
+  it('is only for after a game, and only for people with a seat', () => {
+    const at = new MadeUpTable();
+    const [host] = at.seated(1);
+    const watching = at.guest();
+    expect(host.refused(() => host.lobby('continue'))).toBe('not-now');
+    host.lobby('start');
+    expect(host.refused(() => host.lobby('continue'))).toBe('not-now');
+    host.brain = passive;
+    finish(at, host);
+    expect(watching.refused(() => watching.lobby('continue'))).toBe('not-seated');
+  });
+
+  it.each([['lost their connection', false], ['closed the game', true]])('does not wait for someone who %s', (_, exited) => {
+    const { at, guests: [a, b] } = ended(2);
+    a.lobby('continue');
+    b.drop(exited);
+    at.pass((exited ? TIMINGS.exit : TIMINGS.hold) - 1);
+    expect(a.game.phase).toBe('game-over');
+    at.pass(1);
+    expect(a.table.playing).toBe(true);
+    // As in the middle of a game, only closing it gives up the seat.
+    expect(a.table.seats[1]).toMatchObject(exited ? { bot: true, name: null, left: 'Guest 1' } : { bot: false, name: 'Guest 1', away: true });
+    b.join();
+    expect(b.table.you).toBe(exited ? null : 1);
+  });
+
+  it('keeps the seat of someone who closed the game but came back to the result', () => {
+    const { at, guests: [a, b] } = ended(2);
+    b.drop(true);
+    at.pass(TIMINGS.exit);
+    b.join();
+    a.lobby('continue');
+    b.lobby('continue');
+    expect(b.table).toMatchObject({ you: 1, playing: true });
   });
 });
 

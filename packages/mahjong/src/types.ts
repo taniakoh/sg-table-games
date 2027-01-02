@@ -115,6 +115,8 @@ export interface GameState {
   dice?: Dice;
   /** How many times the deal has passed in this wind */
   dealPasses: number;
+  /** The wind that ends the game, once people have played on past the house rules */
+  finalWind?: number;
   wall: Tile[];
   phase: 'turn' | 'claim' | 'hand-over' | 'game-over';
   turn: Seat;

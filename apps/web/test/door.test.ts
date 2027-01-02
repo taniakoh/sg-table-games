@@ -71,7 +71,7 @@ describe('typing a code', () => {
 });
 
 describe('the code in the lobby', () => {
-  const free = { name: null, avatar: null, bot: false, connected: false, ready: false, agreed: false, away: false, next: null, left: null, host: false };
+  const free = { name: null, avatar: null, bot: false, connected: false, ready: false, agreed: false, choice: null, away: false, next: null, left: null, host: false };
   const lobby = (code: string | null) => renderToStaticMarkup(createElement(Lobby, {
     title: 'Kopi O', lobby: () => {}, toGames: () => {},
     table: {

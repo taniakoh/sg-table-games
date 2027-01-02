@@ -1,19 +1,18 @@
-import { Fragment, type CSSProperties } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { kindOf, type HandResult as Result, type PlayerView, type Seat, type SeatView, type Tile } from '@sg-table-games/mahjong';
 import type { Snapshot } from '@sg-table-games/server/messages';
 import { AllHands, useFlip, winningSets } from './AllHands.js';
 import { Avatar } from './Avatar.js';
 import type { Changes } from './changes.js';
 import { NextHand } from './Countdown.js';
-import { IconButton } from './Icon.js';
-import { LeaveGame } from './LeaveGame.js';
-import { AgainButton, ReadyButton, ShowButton } from './PaintedButton.js';
+import { BackToLobby, LeaveGame } from './LeaveGame.js';
+import { AgainButton, ContinueButton, ReadyButton, ShowButton } from './PaintedButton.js';
 import { Reaction, reactionTo } from './Reaction.js';
 import { Sets } from './Sets.js';
 import { TableTop } from './TableTop.js';
 import { SmallTile } from './Tile.js';
 import { Why } from './Why.js';
-import { handsShown, playerName, seatNote, waitingFor } from './names.js';
+import { endingSoon, handsShown, playerName, seatNote, waitingFor } from './names.js';
 import { pointsAt, startsAt, usePayout } from './points.js';
 import type { LobbyMessage } from './useTable.js';
 import './result.css';
@@ -91,7 +90,6 @@ function Paid({ points, change, ms }: { points: number; change: number; ms: numb
   );
 }
 
-/** The sign to agree, what it is for, and the people who have. It shakes once when somebody else is the first. Bots always agree, so they are left out. */
 const SEATS: Seat[] = [0, 1, 2, 3];
 
 /** The pictures of whoever has pressed a sign */
@@ -115,6 +113,25 @@ function GetReady({ table, endsAt, lobby }: Pick<Props, 'table' | 'endsAt' | 'lo
   );
 }
 
+const CHOICES = { continue: { op: 'continue', label: 'Continue', Button: ContinueButton }, again: { op: 'start', label: 'Play again', Button: AgainButton } } as const;
+
+/** One way to go on after the game. It happens once everyone has chosen it, so the line under it makes way for the people who have. */
+function GoOn({ choice, table, lobby, children }: Pick<Props, 'table' | 'lobby'> & { choice: keyof typeof CHOICES; children: ReactNode }) {
+  const { op, label, Button } = CHOICES[choice];
+  const mine = table.you === null ? null : table.seats[table.you].choice;
+  const who = SEATS.filter((s) => table.seats[s].choice === choice);
+  return (
+    <div className={who.length > 0 && !mine ? 'next-step asked' : 'next-step'}>
+      <Button chosen={mine === choice} onClick={() => lobby({ type: 'lobby', op })} />
+      <p>
+        <strong>{label}</strong>
+        {who.length > 0 ? <Who table={table} seats={who} label={label} /> : children}
+      </p>
+    </div>
+  );
+}
+
+/** The sign to agree, what it is for, and the people who have. It shakes once when somebody else is the first. Bots always agree, so they are left out. */
 function Agree({ table, lobby }: Pick<Props, 'table' | 'lobby'>) {
   const on = table.you !== null && table.seats[table.you].agreed;
   const who = SEATS.filter((s) => table.seats[s].agreed && !table.seats[s].bot && !table.seats[s].away);
@@ -137,6 +154,7 @@ export function HandResult({ table, game, changes, endsAt, hold, lobby }: Props)
   const over = game.phase === 'game-over';
   const { best } = game;
   const shown = handsShown(game);
+  const ending = endingSoon(game);
   const flip = useFlip(game, changes);
   const win = result.type === 'win' ? result : null;
   const winner = win && game.seats[win.winner];
@@ -146,25 +164,25 @@ export function HandResult({ table, game, changes, endsAt, hold, lobby }: Props)
     <section className="result">
       <div className="won">
         {over
-          ? <IconButton icon="leave" label="Back to lobby" className="leave-game" onClick={() => lobby({ type: 'lobby', op: 'back' })} />
+          ? <BackToLobby back={() => lobby({ type: 'lobby', op: 'back' })} />
           : <LeaveGame table={table} leave={() => lobby({ type: 'lobby', op: 'leave' })} />}
         {table.you !== null && !shown && <Reaction word={reactionTo(game)} hold={hold} />}
         <header>
           {winner && <Avatar seat={winner.seat} info={table.seats[winner.seat]} />}
           <div>
-            <h2>{!winner ? 'Nobody won this hand' : winner.seat === table.you ? 'You won' : `${name(winner.seat)} won`}</h2>
-            {win && <p>{win.from === null ? 'Zimo (自摸)' : `Shooter: ${name(win.from)}`}{over && `, ${win.tai} tai`}</p>}
+            <h2>{over ? 'Game over' : !winner ? 'Nobody won this hand' : winner.seat === table.you ? 'You won' : `${name(winner.seat)} won`}</h2>
+            {win && winner && <p>{over ? `${winner.seat === table.you ? 'You' : name(winner.seat)} won the last hand, ${win.tai} tai` : win.from === null ? 'Zimo (自摸)' : `Shooter: ${name(win.from)}`}</p>}
           </div>
         </header>
         <div className="laid">
           <TableTop />
           {shown ? <AllHands table={table} game={game} flip={flip} /> : win && winner && <WinningHand winner={winner} result={win} />}
-          <div className="actions">
+          <div className={over ? 'actions after' : 'actions'}>
             {over ? (
-              <div className="next-step">
-                <AgainButton onClick={() => lobby({ type: 'lobby', op: 'start' })} />
-                <p><strong>Play again</strong></p>
-              </div>
+              <>
+                <GoOn choice="continue" table={table} lobby={lobby}>Keep points</GoOn>
+                <GoOn choice="again" table={table} lobby={lobby}>Start over</GoOn>
+              </>
             ) : <GetReady table={table} endsAt={endsAt} lobby={lobby} />}
             {table.you !== null && !shown && <Agree table={table} lobby={lobby} />}
           </div>
@@ -188,6 +206,7 @@ export function HandResult({ table, game, changes, endsAt, hold, lobby }: Props)
             </li>
           ))}
         </ol>
+        {ending && <p className="ending">{ending}</p>}
         {over && best && (
           <p className="best">Biggest hand: {name(best.seat)}, {best.tai} tai in hand {best.handNumber + 1}: {best.lines.map((l, i) => <Fragment key={l.name}>{i > 0 && ', '}<Why line={l.name} short /></Fragment>)}</p>
         )}
