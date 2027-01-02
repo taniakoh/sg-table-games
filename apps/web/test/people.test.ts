@@ -64,10 +64,8 @@ describe('after the game', () => {
 
 it('warns when the last dealer is next, and says nothing before', () => {
   const view = viewFor(createGame({}, '1'.padStart(64, '0')).state, 0);
-  const table = tableOf([person('Ann'), person('Ben'), person('Cat'), bot()]);
-  expect(endingSoon(table, view)).toBeNull();
-  expect(endingSoon(table, { ...view, lastDealer: 0 })).toBe('You deal last. The game ends when somebody else wins.');
-  expect(endingSoon(table, { ...view, lastDealer: 1 })).toBe('Ben deals last. The game ends when somebody else wins.');
+  expect(endingSoon(view)).toBeNull();
+  expect(endingSoon({ ...view, lastDealer: 1 })).toBe('Last hand before game end');
 });
 
 describe('between hands', () => {

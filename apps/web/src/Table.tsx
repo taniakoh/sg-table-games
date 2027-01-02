@@ -173,7 +173,7 @@ export function Table({ table, game, changes, places, endsAt, waiting, act, leav
               <IconButton icon="help" label="How to play" onClick={() => setOpen('guide')} /><Settings />
               <IconButton icon="close" label="Close" onClick={() => setOpen(null)} />
             </header>
-            {endingSoon(table, game) && <p>{endingSoon(table, game)}</p>}
+            {endingSoon(game) && <p>{endingSoon(game)}</p>}
             <ul className="tally">{order.map((s) => <li key={s}>{playerName(table, s)} <b>{game.seats[s].points}</b></li>)}</ul>
             {table.code && <TableCode code={table.code} />}
             <Rules settings={table.settings} />

@@ -167,7 +167,7 @@ The game needs four screens, and nobody should have to type anything to start pl
 
 The result stays up until somebody presses Ready. The others then have 30 seconds, and the next hand starts when everyone is ready or the time runs out. If nobody is ready any more, the clock stops.
 
-When the deal passes to the last dealer, the result says that the game ends when somebody else wins. The menu says so during the hand.
+When the deal passes to the last dealer, the result says "Last hand before game end". The menu says so during the hand. It stays if the last dealer wins or nobody does, because they deal again.
 
 ### After the game
 

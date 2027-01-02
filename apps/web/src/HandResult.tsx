@@ -154,7 +154,7 @@ export function HandResult({ table, game, changes, endsAt, hold, lobby }: Props)
   const over = game.phase === 'game-over';
   const { best } = game;
   const shown = handsShown(game);
-  const ending = endingSoon(table, game);
+  const ending = endingSoon(game);
   const flip = useFlip(game, changes);
   const win = result.type === 'win' ? result : null;
   const winner = win && game.seats[win.winner];
