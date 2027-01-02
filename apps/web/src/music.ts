@@ -1,3 +1,5 @@
+import { soundsLoaded } from './sound.js';
+
 /** Radio Cha-Cha, looped quietly under the game. The notes and the script that made it are in docs/music. */
 const KEY = 'music';
 /** Well under the tiles and the bell, because people are talking. */
@@ -40,11 +42,11 @@ function update() {
   load(audio);
 }
 
-/** If the file fails to load, the next tap tries again. */
+/** The sounds of the game come first, because this is much larger. If the file fails to load, the next tap tries again. */
 function load(a: AudioContext) {
   if (loading) return;
   loading = true;
-  fetch(file).then((res) => { if (!res.ok) throw new Error(`${res.status}`); return res.arrayBuffer(); })
+  soundsLoaded().then(() => fetch(file)).then((res) => { if (!res.ok) throw new Error(`${res.status}`); return res.arrayBuffer(); })
     .then((data) => a.decodeAudioData(data)).then((clip) => {
       const source = a.createBufferSource();
       source.buffer = clip;

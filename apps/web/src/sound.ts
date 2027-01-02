@@ -2,6 +2,8 @@ import { found, type Call, type Changes } from './changes.js';
 
 /** Tiles, and the food in the lobby, play recordings listed in public/sounds-licence.txt. The rest is made here from noise and tones. */
 type Shout = Call['type'];
+/** A recording, and the seconds of silence in front of it */
+interface Clip { buffer: AudioBuffer; skip: number }
 export type Cue = 'discard' | Shout | 'choice' | 'turn' | 'draw' | 'dice' | 'count' | 'dealer' | 'shuffle' | 'deal' | 'flip' | 'touch' | 'tai' | 'pay';
 
 /** What to play when something happens. Everything here can also be seen on the table. */
@@ -53,14 +55,14 @@ function wake() {
 }
 if (typeof window !== 'undefined') for (const type of ['pointerup', 'keydown']) window.addEventListener(type, wake);
 
-const url = (name: string) => new URL(`./sounds/${name}.wav`, import.meta.url).href;
+const url = (name: string) => new URL(`./sounds/${name}.m4a`, import.meta.url).href;
 const recordings = {
-  tile: { urls: ['tile-1', 'tile-2', 'tile-3', 'tile-4'].map(url), clips: [] as AudioBuffer[], last: -1 },
-  set: { urls: ['set-1', 'set-2'].map(url), clips: [] as AudioBuffer[], last: -1 },
-  bell: { urls: ['bell'].map(url), clips: [] as AudioBuffer[], last: -1 },
-  plate: { urls: ['plate-1', 'plate-2', 'plate-3'].map(url), clips: [] as AudioBuffer[], last: -1 },
-  cup: { urls: ['cup-1', 'cup-2'].map(url), clips: [] as AudioBuffer[], last: -1 },
-  ice: { urls: ['ice'].map(url), clips: [] as AudioBuffer[], last: -1 },
+  tile: { urls: ['tile-1', 'tile-2', 'tile-3', 'tile-4'].map(url), clips: [] as Clip[], last: -1 },
+  set: { urls: ['set-1', 'set-2'].map(url), clips: [] as Clip[], last: -1 },
+  bell: { urls: ['bell'].map(url), clips: [] as Clip[], last: -1 },
+  plate: { urls: ['plate-1', 'plate-2', 'plate-3'].map(url), clips: [] as Clip[], last: -1 },
+  cup: { urls: ['cup-1', 'cup-2'].map(url), clips: [] as Clip[], last: -1 },
+  ice: { urls: ['ice'].map(url), clips: [] as Clip[], last: -1 },
 };
 const files = new Map<string, Promise<ArrayBuffer | null>>();
 /** Settles once every recording is ready to play, or has failed */
@@ -68,17 +70,31 @@ let loaded: Promise<unknown> | null = null;
 
 /** Gets a recording once. Null if it fails. */
 function file(u: string) {
-  if (!files.has(u)) files.set(u, fetch(u).then((res) => (res.ok ? res.arrayBuffer() : null)).catch(() => null));
+  if (!files.has(u)) files.set(u, fetch(u, { priority: 'low' }).then((res) => (res.ok ? res.arrayBuffer() : null)).catch(() => null));
   return files.get(u)!;
 }
-// Ahead of the first tap, so that whatever it does can already be heard
-if (typeof window !== 'undefined' && on) for (const r of Object.values(recordings)) r.urls.forEach(file);
+
+/** Gets the recordings ahead of the first tap, so that whatever it does can already be heard. Call it once there is something to see, because on a slow connection they would hold that up. */
+export function fetchSounds() {
+  if (on) for (const r of Object.values(recordings)) r.urls.forEach(file);
+}
+
+/** Settles once the recordings are in, or at once if they are not wanted */
+export const soundsLoaded = (): Promise<unknown> => loaded ?? Promise.resolve();
+
+/** docs/music/encode.mjs puts silence in front of each recording. Measured, because browsers may not all cut off the same amount. */
+export function silenceIn(samples: Float32Array, rate: number): number {
+  const loudest = samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+  const starts = samples.findIndex((x) => Math.abs(x) > loudest * 0.02);
+  // A few thousandths of a second early, so that nothing is cut off the knock
+  return Math.max(0, starts / rate - 0.003);
+}
 
 /** A recording that fails to load is left out. With no tiles at all, the made-up clack plays instead. */
 function load(a: AudioContext) {
   loaded ??= Promise.all(Object.values(recordings).flatMap((r) => r.urls.map(async (u) => {
     const data = await file(u);
-    if (data) await a.decodeAudioData(data).then((clip) => { r.clips.push(clip); }, () => {});
+    if (data) await a.decodeAudioData(data).then((buffer) => { r.clips.push({ buffer, skip: silenceIn(buffer.getChannelData(0), buffer.sampleRate) }); }, () => {});
   })));
 }
 
@@ -95,12 +111,13 @@ function recorded(a: AudioContext, at: number, kind: keyof typeof recordings, le
   if (!r.clips.length) return false;
   r.last = pick(r.clips.length, r.last);
   const source = a.createBufferSource();
-  source.buffer = r.clips[r.last]!;
+  const { buffer, skip } = r.clips[r.last]!;
+  source.buffer = buffer;
   source.playbackRate.value = speed * (kind === 'bell' ? 1 : 0.97 + Math.random() * 0.06);
   const gain = a.createGain();
   gain.gain.value = level * VOLUME;
   source.connect(gain).connect(a.destination);
-  source.start(at);
+  source.start(at, skip);
   return true;
 }
 
