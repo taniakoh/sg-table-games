@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Bot GIFs</title>
+<style>
+@font-face { font-family: Loud; src: url(../../apps/web/src/fonts/mochiy-pop-one.woff2); }
+@font-face { font-family: Plain; font-weight: 700; src: url(../../apps/web/src/fonts/zen-maru-gothic-700.woff2); }
+body { margin: 0; }
+#stage { position: relative; width: 880px; height: 500px; overflow: hidden; background: #2f6758; color: #f2f8f4; font: 700 20px/1.3 Plain, system-ui; }
+#stage > * { position: absolute; }
+.tile { border-radius: 13%/10%; background: #fdfffe; box-shadow: inset 0 -4px 0 #2f8a68, 0 3px 0 #163a31; }
+.tile svg { display: block; width: 100%; height: 93%; }
+.tile.back { background: #2f8a68; box-shadow: inset 0 -4px 0 #fdfffe, 0 3px 0 #163a31; }
+.text { white-space: pre; line-height: 1.2; }
+.loud { font-family: Loud, Plain; font-weight: 400; }
+#title { left: 32px; top: 20px; font: 400 21px Loud; color: #c4ead6; }
+#caption { left: 0; right: 0; bottom: 0; height: 104px; padding: 0 32px; background: #11332d; display: flex; align-items: center; font-size: 25px; line-height: 1.3; }
+#time { left: 0; bottom: 0; height: 5px; background: #e0452c; }
+</style>
+<div id="stage"></div>
+<script src="tiles.js"></script>
+<script src="mahjong.js"></script>
+<script src="gifs.js"></script>
+</html>
