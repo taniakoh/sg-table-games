@@ -158,6 +158,6 @@ it('measures the tiles once for each change, and remembers where they lay before
 
   // Once the table has gone there is nothing to measure, but a call can still start from where the tiles lay.
   leave();
-  expect(places.measure(now, third)).toEqual({ discard: null, hand: new Map(), handWidth: 0, right: null, far: null, left: null });
+  expect(places.measure(now, third)).toEqual({ discard: null, sign: null, hand: new Map(), handWidth: 0, right: null, far: null, left: null });
   expect(places.before(third)).toBe(after);
 });

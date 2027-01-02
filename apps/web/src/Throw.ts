@@ -24,14 +24,15 @@ export function useThrows(places: TablePlaces, game: PlayerView, changes: Change
     if (!changes.before || !were || !thrown || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const from = startOf({ seat: thrown.seat, tiles: [thrown.tile], last: 0, claimed: false }, game.you, were);
     const el = places.discard();
+    const to = places.measure(game, changes).discard;
     // The floating window shows no tiles.
-    if (!el || !from?.width || !el.offsetWidth) return;
+    if (!el || !from?.width || !to?.width) return;
     const show = hide(el);
     // Other players' tiles are seen edge on, so only one from your own hand sets off at the size it had.
     const table = places.table.current!;
     // Never quite the same throw twice
     const spin = (Math.random() - 0.5) * 70;
-    const land = fly(table, el, from, { time: FLY_TIME, easing: 'cubic-bezier(0.3, 0, 0.75, 0.85)', lift: 1.5, spin, hit: () => landHard(table, el) }, () => { show(); flying.current = null; });
+    const land = fly(table, el, from, { to, time: FLY_TIME, easing: 'cubic-bezier(0.3, 0, 0.75, 0.85)', lift: 1.5, spin, hit: () => landHard(table, el) }, () => { show(); flying.current = null; });
     flying.current = { tile: thrown.tile, land };
   }, [places, game, changes]);
 

@@ -4,15 +4,14 @@ import './fly.css';
 export const SLIDE = 'cubic-bezier(0.25, 1, 0.5, 1)';
 const SETTLE_TIME = 200;
 
-interface Flight { /** Milliseconds */ time: number; easing: string; /** The least it is enlarged by as it sets off, so that it looks nearer to you */ lift?: number; /** Milliseconds it waits before it sets off */ delay?: number; /** Turned by this many degrees as it sets off */ spin?: number; /** What a heavy tile does as it hits the table, instead of settling softly. Not called if it is landed early. */ hit?: () => void }
+interface Flight { /** Where the tile lies, if that has been measured */ to?: DOMRect; /** Milliseconds */ time: number; easing: string; /** The least it is enlarged by as it sets off, so that it looks nearer to you */ lift?: number; /** Milliseconds it waits before it sets off */ delay?: number; /** Turned by this many degrees as it sets off */ spin?: number; /** What a heavy tile does as it hits the table, instead of settling softly. It looks at the page first and then returns what to do, because the page changes in between. Not called if it is landed early. */ hit?: () => () => void }
 
 /**
  * Flies a copy of a tile from somewhere else to where the tile lies, and then settles the tile. Hide the tile itself
  * meanwhile, without moving it: `useFit` and table places measure where it lies. `landed` is called once, also if you
  * land it early with the function this returns.
  */
-export function fly(layer: HTMLElement, tile: HTMLElement, from: DOMRect, { time, easing, lift = 0, delay = 0, spin = 0, hit }: Flight, landed: () => void): () => void {
-  const to = tile.getBoundingClientRect();
+export function fly(layer: HTMLElement, tile: HTMLElement, from: DOMRect, { to = tile.getBoundingClientRect(), time, easing, lift = 0, delay = 0, spin = 0, hit }: Flight, landed: () => void): () => void {
   const copy = tile.cloneNode(true) as HTMLElement;
   // The tile gets its mark as it lands.
   copy.classList.remove('latest', 'marked');
@@ -40,8 +39,9 @@ export function fly(layer: HTMLElement, tile: HTMLElement, from: DOMRect, { time
     landed();
   };
   flight.onfinish = () => {
+    const then = hit?.();
     land();
-    if (hit) { hit(); return; }
+    if (then) { then(); return; }
     tile.animate(
       [{ transform: 'scale(1.15)', zIndex: 1 }, { transform: 'scale(0.96)', zIndex: 1, offset: 0.45 }, { transform: 'none', zIndex: 1 }],
       { duration: SETTLE_TIME, easing: 'ease-out' },

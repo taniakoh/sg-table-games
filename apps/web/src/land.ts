@@ -72,7 +72,7 @@ export function thump(layer: HTMLElement, table: HTMLElement | null, el: Element
   const at = el.getBoundingClientRect();
   const size = Math.min(at.width, at.height, 60);
   if (!size) return;
-  jolt(table?.querySelectorAll<HTMLElement>('.discards .tile') ?? [], at, 5 * hard, Math.max(innerWidth, innerHeight) * 0.8);
+  jolt(table?.querySelectorAll<HTMLElement>('.discards .tile') ?? [], at, 5 * hard, Math.max(innerWidth, innerHeight) * 0.8)();
   burst(layer, at, 'star', { count: Math.round(12 * hard), reach: size * hard, size: size * 0.55 });
 }
 
@@ -86,35 +86,42 @@ export function press(el: HTMLElement, hard = 1) {
   ], { duration: PRESS_TIME });
 }
 
-/** Tiles jump because something hit the table `at`: less and later the further away they are, and not at all beyond `reach` pixels. */
-function jolt(tiles: Iterable<HTMLElement>, at: DOMRect, height: number, reach: number) {
-  // Measured before anything moves
+/** Measures tiles, and returns what makes them jump because something hit the table `at`: less and later the further away they are, and not at all beyond `reach` pixels. */
+function jolt(tiles: Iterable<HTMLElement>, at: DOMRect, height: number, reach: number): () => void {
   const near = [...tiles].map((el) => {
     const box = el.getBoundingClientRect();
     return { el, away: Math.hypot(box.x + box.width / 2 - at.x - at.width / 2, box.y + box.height / 2 - at.y - at.height / 2) };
   });
-  for (const { el, away } of near) {
-    // One under the mouse keeps still, because its large version is up.
-    if (away > reach || el.matches(':hover')) continue;
-    const up = height * (1 - (away / reach) * 0.6);
-    el.animate({ translate: ['0 0', `0 ${-up}px`, '0 0'] }, { duration: 170, delay: 30 + (away / reach) * 130, easing: 'ease-out' });
-  }
+  return () => {
+    for (const { el, away } of near) {
+      // One under the mouse keeps still, because its large version is up.
+      if (away > reach || el.matches(':hover')) continue;
+      const up = height * (1 - (away / reach) * 0.6);
+      el.animate({ translate: ['0 0', `0 ${-up}px`, '0 0'] }, { duration: 170, delay: 30 + (away / reach) * 130, easing: 'ease-out' });
+    }
+  };
 }
 
-/** A thrown tile lands: it has weight, the tiles beside it jump, and the sparks of its suit fly out. */
-export function land(layer: HTMLElement, tile: HTMLElement) {
+/** A thrown tile lands. Looks at once, and returns what makes it land: it has weight, the tiles beside it jump, and the sparks of its suit fly out. */
+export function land(layer: HTMLElement, tile: HTMLElement): () => void {
   const at = tile.getBoundingClientRect();
-  if (!at.width) return;
-  press(tile);
-  jolt([...tile.parentElement!.querySelectorAll<HTMLElement>(':scope > .tile')].filter((t) => t !== tile), at, 4, at.width * 1.9);
-  burst(layer, at, sparkOf(tileOf(tile)), { count: 5 + Math.floor(Math.random() * 3), reach: at.width * 0.75, size: at.width * 0.62 });
+  if (!at.width) return () => {};
+  const jump = jolt([...tile.parentElement!.querySelectorAll<HTMLElement>(':scope > .tile')].filter((t) => t !== tile), at, 4, at.width * 1.9);
+  return () => {
+    press(tile);
+    jump();
+    burst(layer, at, sparkOf(tileOf(tile)), { count: 5 + Math.floor(Math.random() * 3), reach: at.width * 0.75, size: at.width * 0.62 });
+  };
 }
 
-/** A finished set lands: every discard on the table jumps, in a wave that spreads out from it. `hard` is 1 for a pong. */
-export function slam(layer: HTMLElement, set: HTMLElement, hard: number) {
+/** A finished set lands. Looks at once, and returns what makes it land: every discard on the table jumps, in a wave that spreads out from it. `hard` is 1 for a pong. */
+export function slam(layer: HTMLElement, set: HTMLElement, hard: number): () => void {
   const at = set.getBoundingClientRect();
-  if (!at.width) return;
+  if (!at.width) return () => {};
   const tile = Math.min(at.width, at.height);
-  jolt(layer.querySelectorAll<HTMLElement>('.discards .tile'), at, 7 * hard, Math.max(innerWidth, innerHeight) * 0.8);
-  burst(layer, at, sparkOf(tileOf(set.firstElementChild)), { count: Math.round(12 * hard), reach: tile * hard, size: tile * 0.7 });
+  const jump = jolt(layer.querySelectorAll<HTMLElement>('.discards .tile'), at, 7 * hard, Math.max(innerWidth, innerHeight) * 0.8);
+  return () => {
+    jump();
+    burst(layer, at, sparkOf(tileOf(set.firstElementChild)), { count: Math.round(12 * hard), reach: tile * hard, size: tile * 0.7 });
+  };
 }

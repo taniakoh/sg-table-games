@@ -68,7 +68,7 @@ it('calls out a hu once, with the tile that won', () => {
 
 it('starts from the discard, or from the hand that held the tile', () => {
   const spot = (name: string) => name as unknown as DOMRect;
-  const spots: Spots = { discard: spot('discard'), hand: new Map([9, 30, 126, 8].map((t) => [t, { at: spot(`your ${t}`), x: 0, y: 0 }])), handWidth: 100, right: spot('right'), far: spot('far'), left: spot('left') };
+  const spots: Spots = { discard: spot('discard'), sign: spot('sign'), hand: new Map([9, 30, 126, 8].map((t) => [t, { at: spot(`your ${t}`), x: 0, y: 0 }])), handWidth: 100, right: spot('right'), far: spot('far'), left: spot('left') };
   const call = { type: 'gang', tiles: [124, 125, 127, 126], last: 3, claimed: false } as const;
   expect(startOf({ ...call, tiles: [...call.tiles], seat: 1, claimed: true }, 0, spots)).toBe('discard');
   expect([1, 2, 3].map((seat) => startOf({ ...call, tiles: [null, null, null, null], seat: seat as 1 }, 0, spots))).toEqual(['right', 'far', 'left']);

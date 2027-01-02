@@ -16,6 +16,8 @@ export interface HandSpot { at: DOMRect; x: number; y: number }
 /** Where tiles lay at one moment: the newest discard, each tile in your hand, and the last one that everybody else holds */
 export interface Spots {
   discard: DOMRect | null;
+  /** The sign in the middle */
+  sign: DOMRect | null;
   /** In the layout, because your hand may still be sliding into order */
   hand: Map<Tile, HandSpot>;
   /** 0 when your hand is not shown, as in the floating window */
@@ -55,7 +57,8 @@ export interface TablePlaces {
   /** The player that something lies with. Your own sets and bonus tiles lie beside yours, not with it. */
   playerAround: (el: HTMLElement) => HTMLElement | null;
   /**
-   * Remembers where the tiles lie after a change. It looks once per change, however many ask, so ask first once the
+   * Remembers where the tiles and the sign lie after a change. Animations start from this and do not look for themselves:
+   * once one of them has changed the page, looking again makes the browser work out the whole table again. It looks once per change, however many ask, so ask first once the
    * table is drawn and everything fits, before any of these tiles moves.
    */
   measure: (game: PlayerView | null, changes: Changes) => Spots;
@@ -95,6 +98,7 @@ export function tablePlaces(): TablePlaces {
       const yours = row && game ? inOrder(game.seats[game.you].hand ?? [], game.drawn) : [];
       const now: Spots = {
         discard: at(places.discard()),
+        sign: at(places.sign()),
         hand: new Map(yours.map((tile, i) => {
           const { offsetLeft: x, offsetTop: y, offsetWidth, offsetHeight } = buttons[i];
           return [tile, { at: new DOMRect(corner!.x + x, corner!.y + y, offsetWidth, offsetHeight), x, y }];

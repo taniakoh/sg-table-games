@@ -59,13 +59,13 @@ export function Table({ table, game, changes, places, endsAt, waiting, act, leav
     }),
     { selector: '.top > .discards', tiles: game.seats.map((s) => s.discards.length).join() },
   ]);
+  // Now that the discards fit, and before anything moves. The sign comes next, because it looks for itself. The rest use what was measured.
+  useLayoutEffect(() => { places.measure(game, changes); }, [places, game, changes]);
+  useSignChange(board);
   usePlacing(places, game, changes, rolling);
   useThrows(places, game, changes);
-  // Now that the discards fit, and before a new tile or your hand starts to move
-  useLayoutEffect(() => { places.measure(game, changes); }, [places, game, changes]);
   useDraws(places, game, changes);
   useSorting(places, game, changes);
-  useSignChange(board);
   useEffect(markGuideSeen, []);
   /** The name of the table tile that was just tapped, because those only show a picture. Also why a tile cannot be thrown while you have a choice to make. */
   const [named, setNamed] = useState<{ name: string } | null>(null);

@@ -83,10 +83,13 @@ export function Callout({ call, you, table, places, from, done }: Props) {
       landing = tiles.map((tile, i) => fly(layer.current!, tile, from[i], {
         time: HOME_TIME, delay: i * apart, easing: 'cubic-bezier(0.5, 0, 0.85, 0.6)',
         hit: () => {
-          press(tile, hard);
           const last = i === tiles.length - 1;
-          if (apart || last) play('deal');
-          if (last) slam(board, set, hard);
+          const shake = last ? slam(board, set, hard) : null;
+          return () => {
+            press(tile, hard);
+            if (apart || last) play('deal');
+            shake?.();
+          };
         },
       }, home));
     }, LEAVES);
